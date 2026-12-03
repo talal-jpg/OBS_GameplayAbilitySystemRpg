@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Indexing.md",
+                "file": "TODOs.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Indexing"
+              "title": "TODOs"
             }
           }
         ]
@@ -176,10 +176,13 @@
   },
   "active": "e5cd5d3f5fbf77c8",
   "lastOpenFiles": [
-    "Redo3Changes/Redo3 Changes Index.md",
-    "Redo3Changes/Redo3 Hex Path and Ranking.md",
-    "Indexing.md",
+    "TODOsCave.md",
     "TODOs.md",
+    "Indexing.md",
+    "Redo3Changes/Redo3 Burrower.md",
+    "Redo3Changes/Redo3 Mech Character.md",
+    "Redo3Changes/Redo3 Hex Path and Ranking.md",
+    "Redo3Changes/Redo3 Changes Index.md",
     "TODOs7.md",
     "Redo3Changes/attachments/redo3_v2_side_bent.jpg",
     "Redo3Changes/attachments/redo3_uv_layout_final_view.jpg",
@@ -198,7 +201,6 @@
     "Redo3Changes/Redo3 Path Paving.md",
     "Redo3Changes/Redo3 Menus and Settings.md",
     "Redo3Changes/Redo3 Mech Swing Animation.md",
-    "Redo3Changes/Redo3 Mech Character.md",
     "Redo3Changes/Redo3 Hex Tile Props.md",
     "Redo3Changes/Redo3 Hex Platform PCG.md",
     "Redo3Changes/Redo3 Hex Pillars and Breaking.md",
@@ -211,8 +213,6 @@
     "Redo3Changes/Redo3 Files - Profiling Reports.md",
     "Redo3Changes/Redo3 Files - Path Paving.md",
     "Redo3Changes/Redo3 Files - Mech Sentinel.md",
-    "Redo3Changes/Redo3 Files - Mech Death and Respawn FX.md",
-    "Redo3Changes/Redo3 Files - Hex Tile Props.md",
     "Redo3Changes",
     "MechSentinelSwarm",
     "Untitled.base",
