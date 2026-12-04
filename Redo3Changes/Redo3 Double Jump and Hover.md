@@ -118,7 +118,7 @@ The press sequence from the ground is therefore jump, air jump, hover, drop out,
 
 - If root motion owns the velocity (`HasAnimRootMotion()` or `CurrentRootMotion.HasOverrideVelocity()`, which is the case for the grapple swing source in its Swing phase and for root motion montages), it returns false. No jump happens and the air jump is kept. The jump flag still travels with the move, and that is what lets go of the rope.
 - `bAirJump = IsFalling() && !CharacterOwner->bWasJumping`, read before `Super::DoJump`, which switches to `MOVE_Falling`.
-- After a successful `Super::DoJump` it sets `bPendingAirJumpRedirect` and, when not replaying, `bPendingAirJumpNotify`. For an air jump it raises the upward speed to `UpSpeed` with `Velocity.Z = Max(Velocity.Z, UpSpeed)` (through `SetGravitySpaceZ` when the character has custom gravity), because the engine's `DoJump` only does that on the first jump (or with `bDontFallBelowJumpZVelocityDuringJump`). It sets the upward speed, it does not add to it. `AirJumpCount` counts new air jumps for debugging and tests.
+- After a successful `Super::DoJump`, and only for an air jump, it sets `bPendingAirJumpRedirect` and, when not replaying, `bPendingAirJumpNotify`. For an air jump it also raises the upward speed to `UpSpeed` with `Velocity.Z = Max(Velocity.Z, UpSpeed)` (through `SetGravitySpaceZ` when the character has custom gravity), because the engine's `DoJump` only does that on the first jump (or with `bDontFallBelowJumpZVelocityDuringJump`). It sets the upward speed, it does not add to it. `AirJumpCount` counts new air jumps for debugging and tests.
 
 `DoJump` runs before the move's acceleration is set (`CheckJumpInput` comes first in `ControlledCharacterMove` and `MoveAutonomous`), so the turn waits for `UpdateCharacterStateBeforeMovement` of the same move, which runs after it. `ApplyAirJumpRedirect`:
 
@@ -206,7 +206,7 @@ The design choice, from the thread: use the engine's two jumps and do the turn i
 
 The replay bug fixed in `4358489`: the engine's saved move stores `bWasJumping` after the move's `CheckJumpInput` (in `SetInitialPosition`). In a correction replay the press move therefore looked like the held part of a jump: the jump count did not go up and `DoJump` did not see an air jump, so the turn toward the input was lost. `a362a55` had worked around it with an `AMyCharPlayer::CheckJumpInput` override that cleared `bWasJumping` for a press with `JumpKeyHoldTime` 0 while `bClientUpdating`; the second review found that a replay in the same tick as a new press could defeat that guess. `4358489` removed the override and saves the value from before the move instead.
 
-`AMyCharPlayer::ResetJumpState` keeps the jump count in `MOVE_Flying`. The engine clears the count in every mode but falling, flying included, on mode changes and in the replay after a correction (`FSavedMove_Character::PrepMoveFor`). Without the override, entering the hover would give the air jump back. With it, only landing (or a grapple rope) does.
+`AMyCharPlayer::ResetJumpState` keeps the jump count in `MOVE_Flying`. According to the override's code comment, the engine clears the count in every mode but falling, flying included, on mode changes and in the replay after a correction (`FSavedMove_Character::PrepMoveFor`); the engine source itself was not checked for this page. Without the override, entering the hover would give the air jump back. With it, only landing (or a grapple rope) does.
 
 What changed on the class itself: `AMyCharPlayer`'s constructor takes an `FObjectInitializer` and calls `SetDefaultSubobjectClass<UMyCharacterMovementComponent>(ACharacter::CharacterMovementComponentName)`, which needed `AMyCharBase`'s constructor to take one too (`AMyCharBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get())`). Because the movement component class changed, hot reload could not pick it up: Talal's editor had to be closed for a full rebuild.
 
@@ -219,6 +219,7 @@ What changed on the class itself: `AMyCharPlayer`'s constructor takes an `FObjec
 - In the Swing phase the source's accumulate mode is `Override`, so `DoJump` refuses to jump. The Space press that lets go of the rope therefore does not use the air jump: `ChooseAction` returns Jump for any root motion source, the jump flag travels with the move, and the swing source reads it (`ReadMoveJump`) and ends with `EGS2EndReason::JumpReleased` (`bJumpReleases` true, no earlier than `MinSwingTimeAfterAttach` 0.12 s after the hook attaches).
 - After any release (jump, button or auto release) one air jump is left, then the hover on the next press.
 - `GA_GrappleSwing2::CanActivateAbility` needs a falling character on the owning client, and the hover is `MOVE_Flying`, so the grapple cannot start from the hover.
+- The ship hook reel that PR #20 added later (`FRootMotionSource_GrappleReel2`, `1853bc6`) is not checked: `IsOnGrappleRope` looks only for the swing source, so reeling onto a ship does not give the air jump back. A jump lets go of the reel as it does the swing, and `DoJump` does not jump while the reel overrides the velocity.
 
 Before `d935af6`, `a362a55` had already protected the release press (the first review found that letting go of the grapple with Space used up the air jump), but a swing did not give a used air jump back.
 
@@ -248,7 +249,7 @@ Not part of this page's commits, but it changed the same class: `7e082ba` (2026-
 - `CarriedBaseVelocity`: the velocity the engine gave when the mech left a moving base (`ApplyImpartedMovementBaseVelocity`), cleared when the mode is no longer falling. `ApplyAirJumpRedirect` turns only the velocity relative to it, so the air jump keeps the ship's speed. It is not saved with the moves.
 - `SetPostLandedPhysics`: landing on a moving base takes the base's velocity off when that leaves the smaller speed.
 
-Measured in the round 2 tests: an air jump with a side key at 48 m/s moved 5 cm along the hull and 3 m to the side in 0.5 s. A client's air jump on a flying deck and deck jumps with lag were not tested. The hover drops the base, so a hovering player is left behind by a moving ship.
+Measured in the round 2 tests: an air jump with a side key on the flying deck moved 5 cm along the hull and 3 m to the side in 0.5 s. A client's air jump on a flying deck and deck jumps with lag were not tested. The hover drops the base, so a hovering player is left behind by a moving ship.
 
 ## Tests
 
@@ -269,7 +270,7 @@ Round 1 covered the jump, the air jump direction, the hover, dropping out, no se
 - The montage multicast is unreliable: under packet loss other players may miss the pose. The velocity is not affected.
 - Dropping out of a high hover can end in the hard landing roll.
 - After a change to the movement component class, close the editor and rebuild; hot reload does not pick it up.
-- `GA_GrappleSwing2`'s class comment still suggests blocking `GA_JumpHover` during a swing because the hover "changes the movement mode without prediction". Since PR #13 the hover goes through the saved moves and a press on the rope only lets go, so that advice reads as out of date.
+- `GA_GrappleSwing2`'s class comment (from `09decfd`, 2026-10-08) and setup step 4 of `Docs/GA_GrappleSwing2.md` still suggest blocking `GA_JumpHover` during a swing because it "changes the movement mode without prediction". Since PR #13 the hover goes through the saved moves and a press on the rope only lets go, so that advice reads as out of date.
 
 ## How it changed
 
@@ -306,7 +307,7 @@ No artifact or shared-folder file was made for the double jump and hover. The co
 | Grapple swing source | `Source/Aura/Public/AbilitySystem/Abilities/GA_GrappleSwing2.h`, `Source/Aura/Private/AbilitySystem/Abilities/GA_GrappleSwing2.cpp` (`FRootMotionSource_GrappleSwing2`, `EGS2Phase`, `bJumpReleases`) |
 | Air jump montage | `/Game/Assets/Characters/Mech/SKM_mech/Animations/fallToRoll1`, `/Game/Assets/Characters/Mech/SKM_mech/Animations/fallToRoll1_Montage` |
 | Player Blueprint | `/Game/Level/MechChar/BP_MyCharMech` (`JumpZVelocity` 588 on its CharacterMovement) |
-| Input tag | `Input.Space` in `Source/Aura/Public/AbilitySystem/Data/MyGameplayTags.h` |
+| Input tag | `Input.Space` (`MyTags::Input_Space`), declared in `Source/Aura/Public/AbilitySystem/Data/MyGameplayTags.h`, defined in `Source/Aura/Private/AbilitySystem/Data/MyGameplayTags.cpp` |
 | Deck jump notes | `Docs/Airship/CPP_NOTES.md` section 15.10 |
 
 ## Open items

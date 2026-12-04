@@ -104,7 +104,7 @@ sequenceDiagram
   C->>S: F on IMC_AirshipBoard, ServerRequestBoard
   S->>S: TryUseNearest picks the helm or a free gun
   alt nothing in reach
-    S-->>C: ClientUseRefused
+    S-->>C: ClientUseRefused, since PR 20
   else the helm
     S->>Ship: BoardPilot
     Ship->>Ship: cancel abilities, attach the mech at PilotSeat
@@ -117,12 +117,12 @@ sequenceDiagram
   C->>C: PlaceLeftPilotLocal
 ```
 
-1. **Getting the controls.** `UAirshipSubsystem` gives every player controller a `UAirshipPilotComponent` on the server (on login and at `OnWorldBeginPlay`). On the owning client it pushes an input component with `IMC_AirshipBoard` (priority 0). F (`IA_AirshipBoard`) calls `ServerRequestBoard`, and the server's `TryUseNearest` takes the nearest of a helm in reach (`AAirshipPawn::IsWithinHelmReach`) and a free gun station; otherwise it answers `ClientUseRefused` (`NothingInRange`; `EnemyShip` and `Locked` came later with the team matches of PR #20).
-2. **Taking the helm.** `BoardPilot` (server) cancels the pilot's running abilities, stops and disables the mech's movement, turns its collision off, attaches it to the hull at the `PilotSeat` socket, makes it always relevant, and calls `PC->Possess(Ship)`. On the pilot's machine `UpdateLocalMappingContext` adds `IMC_Airship` at priority 1, over the on-foot `IMC_PlayerMappings` (priority 0), so the same keys fly the ship and no longer fire the mech's abilities.
+1. **Getting the controls.** `UAirshipSubsystem` gives every player controller a `UAirshipPilotComponent` on the server (on login and at `OnWorldBeginPlay`). On the owning client it pushes an input component with `IMC_AirshipBoard` (priority 0). F (`IA_AirshipBoard`) calls `ServerRequestBoard`, and the server's `TryUseNearest` takes the nearest of a helm in reach (`AAirshipPawn::IsWithinHelmReach`) and a free gun station; otherwise nothing happens. Since the team matches of PR #20 the server also answers `ClientUseRefused` (`NothingInRange`, `EnemyShip` or `Locked`), which the HUD shows as a toast.
+2. **Taking the helm.** `BoardPilot` (server) cancels the pilot's running abilities, stops and disables the mech's movement, turns its collision off, attaches it to the hull at the pilot seat (`PilotSeatLocal`, the rest position of the `PilotSeat` socket), makes it always relevant, and calls `PC->Possess(Ship)`. On the pilot's machine `UpdateLocalMappingContext` adds `IMC_Airship` at priority 1, over the on-foot `IMC_PlayerMappings` (priority 0), so the same keys fly the ship and no longer fire the mech's abilities.
 3. **Every frame** (`Tick`, in `TG_PrePhysics`), the pilot's machine reads the keys in `GatherLocalInput`. In Point & Fly it also runs `UpdatePointFlyCamera` and packs the camera's yaw into `HeadingTarget`. The result is an `FAirshipPilotInput` (four `int8` axes, a button byte, a sequence number, an aim point and the heading), which `SetLocalInput` keeps for the local simulation and `ServerSetPilotInput` sends to the server (unreliable, 30 times a second plus on every change).
 4. **The server picks the controls** in `SelectControls`: the host's own input, the latest `ServerInput` if it is younger than `InputTimeout` (0.5 s) and the ship still has a controller, or neutral controls when nobody flies it. In Point & Fly the server closes the heading loop itself (`ComputeHeadingSteer` against the authoritative hull) and writes the steer. It then copies the controls into `RepInput` (replicated to everyone but the pilot).
 5. **Every machine shapes the controls** with the same filters (`ShapeControls`: throttle, boost, lift, steer and strafe time constants), so the wheel, pods and fans move the same way on all screens.
-6. **Only the server applies forces.** `ApplyForces` builds the forward, vertical, attitude and yaw commands, mixes them over the four pods (a 3x3 solve for lift, roll and pitch), adds the fans and rudder, lateral grip, strafe, drift, kicks and wind, and applies them as `AddForceAtLocation` at the pod nozzles and fans plus a force and torque on the centre of mass.
+6. **Only the server applies forces.** `ApplyForces` builds the forward, vertical, attitude and yaw commands, mixes them over the four pods (a 3x3 solve for lift, roll and pitch), adds the fans and rudder, lateral grip, strafe, drift, kicks and wind, and applies them as `AddForceAtLocation` at the pods and fans plus a force and torque on the centre of mass.
 7. **Replication.** The hull simulates on every machine, but clients have its gravity off while the ship is alive, and the server sends a movement update every frame (`ForceNetUpdate` when `bReplicateEveryFrame` is on and the hull is awake) at `EPhysicsReplicationMode::Default`.
 8. **Leaving.** F on `IMC_Airship` (`IA_AirshipExit`) calls `OnExitInput`, which on a client sends `ServerRequestExit` (with `BoardCooldown` 0.5 s). `UnboardPilot` re-possesses the mech, writes back the Health and Mana it had while flying, and, on a ship whose deck is the physics asset, leaves it standing where it stood at the wheel. The owning client places it the same way in `ClientLeftHelm`. The flight component is told the exit speed and heading so the empty ship drifts or holds.
 
@@ -132,7 +132,7 @@ sequenceDiagram
 
 | Part | What it is |
 |---|---|
-| `HullCollision` (root) | `SM_Airship` with its 8 UCX hulls, simulating physics on every machine, object type PhysicsBody, hidden in game. Since `fe154ac` it ignores Camera, Pawn and Visibility while the physics asset is the deck. `bReplicatePhysicsToAutonomousProxy` |
+| `HullCollision` (root) | `SM_Airship` with its 8 UCX hulls, simulating physics on every machine, object type PhysicsBody, hidden in game. It ignores Camera (since v1) and, since `fe154ac`, Pawn and Visibility while the physics asset is the deck. `bReplicatePhysicsToAutonomousProxy` |
 | `Mesh` | `SK_Airship` (`SKEL_Airship`, `PA_Airship`, `ABP_Airship`), QueryOnly, object type Pawn, blocks Visibility and Pawn: the deck you walk on and the target shots hit |
 | `CameraBoom`, `Camera` | Arm 6500 (zoom 4000 to 12000 in steps of 800, +1000 on boost), target offset z 900, lag 5, rotation lag 7, no roll, probe 50. FOV 85, +10 with speed, +12 on boost, -15 while aiming. Pitch -60 to 25, default -12 |
 | `Flight` | `UAirshipFlightComponent` |
@@ -161,7 +161,7 @@ What `ApplyForces` does, in order:
 8. **Kicks and boost**: `BoostFuelMax` 100, drained at 25 per s, refilled at 12 per s after 1 s, at least 20 to start and 10 per start, plus a `BoostKickDV` 400 kick every 1.5 s at most.
 9. **Station keeping and wind**: a slow wind sways the ship (`WindLateralAccel` 25 at 0.15 Hz, small roll and pitch), faded out above 3000 cm/s; each ship's wind is seeded from `GetUniqueID() % 97`.
 
-The base values are Classic's (v1). The newer schemes switch on a set of "base fixes" that are off (0) by default: `bHullAxisInertia` (v1 read the principal inertia in Chaos order, which made the nose dip 16.5 deg at full throttle), `bFanTorqueFeedForward`, firmer vertical and hold brakes, `bBrakeHoldLead`, `StationKeepGain`, `GunDeckBankScale`, and a cap on the drift kick (`DriftBoostCapSpeed`). `Aura.Airship.Debug 1` draws the forces and ground contacts.
+The base values are Classic's (v1). The newer schemes switch on a set of "base fixes" (`controls/BASELINE.md` 4f) that are off by default: `bHullAxisInertia` (v1 read the principal inertia in Chaos order, the largest cause of the 16.5 deg nose dip at full throttle), `bFanTorqueFeedForward`, firmer vertical and hold brakes (`VertBrakeAccel`, `HoldBrakeAccel`, `LiftTauRelease`), `bBrakeHoldLead`, `BrakeFadeSpeed` and `StationKeepGain`. Shared mechanisms such as the steady gun deck (`GunDeckBankScale`, 1 = v1) and the cap on the drift kick (`DriftBoostCapSpeed`, 0 = off) are neutral by default too. `Aura.Airship.Debug 1` draws the forces and ground contacts.
 
 ## Input and the network
 
@@ -170,7 +170,7 @@ The base values are Classic's (v1). The newer schemes switch on a set of "base f
 | Field | Meaning |
 |---|---|
 | `Throttle`, `Steer`, `Lift`, `Strafe` | `int8` axes, -127 to 127 |
-| `Buttons` | Boost 1, Brake 2, Aim 4, HasAimPoint 8, Stations 16 (Galleon), FireHeld 32, Drift 64, DriveIntent 128 |
+| `Buttons` | Boost 1, Brake 2, Aim 4, HasAimPoint 8, Stations 16 (Galleon), FireHeld 32 (round 2: Fire held in the bow arc drives the turrets), Drift 64 (set by the server in an unpiloted ship's neutral input, never taken from a pilot), DriveIntent 128 (PR #20 lane assist) |
 | `Seq` | `uint8` sequence; the server drops older packets, with wrap-around |
 | `AimPoint` | `FVector_NetQuantize`, where the camera looks |
 | `HeadingTarget` | `uint16`: 0 = none, 1 to 65534 = a yaw (Point & Fly) |
@@ -228,14 +228,14 @@ How it is built:
 - **Broadside mode** (right mouse held): the camera is free, the ship keeps its heading, FOV -15, the deck flattens (bank x 0.4), and Q/E turn the ship under a still camera. Let go and the camera eases back onto the heading (`PFLookReturnTau` 0.22 s).
 - **Parked free look**: below `PFParkSpeed` 300 cm/s with none of W/S, A/D, Q/E or Shift held, the mouse only looks around and the heading holds, as on foot. The first of those keys turns the ship to where the camera looks.
 - **The gun lock**: in broadside mode with the aim 55 to 150 deg off the bow (`PFArcMinBearingDeg`, `PFArcMaxBearingDeg`), once the aim has been out of the guns' arc for `PFArcLockDelay` 0.25 s and is not coming back, the ship swings at most `PFArcRateDeg` 45 deg/s to keep its beam within 3 deg of the aim, leading by `PFLockLeadTime` 0.6 s. It is armed only while Fire is held or for `PFLockArmTime` 6 s after the pilot's own broadside.
-- **HUD overlay**: a second `UAirshipHUDWidget` in overlay mode draws a 24 px "+" for the heading, an 18 px chevron for the bow, an amber line for the turn still to come, the gun ring and brackets, a LOCK tag, a ±180 deg strip at the top in broadside mode, and two boarding hints.
+- **HUD overlay**: a second `UAirshipHUDWidget` in overlay mode draws a 24 px "+" for the heading, an 18 px chevron for the bow, an amber line for the turn still to come, the gun ring and brackets, a LOCK tag, a ±180 deg strip at the top in broadside mode, a boarding hint and a "HOLD RMB / LB TO LOOK" hint.
 
 The two follow-ups after the final review (`e3adeba`, 2026-11-23 12:24):
 
-- **F-A, Fire held arms the gun lock.** The lock was armed only for 6 s after a broadside, so a pilot holding Fire while waiting for a reload lost it. Fire is now also bound as a value (`BindActionValue`), and `Button_FireHeld` keeps the lock armed (110 of 110 frames in the PIE check).
+- **F-A, Fire held arms the gun lock.** The lock was armed only for 6 s after a broadside, so a pilot holding Fire while waiting for a reload lost it. Fire is now also bound as a value (`BindActionValue`), and its held value, read on the pilot's machine in `GatherLocalInput`, keeps the lock armed (110 of 110 frames in the PIE check). (`Button_FireHeld` is a later round 2 bit for the turrets, not this.)
 - **F-B, a hit keeps the parked free look.** A hit that pushed a parked ship above 3 m/s ended the parked look and turned the ship toward the camera. Once parked it now holds at any speed until a drive key, Aim, or a camera set from outside above the park speed; in the check a ship knocked 24.6 deg turned back to 0.1 deg.
 
-Since round 2, Fire with the camera within `DriverTurretArcDeg` 50 of the bow fires the two front machine guns instead of a broadside (see [[Redo3 Airship Turrets and Crew]]).
+Since round 2, holding Fire with the camera within `DriverTurretArcDeg` 50 of the bow fires the unmanned front machine guns instead of a broadside (see [[Redo3 Airship Turrets and Crew]]).
 
 ![[redo3_hud_pointfly_broadside_lock.jpg]]
 *Point & Fly in broadside mode: the gun ring, the arc strip at the top and the LOCK tag (`hud_pointfly_broadside_lock.png`, 2026-11-23).*
@@ -268,7 +268,7 @@ Polish after the judging, each change modelled in the bench first:
 | P4 | `PFLockArmTime` 6 | the lock swinging the ship on an aim alone, 26.9 deg to 0 |
 | P5 | `PFLockLeadTime` 0.45 to 0.6 | the target on the beam in a 100 m orbit |
 | P6 | Overlay sizes (24 px cross, 18 px chevron, ±180 strip) | |
-| P7 | Boarding hints | |
+| P7 | A boarding hint and a look hint | |
 | F1 | Text width at the display's DPI (`MeasureWidthAtScale`) | |
 
 The final play test passed 17 of 17 standalone runs and 9 of 9 with a client pilot at 100 ms, with 0 missed gates. After the follow-ups (`e3adeba`, `e1dbf4a`): 9 of 9 follow-up checks, `as_45` under Classic 22 of 22, `as_43` under Classic 24 of 25 on every run (its `f2_boost_path` misses by 5.35 against a 5.0 limit, a v1 limit).
@@ -282,7 +282,7 @@ Round 2 replaced the v1 boarding rule (F within 12 m of the seat, or 4 m of the 
 3. Requires them within `HelmReach` 150 cm (flat) of `PilotSeatLocal`, the spot 55 cm behind the wheel, and within `HelmReachHeight` 100 cm of `HelmStandLocalZ`, the height of the surface a pilot stands on there.
 4. Refuses feet ahead of the wheel's plane (`Feet.X <= HelmWheelLocal.X + capsule radius`): in front of the wheel does not count.
 
-**The deck is the physics asset.** v1 walked on the hull's convex hulls, an invisible lid 1.2 to 2.9 m above the planks. `UpdateDeckCollision` (at `BeginPlay`) now makes the skeletal mesh's `PA_Airship` the deck when `bDeckOnPhysicsAsset` is on and the asset has bodies: the hull then ignores Pawn and Visibility and the mesh blocks Pawn. Without bodies it falls back to the hull and logs a warning. `PA_Airship` was rebuilt in `7e082ba` (35 bodies, 136 boxes fitted to the deck, rails left open) and again in `3a8c89e` (143 boxes: deck pieces overlapping by 1 cm so nothing catches on seams, and seven prop boxes `Hull_Props_00` to `06`). Details are on [[Redo3 Airship Model and Rig]].
+**The deck is the physics asset.** v1 walked on the hull's convex hulls, an invisible lid 1.2 to 2.9 m above the planks. `UpdateDeckCollision` (at `BeginPlay`) now makes the skeletal mesh's `PA_Airship` the deck when `bDeckOnPhysicsAsset` is on and the asset has bodies: the hull then ignores Pawn and Visibility and the mesh blocks Pawn. Without bodies it falls back to the hull and logs a warning. `PA_Airship` was rebuilt in `7e082ba` (35 bodies, 136 boxes fitted to the deck, rails left open) and again in the second review (143 boxes: deck pieces overlapping by 1 cm so nothing catches on seams, and seven prop boxes `Hull_Props_00` to `06`). That second rebuild is described in `3a8c89e`'s message and notes, but the commit does not contain the `.uasset`; the asset next changed in round 3. Details are on [[Redo3 Airship Model and Rig]].
 
 **Deck passengers.** A character standing on the simulating hull pushed it with its own kinematic body: in v1 testing the ship sank about 18 cm/s under a standing character. `UAirshipSubsystem` keeps a list of passengers: a character the ship claims (`IsPassengerCandidate`: standing on it, attached to it, airborne next to it, or standing on something else inside the hull's box plus 3 m) gets its blocking primitives switched to QueryOnly (`ApplyPassengerCollision`), so movement sweeps still walk on the deck but nothing pushes the ship. It is checked every `PassengerCheckInterval` 0.1 s, on boarding and leaving, and every frame before physics for a character new to the ship's zone (`CheckNewPassengers`, added in `7e082ba`: the mech's `CharacterMesh0` and two jet packs had shoved the ship 3 m down and 5.5 m sideways; now 0.1 cm). `RestorePassenger` gives it back. `RepairPhysicsState` fixes the capsule of an ex-pilot whose physics body was destroyed while its collision was off (v1 fix round 3: it fell through every floor).
 
@@ -333,7 +333,7 @@ The project's code assumed the controller's pawn is the mech, `AMyCharPlayer`. `
 
 The mech side of this is also on [[Redo3 Mech Character]].
 
-The sentinels pick the player's pawn, so they attack the ship instead of its pilot. Round 2 narrowed that: the swarm goes only for a ship somebody drives, or for a player at one of its guns ([[Redo3 Airship Turrets and Crew]]).
+The sentinels pick the player's pawn, so they attack the ship instead of its pilot. That also means a ship nobody drives is no target, while a player at one of its guns is, because a gunner stays in his own character. Round 2 kept this targeting as it was (Talal: "no swarms only attack ship when driving") and changed only how bullets hit ships ([[Redo3 Airship Turrets and Crew]]).
 
 ![[redo3_r2a_swarm_driven_ship.jpg]]
 *Round 2 in PIE: the sentinel swarm on a driven ship, and a gunner on an undriven ship drawing it (`r2a_swarm_driven_ship.jpg`, 2026-11-28).*
@@ -343,7 +343,7 @@ The sentinels pick the player's pawn, so they attack the ship instead of its pil
 **`UAirshipAnimInstance`** is the parent of `ABP_Airship`. It reads the flight component's cosmetic state (pod gimbals and thrust, fan yaw and thrust, steer, boost) and writes the variables of `CR_Airship` (see [[ControlRig]]) directly by name (`GetPublicVariableByName`):
 
 - Pods: nozzles gimbal up to 5 deg; the nozzle petals flare 6 deg at hover thrust plus 40 per unit above it (-10 to 35).
-- Fans: yaw up to 12 deg at 40 deg/s; rotors spin from 300 deg/s at idle up to 1500 with fan thrust (backward on reverse thrust), doubled at full boost.
+- Fans: yaw up to 12 deg at 40 deg/s; rotors spin at 300 deg/s at idle plus up to 1500 more with fan thrust (backward on reverse thrust), doubled at full boost.
 - Rudder: -25 deg per unit of steer, at most 30.
 - Wheel: -270 deg per unit of steer on a spring (omega 6, damping 0.4); it spins at 540 deg/s when the ship dies.
 - Cannons slew at 45 deg/s and recoil 45 cm; the searchlights pan 30 deg.
@@ -361,7 +361,7 @@ The sentinels pick the player's pawn, so they attack the ship instead of its pil
 | `AirshipClass` | `BP_AirshipPawn_C` | Set in `DefaultGame.ini` by `90e164b` |
 | `SpawnDistance`, `SpawnHeight` | 6000, 1500 | `Aura.Airship.Spawn`: 60 m ahead of and 15 m above player 0 |
 | `bAddPilotComponent` | true | A pilot component on every player controller |
-| `HelmReach`, `HelmReachHeight` | 150, 100 | Since `fe154ac` |
+| `HelmReach`, `HelmReachHeight` | 150, 100 | First in the `0157ae5` WIP, built in `fe154ac` |
 | `BoardDistance`, `BoardHullDistance`, `BoardBelowDistance` | 0, 0, 0 | v1 1200 and 400, round 2 1000 from below; 0 = off |
 | `BoardCooldown` | 0.5 | Between F presses |
 | `PassengerCheckInterval` | 0.1 | |
@@ -376,7 +376,7 @@ The input assets are in `Content/Assets/MyShip/Drivable/Input`: twelve actions `
 
 ## Test map, harnesses and reports
 
-- **`L_AirshipTest`** (`Content/Assets/MyShip/Drivable/Maps`): a start platform, walls, a ground plane and an obstacle (`AS_Obstacle_1`), with the ship placed at z 1600; it holds 16.19 m and its helm deck is 18.7 m up. `A_Airship_TestSweep` is a 10.6 MB test animation.
+- **`L_AirshipTest`** (`Content/Assets/MyShip/Drivable/Maps`): a start platform, two cannon target walls, eight floating obstacles (`AS_Obstacle_1` to `8`) and a 20 m thick ground block (`as_22_test_map.py`), with the ship placed at z 1600; it holds 16.19 m and its helm deck is 18.7 m up. `A_Airship_TestSweep` is a test animation of about 11 MB (10.6 MB in v1).
 - **Console** (server, not in shipping builds): `Aura.Airship.Spawn`, `Board`, `Exit`, `Damage`, `Kill`, `Set`, `Get`, `Input`, `InputClear`, `Telemetry`, `Scheme`, `Passengers`, plus the gunner commands. `Aura.Airship.Board` takes the helm from any distance.
 - **Editor scripts and harnesses** (`Docs/Airship/scripts/ue`, `Docs/Airship/scripts/harness`): Python scripts that build the assets and drive PIE. The v1 ones came in `8f01bca`, `as_50` in `cbd8e76`, round 2's `as_51` to `as_59` in `cce5fc1`.
 - **Reports**: `Docs/Airship/reports` (v1), `Docs/Airship/controls/PIE_RESULTS.md` and `RESULTS.md` (schemes), `Docs/Airship/round2/RESULTS_A.md` (round 2). The v1 notes are in `CPP_NOTES.md`; the research in `research_flight.md` and `research_cpp.md`.
@@ -393,8 +393,8 @@ Round 2: the last runs (`3a8c89e`) were `as_59` 55 checks with 0 failures, `as_6
 - In Point & Fly, looking around without the right mouse button steers. In a hairpin that costs a gate.
 - A gamepad stick resting off centre counts as W or S: the throttle axis has no dead zone of its own.
 - `Aura.Airship.RepMode 1` does nothing without Physics Prediction; it logs a warning once and stays on `Default`.
-- With `bDeckOnPhysicsAsset` off, or a `PA_Airship` without bodies, the deck goes back to the hull's lid, 1.2 to 2.9 m over the planks. `UpdateDeckCollision` logs a warning, and since `3a8c89e` the helm reach is measured from the lid.
-- `Content/Assets/MyShip/Drivable` is always cooked, so `L_AirshipTest` and the 10.6 MB test animation go into packaged builds.
+- With `bDeckOnPhysicsAsset` off, or a `PA_Airship` without bodies, the deck goes back to the hull's lid, 1.2 to 2.9 m over the planks. `UpdateDeckCollision` logs a warning, and since `7e082ba` the helm reach is measured from the lid.
+- `Content/Assets/MyShip/Drivable` is always cooked, so `L_AirshipTest` and the 11 MB test animation go into packaged builds.
 
 ## How it changed
 
@@ -409,16 +409,16 @@ Round 2: the last runs (`3a8c89e`) were `as_59` 55 checks with 0 failures, `as_6
 - **2026-11-23 10:35 `cbd8e76`: the PIE harness for the schemes** (`as_50`, `as_50_post`, the scheme pins in `as_43` and `as_45`).
 - **2026-11-23 10:35 `421646d`: how to fly, results, judging and PIE reports** (`HOW_TO_FLY.md` v2, `controls/*.md`).
 - **2026-11-23 12:24 `e3adeba`: Point & Fly, Fire held arms the gun lock, a hit keeps the parked free look** (F-A and F-B).
-- **2026-11-23 12:24 `e1dbf4a`: PIE harness, `as_43` without the v1 wind sway, `as_45` sets the scheme on both ships** (F-D: `AS43_WIND_OFF`, `A3_AT_REST`, `PATH_FROM_SPAWN`; F-E).
+- **2026-11-23 12:24 `e1dbf4a`: PIE harness, `as_43` without the v1 wind sway, `as_45` sets the scheme on both ships** (F-D: `AS43_WIND_OFF`, `AS43_A3_AT_REST`, `AS43_PATH_FROM_SPAWN`; F-E).
 - **2026-11-23 12:24 `637edda`: docs follow-up F-A to F-E** (F-C was a tooltip).
 - **2026-11-23 12:35: PR #16 merged as `615ab3a`** ("Drivable rigged airship with four control schemes (Point & Fly default)", 13 commits, 247 files) by [[Redo3 Threads#Merge airship and air jump PRs|Merge airship and air jump PRs]] on Talal's "YES and GO". Afterwards the parked ship's drift was found; Talal said "leave fixes for now" and "no need to playtest either, ill PIE", so the anchor fix stayed on the local branch.
 - **2026-11-25 01:28 `d670ae1`: round 2, turrets, gunner stations, crew damage, swarm hits, ballistic cannonballs, drift.** The flight parts: drift then hold after leaving (D9) and boarding from under the hull (D8, `BoardBelowDistance` 1000). The rest is on [[Redo3 Airship Turrets and Crew]].
 - **2026-11-25 01:28 `cce5fc1`: round 2 editor scripts and PIE harness** (`as_51` to `as_59`).
 - **2026-11-25 01:28 `af2a9e0`: round 2 docs** (`SPEC_A.md`, `NOTES_core.md` and the other notes).
 - **2026-11-25 13:39 `0157ae5`: WIP, not built.** The first answer to Talal's helm request (the reach, exit at the seat, the physics asset blocking pawns) and a gunner dismount that reset the prediction data. The session stopped at the usage limit; the dismount reset was replaced in `3a8c89e`.
-- **2026-11-27 18:53 `fe154ac`: drive only at the wheel, leave the helm in place, walk on the deck planks.** `HelmReach` 150 and `HelmReachHeight` 100, the old ranges set to 0 (which withdrew D8's boarding from under the hull), `ClientLeftHelm`, the hull ignoring Pawn and Visibility, and `GetMoveVelocityAt` in the sentinel combat library following a character's simulating base. Built, not yet played.
-- **2026-11-27 23:51 `7e082ba`: deck collision rebuild, hull ink, deck jumps, passenger and swarm-aim fixes; tests pass.** `PA_Airship` refitted (35 bodies, 136 boxes), `M_AirshipDrivable` and `T_AirshipDrivable_ComicLines`, the deck jumps, `IsPassengerCandidate` and `CheckNewPassengers` before physics, and `SwarmTurretAimChance` 0.25.
-- **2026-11-28 06:36 `3a8c89e`: review fixes.** The gunner dismount keeps the movement prediction clock (a 120 s gap had frozen the gunner), deck seams overlap and seven prop boxes, the helm reach measured from the deck in use (`HelmStandLocalZ`) with a warning when the asset has no bodies, `EndPlay` ejects the pilot, and the tests.
+- **2026-11-27 18:53 `fe154ac`: drive only at the wheel, leave the helm in place, walk on the deck planks.** `HelmReach` 150 and `HelmReachHeight` 100, built with the old ranges at 0 (already 0 in the `0157ae5` WIP, which withdrew D8's boarding from under the hull), `ClientLeftHelm`, the hull ignoring Pawn and Visibility, and `GetMoveVelocityAt` in the sentinel combat library following a character's simulating base. Built, not yet played.
+- **2026-11-27 23:51 `7e082ba`: deck collision rebuild, hull ink, deck jumps, passenger and swarm-aim fixes; tests pass.** `PA_Airship` refitted (35 bodies, 136 boxes), `M_AirshipDrivable` and `T_AirshipDrivable_ComicLines`, the deck jumps, `IsPassengerCandidate` and `CheckNewPassengers` before physics, the helm reach measured from the deck in use (`HelmStandLocalZ`) with a warning when the asset has no bodies, and `SwarmTurretAimChance` 0.25.
+- **2026-11-28 06:36 `3a8c89e`: review fixes.** The gunner dismount keeps the movement prediction clock (a 120 s gap had frozen the gunner), `EndPlay` ejects the pilot, the station reach back to one value, and the tests (among them T8.11, the helm on a ship whose deck is the hull). The message also lists the `PA_Airship` rebuild with overlapping deck seams and seven prop boxes, but the asset is not in the commit.
 - **2026-11-28 07:14 `58ff237`: round 2 docs** (`RESULTS_A.md`, `HOW_TO_FLY.md`, the media).
 - **2026-11-28 07:21: PR #19 merged as `5d178bf`** ("Airship round 2: turrets, gunner stations, crew and swarm damage, walkable deck", 12 commits, 130 files), opened at 07:16 by [[Redo3 Threads#Open airship PR A for review|Open airship PR A for review]].
 - **Later, not this page's commits:** PR #20 (`88ce97f`, 2026-11-28 20:09) added lanes and lane assist, and PR #22 (`493e584`, 2026-11-29 07:32) the stairs to the forward deck.
@@ -465,7 +465,7 @@ The images on this page are from these files and from `Docs/Airship/round2/media
 - The client's view of the ship judders a little at 100 ms; real prediction needs Physics Prediction, which is off.
 - No XP and no damage numbers on the ship while flying.
 - The 14 `GiveAbility` client errors seen in the PIE logs were there before the ship.
-- `Content/Assets/MyShip/Drivable` is always cooked, so `L_AirshipTest` and the 10.6 MB `A_Airship_TestSweep` end up in packaged builds.
+- `Content/Assets/MyShip/Drivable` is always cooked, so `L_AirshipTest` and the 11 MB `A_Airship_TestSweep` end up in packaged builds.
 - The grapple does not hook the ship, and a hovering player is left behind by it. The hover and boost that get a player aboard cost no mana.
 - A client's air jump on a flying deck and deck jumps with lag are not tested.
 - `as_43` under Classic stays 24 of 25 (`f2_boost_path`, a v1 limit). With the round 2 bow arc on, two Point & Fly follow-up checks (`p4_firehold`, `p4_tap60`) fail by design, because Fire within 50 deg of the bow fires the machine guns.

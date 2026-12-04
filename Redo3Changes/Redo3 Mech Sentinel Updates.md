@@ -244,7 +244,7 @@ wave   = Offset % Step == 0 ? Offset / Step + 1 : 0       (0 = no wave)
 
 - **Skipped segments use up no wave number.** Talal picked this option, so the wave curves move one step per wave that actually spawns.
 - Each lane counts from its own first segment and skips its own gaps, so every lane's k-th wave segment gets wave k.
-- `GetSegmentsBetweenSentinelWaves` reads the value. The StartupMap script `ue_setup_mech_sentinel_startup.py` has `PATH_SEGMENTS_BETWEEN_SENTINEL_WAVES = 0`, learned the `xp` curve name and prints `kill XP x<m>` in its wave preview ([[MechSentinel Setup and Debugging#ue_setup_mech_sentinel_startup.py]]). No map or Blueprint was saved with PR #21, so StartupMap's lane keeps the default 0: a wave on every segment, as before.
+- `GetSegmentsBetweenSentinelWaves` reads the value. The StartupMap script `ue_setup_mech_sentinel_startup.py` has `PATH_SEGMENTS_BETWEEN_SENTINEL_WAVES = 0`, learned the `xp` curve name and prints `kill XP x<m>` in its wave preview ([[MechSentinel Setup and Debugging#ue_setup_mech_sentinel_startup.py]]). No map or Blueprint was saved with PR #21 or since, so StartupMap's lane keeps the default 0: a wave on every segment, as before.
 - `MyMechEntitySystemReadme.md` describes both PR #21 settings (the StartupMap setup steps, the amount controls and the wave curves table).
 
 The endless path itself is on [[Redo3 Hex Path and Ranking]].
@@ -254,10 +254,12 @@ The endless path itself is on [[Redo3 Hex Path and Ranking]].
 - **Beam splash (PR #18, `d416ce8`, `c952bb1`, `58c99c0`, 2026-11-24):** `GA_Beam` damages sentinels in its splash radius through the swarm's damage path, and the aim segment moved into `UMechSentinelCombatLibrary` (`GetAimShotSegment`, `IsAimPathClear`, `GetMoveVelocityAt`). See [[Redo3 Beam Splash]].
 - **Swarm hits on airships (PR #19, `d670ae1`, 2026-11-25):** bullets hit actors tagged `MechSentinelBulletTarget` (hulls, turrets) through a `Visibility` fallback trace with 150 cm of slack (`BulletTargetSlack`), `BulletTargetRedirect` hands hull hits over the forward deck to the turret behind them, and `Aura.MechSentinel.TestBullet` fires one test bullet. See [[Redo3 Airship Turrets and Crew]].
 - **Swarm aim at turrets (PR #19, `7e082ba`, 2026-11-27):** the optional `BulletAimRedirect` hook lets one bullet in four (`SwarmTurretAimChance` 0.25) at a driven ship aim at a living turret. `fe154ac` made `GetMoveVelocityAt` follow the simulating parent of a deck. See [[Redo3 Airship Turrets and Crew]].
-- **Swarm difficulty (PR #20, `1853bc6`, 2026-11-25):** `FMechSentinelDifficultyScale`, `AMechSentinelWaveSpawner::SetDifficultyScale` and `IsStopped`, set by `AMyGameMode::ApplySwarmDifficulty` from the match rules (plus a rules override for `MaxAttackersPerPlayer`). See [[Redo3 Matches and Lobby]].
+- **Swarm difficulty (PR #20, `1853bc6`, 2026-11-25):** `FMechSentinelDifficultyScale` and `AMechSentinelWaveSpawner::SetDifficultyScale`, set by `AMyGameMode::ApplySwarmDifficulty` from the match rules (plus a rules override for `MaxAttackersPerPlayer`). The in-level lobby (`53d7a06`, 2026-11-28) added `IsStopped`, so the lobby resumes only the spawners that were running. See [[Redo3 Matches and Lobby]].
 - **Client bubble guard (PR #20, `4ff6078`, 2026-11-28):** `AMechSentinelClientBubbleInfo::Tick` skips a stale client copy kept through a seamless travel, which had crashed a client on the return to the lobby. See [[Redo3 Matches and Lobby]] and [[MechSentinel Replication and Multiplayer]].
 
 ## New and changed settings
+
+All values are C++ defaults. `DA_MechSentinelConfig` and `DA_MechSentinelSwarmRules` were last saved on 2026-11-15 and store only the values the demo script set ([[MechSentinel Setup and Debugging#The assets]]), none of the ones below, so the game should use these defaults. The binary assets were not re-read for this page.
 
 | Setting | Where | Before | Now |
 |---|---|---|---|
@@ -300,7 +302,7 @@ The endless path itself is on [[Redo3 Hex Path and Ranking]].
 - **2026-11-22 11:05 `75039ee`: review fixes.** A review found invisible bullets, late bullets on clients, unfair hits and shrinking orbits. Bullets are now written into `NDC_GunShootHit` with `SystemToSpawn = NS_MechSentinelBullet` and the separate channel was deleted. The relay forces a net update per batch (unreliable multicasts had waited for the 2 Hz update, two per update). Each tick sweeps only the stretch flown. The fire-time end uses the `Visibility` channel. The orbit speed became linear (`OrbitSpeed` 400 cm/s). Retarget stickiness is measured from the orbit (players hopping in multiplayer). The bullet assets warn once if not loaded, follow rule changes and are always cooked (`Config/DefaultGame.ini`).
 - **2026-11-22 16:20: PR #12 merged as `4c3b9ef`** ("Mech Sentinels circle their player and fire bullets from range"). The thread then updated and rebuilt Talal's AuraRedo3 up to `4c3b9ef`, and offered to update the vault docs for the orbit and bullets.
 - **2026-11-24 to 2026-11-28: other work changed the swarm** (beam splash, airship hits and aim, match difficulty, the client bubble guard). See [[#Swarm changes made by other work]].
-- **2026-11-27: the request for a spawn interval and per-wave kill XP.** Talal picked the option where skipped segments do not use up wave numbers. From 2026-11-27 he had the threads on his PC use Unreal one at a time, so the build and test waited until the airship thread lent its editor slot on 2026-11-28 at 23:16.
+- **2026-11-27: the request for a spawn interval and per-wave kill XP.** On 2026-11-28 Talal picked the option where skipped segments do not use up wave numbers. From 2026-11-27 he had the threads on his PC use Unreal one at a time, so the build and test waited until the airship thread lent its editor slot on 2026-11-28 at 23:16.
 - **2026-11-28 23:21 `6ddfaab`: wave gaps and per-wave XP (PR #21, merged 23:35 as `f25622e`).** `SegmentsBetweenSentinelWaves` and `GetSentinelWaveNumberForSegment` on the path spawner, `XPMultiplier` on the wave, the `XP` wave curve, the multiplier on the attributes fragment, `GrantKillXP` with the multiplier, and the README and StartupMap script. The test with a gap of 2 put waves 1 to 4 on segments 1, 4, 7 and 10 and gave 10 to 12 XP per kill. This work ran on branch `claude/project-thread-mwyd6w`. The update of Talal's AuraRedo3 to `f25622e` was left to the airship thread's redo3 fast-forward, and the thread resolved itself on 2026-11-29.
 
 ## Threads that worked on it
@@ -342,9 +344,9 @@ No artifact was published for these updates; the commit messages, the thread and
 ## Open items
 
 - The MechSentinel pages in this vault and the repo README still describe melee sentinels (`AttackRange` 450, `OrbitRadius` 320, `OrbitAngularSpeed` 35) and the old gun damage (`SetDamageByCaller = SentinelDamage`). The README says nothing about the new orbit band, the bullets, the damage numbers or the gun's damage from `DamageEffectClass`; it only gained the PR #21 settings (kill XP and the segment gap). Updating the vault docs was offered after PR #12; this page records the changes in the meantime.
-- `GE_GunShootDamage` is still 1 in git (Talal's 1000 is a local, uncommitted change), so with `bSentinelDamageFromDamageEffect` on the committed gun does about 1 damage to everything.
+- `GE_GunShootDamage` is still 1 in git, as the thread reported (the binary asset was last committed in `e97868b` on 2026-09-19 and was not re-read for this page; Talal's 1000 is a local, uncommitted change), so with `bSentinelDamageFromDamageEffect` on the committed gun does about 1 damage to everything.
 - Bullet damage may be too high: twelve sentinels killed the mech in about 8 s in the first PIE test, and no balance pass is recorded.
-- Older limits still stand: the sentinel avoidance has no wall steering and takes the first 10 neighbours rather than the nearest ([[MechSentinel Movement and Avoidance#Limits worth knowing]]).
+- Older limits from the thread still stand: the sentinel-to-sentinel avoidance has no wall steering and takes the first 10 neighbours it finds (`MaxNeighbors`) rather than the nearest ([[MechSentinel Movement and Avoidance#Agent avoidance (sentinel vs sentinel)]]).
 
 ## Related
 

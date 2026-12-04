@@ -88,7 +88,7 @@ flowchart TD
   SAMP --> UPC["14 to 17 Upper chain: HexUpper obstacles, Up_Stream, rings, lift, VerticalScaling"]
   UPC --> USO["UpFinal_SortByDistance: SplineDistance ascending"]
   USO --> UPS["18 UpSpawnActor: BP_MyHexPlatform, tag HexUpper"]
-  BOT --> PLAT["AMyHexPlatform on every machine: BuildHexGrid in BeginPlay, nearest first"]
+  BOT --> PLAT["AMyHexPlatform on every machine: BuildHexGrid in BeginPlay, spawned nearest first"]
   UPS --> PLAT
   PLAT --> BRG["Server: UMyHexBridgeSubsystem plans the bridges"]
   PLAT --> LOC["Every machine: tile props and atmosphere PCG, queued nearest first"]
@@ -194,7 +194,7 @@ Talal's to-do of 2026-10-21 ([[21-10-2026]]) has "small platforms in top chain, 
 - **The test:** a platform counted as floating when its centre was over neither a bottom footprint of the same segment (grown by a small platform's size) nor a bottom platform already in the world. Bridges did not count. In Simulate 20 of 37 small top platforms were floating, and 36 of 37 matched what was really below them.
 - **The actor:** Talal wanted "a separate actor, not a different mesh" and said "use the same mesh for now only build the logic". A temporary `BP_MyHexPlatformFloating` copy was deleted again. On 2026-11-01 the thread added the `SmallPlatformActor` graph parameter (default `BP_MyHexPlatform`): `UpFloat_Spawn` reads it with Get Graph Parameter, writes it as an attribute with Add Attribute and spawns by attribute, still passing `GridSize` and `HexRadius`. `ff2437c` exposed the parameter on `BP_MyHexPathSegment`; `231bf9f` removed the parameter and resaved the segment Blueprint without the override.
 - **Tags:** floating platforms got `HexUpper` and `HexFloating`. Actor tags do not replicate, so `HexFloating` existed only on the server, and no C++ read it. Since `231bf9f` no platform gets it.
-- **Footprint check** (from the "Tune platform collapse and build order" thread, which first asked for an X/Y size of about grid size x hex radius):
+- **Footprint check** (from the "Tune platform collapse and build order" thread, where Talal first asked for an X/Y size of about grid size x hex radius):
 
 | Grid size G | Span X | Span Y | Rough size | GridSize x HexRadius |
 |---|---|---|---|---|

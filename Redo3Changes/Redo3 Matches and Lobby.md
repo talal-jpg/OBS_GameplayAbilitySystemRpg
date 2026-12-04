@@ -110,7 +110,7 @@ flowchart TD
 4. **`OnCountdownEnd` then `BeginRound`.**
    - It sets the match end time (versus only), the phase `InProgress` and the `Started` event.
    - From the lobby, it also takes back the lobby pawns, clears ready flags and team requests, leaves the lobby (`SetInLobby(false)`) and restarts the swarm spawners it had stopped (`ResumeSwarm`).
-   - It calls `StartSessionIfHost`, and `SpawnWaitingPlayers` puts every player on his team ship's deck (`bStartAboard`).
+   - It calls `StartSessionIfHost`, and `SpawnWaitingPlayers` puts every player on their team ship's deck (`bStartAboard`).
 5. **During the round**, the game mode handles:
    - ship deaths (`OnTeamShipDied`), which cost lives and set the respawn time;
    - the under-attack alert (`OnTeamShipHealthChanged`);
@@ -119,7 +119,7 @@ flowchart TD
    Each ship's `UAirshipLaneComponent` flies it along its lane when nobody drives it.
 6. **`EndMatch`** runs when a team is eliminated, forfeits, the time limit ends or the host ends it.
    - It sets the phase `Ended` with `EndScreenSeconds` (20 s), stops the swarm and ends the online session.
-   - It then calls `OnEndScreenDone`. That calls `ReturnToLobby` when `WillReturnToLobby()` (a lobby round, or the host has a session), else `RestartMatch`.
+   - After `EndScreenSeconds` a timer calls `OnEndScreenDone`. That calls `ReturnToLobby` when `WillReturnToLobby()` (a lobby round, or the host has a session), else `RestartMatch`.
    - Both call `TravelToRound`, which remembers the teams and server-travels to the same map.
 
 ### Match start from the lobby
@@ -146,10 +146,10 @@ sequenceDiagram
         GS-->>C: OnRep_Match, HUD shows MATCH STARTS IN n
     end
     GM->>GM: OnCountdownEnd then BeginRound
+    GS-->>C: MulticastMatchEvent Started
     GM->>GM: TakeBackLobbyPawns, SetInLobby false, ResumeSwarm
     GM->>GM: StartSessionIfHost, AdvertiseIfHosting in match
     GM->>C: SpawnWaitingPlayers aboard the team ship
-    GS-->>C: MulticastMatchEvent Started
 ```
 
 During the 5 s lobby countdown `bInLobby` stays true, so the lobby zone, damage off, the ship locks and the ranking gate all hold until `BeginRound`.
@@ -179,7 +179,7 @@ With the match off, every player and ship stays team 255 (`MyMatch::NoTeam`) and
 | `EMyMatchPhase` | None, WaitingToStart, Countdown, InProgress, Ended, Lobby |
 | `EMyTeamMode` | Auto, Practice, OneVsOne, TwoVsTwo |
 | `EMyMatchResult` | None, TeamWon, Draw, PracticeOver |
-| `EMyMatchEndReason` | Eliminated, Forfeit, TimeLimit, Host |
+| `EMyMatchEndReason` | None, Eliminated, Forfeit, TimeLimit, Host |
 | `EMyLobbyStartBlock` | None, Arriving, Counting, Traveling, NeedOpponent (hard); NotReady, NeedTwoPerTeam, Uneven, OneShip (soft) |
 | `EMyLobbySpawn` | Auto, PlayerStarts, PathStart |
 | `EMyLaneState` | NoLane, Cruising, Waiting, Assist, PilotedInLane, OutOfLane, Parked, Returning |
@@ -195,7 +195,7 @@ With the match off, every player and ship stays team 255 (`MyMatch::NoTeam`) and
 **`FMyTeamState`** holds `TeamId`, `bActive`, `NumPlayers`, `LivesLeft`, `BonusLives`, `ShipsLost`, `LaneSide`, `ShipHealthPct`, `Ship`, `ShipRespawnServerTime`, `EmptySinceServerTime`, `LastUnderAttackServerTime` and `bEliminated`.
 
 **`AMyPlayerState`** adds `TeamId` (`OnRep_TeamId`) and the lobby flags `bLobbyReady`, `RequestedTeam`, `bIsHost` and `bArriving` (`OnRep_Lobby`, which fires `OnLobbyChanged`).
-- `CopyProperties` carries only the team through a seamless travel.
+- `CopyProperties` carries the team through a seamless travel (besides the engine's own fields), not the ready, host or arriving flags.
 - `bArriving` is set by `AMyGameMode::PostSeamlessTravel` on every carried player state. The state that replaces it when the owner has loaded starts without the flag. The engine's `bActorSeamlessTraveled` could not be used because `InitializeNetworkActors` clears it before game code runs.
 - `SetCurrentPlatform` returns early while `IsInLobby`, so nobody is ranked and no platform collapses in the lobby.
 
@@ -255,11 +255,11 @@ With the match off, every player and ship stays team 255 (`MyMatch::NoTeam`) and
 - **Spawn protection (`ProtectShip`).**
   - `ShipSpawnProtection` (15 s) puts the loose GAS tag `Airship.State.SpawnProtected` on the ship's ASC and its turrets' ASCs.
   - The countdown time is added for a ship spawned during a countdown, and `MatchStartDelay` for one spawned while waiting.
-  - The tag goes when the team first boards or the time runs out.
+  - The tag goes when the team first takes the helm or mans a gun, or the time runs out.
   - `UMyAttributeSet` drops all incoming damage while the tag is present: gun, beam, splash, cannonballs, turret rounds, sentinel bullets and hull impacts. No health loss also means no crew share.
-- **Pilot logout.** SPEC_B found that a pilot who logged out destroyed his team's ship, because the engine destroys the possessed pawn before `Logout`.
+- **Pilot logout.** SPEC_B found that a pilot who logged out destroyed their team's ship, because the engine destroys the possessed pawn before `Logout`.
   - `AMyPlayerController2::PawnLeavingGame` now gives a team ship back unpiloted (it cruises or holds), and only the pilot's character goes.
-  - `UMultiplayerSessionsSubsystem::KickPlayer` puts a team ship's pilot on foot first, so a kick takes his character and not the ship (review fix F1).
+  - `UMultiplayerSessionsSubsystem::KickPlayer` puts a team ship's pilot on foot first, so a kick takes their character and not the ship (review fix F1).
   - Free ships behave as in PR A.
 - **Forfeit (`UpdateForfeits`).** A team empty for `TeamEmptyForfeitSeconds` (30 s) while the other plays forfeits.
 - **Fall death (`UpdateFallDeaths`).** An on-foot player more than `FallDeathDepth` (8000 cm, 80 m) below the lane or path height dies, after `FallDeathMinFallTime` (1 s) of falling. Before PR B nothing killed a player who fell off the field.
@@ -288,7 +288,7 @@ flowchart LR
     Park -->|in zone, slow for 0.5 s| Cruise
     Park -->|ShipRecallDelay 20 s in progress| Ret["Returning: recall"]
     Ret -->|back in its lane| Cruise
-    Ret -->|pilot boards| Assist
+    Ret -->|pilot boards with lane assist, in zone| Assist
 ```
 
 - **States.**
@@ -408,7 +408,7 @@ Details are in [[Redo3 Mech Sentinel Updates]] and [[MechSentinel Path Segment W
 
 ## Ship hook
 
-PR B adds a reel mode to `GA_GrappleSwing2`. The normal swing could not anchor to a ship: its anchor types are WorldStatic and WorldDynamic only, it rejects pawns, and it needs a fixed anchor within 40 m. The ship hook pulls a player onto his own team's ship:
+PR B adds a reel mode to `GA_GrappleSwing2`. The normal swing could not anchor to a ship: its anchor types are WorldStatic and WorldDynamic only, it rejects pawns, and it needs a fixed anchor within 40 m. The ship hook pulls a player onto their own team's ship:
 
 | Setting | Default |
 |---|---|
@@ -439,16 +439,16 @@ The rule `bGrappleShips` turns it on in a match. `bShipHookOutsideMatch` (false)
 - **Ship markers.** Shown `MarkerHeight` 1500 above the ship's origin.
   - The enemy ship's marker shows on screen, or off screen within `EnemyMarkerRange` 60000.
   - AIM + GRAPPLE appears under the own ship's marker within `ShipHookDistance` 12000, which matches `GA_GrappleSwing2`'s `MaxShipHookDistance`.
-- **Name tags.** Team name tags `NameTagHeight` 220 above players (TEAMMATE), enemy tags within `EnemyTagRange` 10000.
+- **Name tags.** Player names in team colour `NameTagHeight` 220 above players: teammates always, enemies within `EnemyTagRange` 10000 or in sight. TEAMMATE shows under the crosshair when it is on a teammate.
 - **Toasts and alerts.** `ToastSeconds` 3, `MaxToasts` 3, objective text `ObjectiveSeconds` 6, FIGHT `FightSeconds` 2, under-attack flash `AttackFlashSeconds` 2.
 - **Lobby and end screen.**
   - The lobby strip.
   - The countdown: "FIGHT STARTS IN n" in versus, "MATCH STARTS IN n" in practice and from the lobby.
   - The end panel: VICTORY or DEFEAT (or "BLUE WINS" / "ORANGE WINS" for a player without a team), DRAW, or PRACTICE OVER, then "Back to the lobby in n s" or "Restarting in n s".
-- **`4ff6078` fixes.** DEFEAT is drawn in ink: the winner's colour on the loser's screen read as his own team. The countdown text from a lobby round matches the lobby widget's "MATCH STARTS IN n".
+- **`4ff6078` fixes.** DEFEAT is drawn in ink: the winner's colour on the loser's screen read as their own team. The countdown text from a lobby round matches the lobby widget's "MATCH STARTS IN n".
 
 ![[redo3_r2b_match_1v1_both_aboard.jpg]]
-*The 1v1 match in the final as_80 run: host left aboard BLUE's ship, client right aboard ORANGE's. Each match bar marks his own team (YOU) and the edge marker points to the other ship (`r2b_match_1v1_both_aboard.jpg`).*
+*The 1v1 match in the final as_80 run: host left aboard BLUE's ship, client right aboard ORANGE's. Each match bar marks its own team (YOU) and the edge marker points to the other ship (`r2b_match_1v1_both_aboard.jpg`).*
 
 ## The in-level lobby
 
@@ -497,9 +497,9 @@ All of these run on the server through `AMyPlayerController2` RPCs:
 
 `ClientLobbyMessage` (Client, Reliable) answers.
 
-- **Ready (`SetLobbyReady`).** Players toggle READY; the host has no flag. Changing teams clears it with "Teams changed: press READY again" (`ClearLobbyReady`). With `bLobbyRulesClearReady` (true), so does a rules change.
+- **Ready (`SetLobbyReady`).** Players toggle READY; the host has no flag. With `bLobbyRulesClearReady` (true), only a change of the team mode or of Max Players clears every flag, with "Teams changed: press READY again" (`ClearLobbyReady`). A team move and the other rules keep it.
 - **Switch (`RequestLobbyTeam`).** It moves the player when there is room, swaps when another player asked for the opposite team, or leaves a pending request (WANTS ORANGE). `bLobbyTeamSwitch` is true.
-- **Move (`MoveLobbyPlayer`).** The host's MOVE swaps with a player of the full team.
+- **Move (`MoveLobbyPlayer`).** The host's button on a row (TO ORANGE, or SWAP TO ORANGE when that team is full) moves the player with no balance rule, or, on a full team, swaps them with the player there who asked for their team first, else the last to join.
 - **Team mode change.** In the lobby, a team mode change sets the expected players to the mode's max, runs `RebalanceLobbyTeams` and clears ready flags.
 - **Rules (`ApplyLobbyRules`).** The host's rules edit is checked against the players present ("room checks"), sets `ExpectedPlayers` to the new max, fires `LobbyRulesChanged` and re-advertises the session. A START click sends any rules edit still waiting (`RulesSendDelay` 0.75 s).
 - **Start blocks.** `GetLobbyStartBlocks` builds a mask each tick, and `GetLobbyConfirmBlock` picks the soft block the host must confirm.
@@ -509,7 +509,7 @@ All of these run on the server through `AMyPlayerController2` RPCs:
 | Arriving | hard (until `LobbyArrivalTimeout` 45 s) | "Waiting for n players to load" |
 | Counting | hard | "The match is starting" |
 | Traveling | hard | "Loading the next round" |
-| NeedOpponent | hard | "{team} needs a player on {team}" |
+| NeedOpponent | hard | "{mode} needs a player on {team}" (for example "1v1 needs a player on ORANGE") |
 | NotReady | soft, hard with `bLobbyRequireReady` | "n not ready" |
 | NeedTwoPerTeam | soft | "2v2 with a and b: plays avb" |
 | Uneven | soft | "Teams uneven (a - b)" |
@@ -523,11 +523,11 @@ A rematch drops NotReady, so the same teams need no second click. `ComputeLobbyR
 
 - **`UMyLobbyWidget`** (`UMyUserWidget` plus `IMyLobbyPanel`). Its BindWidgetOptional parts are found by name in `WBP_Lobby3`.
   - Settings: `TimeLimitChoices` {0, 5, 10, 15, 20, 30}, `RefreshInterval` 0.25, `StartConfirmSeconds` 3, `RulesSendDelay` 0.75, `MessageSeconds` 3, `bAutoOpen` true, `PracticeRuleLabel` "Practice (co-op, one ship)".
-  - The START button reads START, START 2v1, START CO-OP (ONE SHIP), START PRACTICE (ONE SHIP) or CANCEL.
+  - The START button reads START with the team counts when both teams have players (for example START 2v1), START 1v1 or START 2v2 while a team is empty in that mode, START CO-OP (ONE SHIP), START PRACTICE (ONE SHIP), or CANCEL during the countdown.
   - On a soft block, the first click arms a 3 s window ("... - click again to start anyway") and the second sends `bForce`.
   - `SetButtonShown` and `FindButtonItem` show or hide a button together with its label and graffiti slab (the `Item_` and `Wrap_` parents that `as_77` builds). In the final run the host saw START and no READY, and the client saw READY and no START. Clients see the host's rules in disabled boxes.
 - **`IMyLobbyPanel`** (`MyLobbyPanel.h`) has `OpenPanel`, `ClosePanel` and `IsPanelOpen`. Esc in the lobby goes through `AMyPlayerController2::TogglePauseMenu` to the panel, so it uses the existing `IA_Pause`. The controller holds the panel with `SetLobbyPanel` and `GetLobbyPanel`.
-- **`UMyLobbyPlayerRow`** has `PlayerNameText`, `StatusText` (HOST, READY, NOT READY, WANTS ORANGE, LOADING), `PingText`, `LocalHighlight`, `MoveButton` and `MoveText`. MOVE shows only to the host, and not for arriving players or in practice.
+- **`UMyLobbyPlayerRow`** has `PlayerNameText`, `StatusText` (HOST, READY, NOT READY, WANTS ORANGE, LOADING), `PingText`, `LocalHighlight`, `MoveButton` and `MoveText` (TO or SWAP TO the other team). The button shows only to the host, and not for arriving players or in practice.
 - **`WBP_Lobby3` and `WBP_LobbyPlayerRow3`** were built by `as_77` with the UMG tools in the Menu3 look (the Menu3 fonts and graffiti slab material instances). `as_78` set `BP_MyHUD`'s `LobbyWidgetClass` to `WBP_Lobby3_C`. The panel sits in a ScaleBox that only scales down, with team lists 236 px high.
 - **HUD layer fix (`4ff6078`).** `AMyHUD::AddLobbyWidget` first used `AddWidgetForPlayer`, the player layer. The engine draws that layer under every viewport-layer widget, so the overlay's globes, ability icons and crosshair drew over the panel and its START button. It now uses `UGameViewportSubsystem::AddWidget` in the viewport layer at ZOrder 5: above the overlay (0), the match HUD (2) and the minimap (1), under the pause menu (50).
 
@@ -554,9 +554,9 @@ sequenceDiagram
     GM2->>GM2: PostSeamlessTravel sets bArriving on carried states
     GM2->>GM2: InitSeamlessTravelPlayer keeps the team with AssignTeam
     GM2->>GM2: BeginLobby, swarm stopped, phase Lobby
+    GM2->>S: AdvertiseIfHosting IN LOBBY
     C-->>GM2: owner loaded, new player state without bArriving
     GM2->>GM2: OnPlayerArrived, EnsurePilotComponent, EvaluateTeams
-    GM2->>S: AdvertiseIfHosting IN LOBBY
 ```
 
 **`TravelToRound(bLobby)`** builds the URL:
@@ -699,8 +699,8 @@ From `RESULTS_B.md`.
 - **Both PIE worlds are named "StartupMap".** Anything keyed by world name mixes up host and client.
 - **A rules edit of the team mode** waits for the next restart, except in the lobby.
 - **The lobby floor and platform stay during the match.** Tag them `LobbyOnly` to hide them at START.
-- **Listen PIE logs the host in before the listen port opens,** so he looked like a standalone player and got a pawn. `StartPlay` takes that pawn back in versus (SPEC_B 7.3).
-- **Spawn protection blocks every damage source,** hull impacts included, until the team boards or 15 s pass.
+- **Listen PIE logs the host in before the listen port opens,** so the host looked like a standalone player and got a pawn. `StartPlay` takes that pawn back in versus (SPEC_B 7.3).
+- **Spawn protection blocks every damage source,** hull impacts included, until the team takes the helm or mans a gun, or 15 s pass.
 - **PR #21 says "path lanes"** but means hex path segments, not ship lanes.
 
 ## How it changed
