@@ -2,7 +2,7 @@
 
 # Threads
 
-AuraRedo3 · 54 project threads · 2026-10-04 to 2026-11-22
+AuraRedo3 · 65 project threads · 2026-10-04 to 2026-11-29
 
 Every thread in the AuraRedo3 project, oldest first: what Talal asked for, what the thread did, the commits it made or that carry its work, the artifacts and files it produced, and what was left open. Threads that only answered a question or tested something are here too, because their findings often shaped the code. The topic pages explain the systems; this page is the record of who did what and when.
 
@@ -31,7 +31,6 @@ mindmap
       Spline direction at hex platforms
       Count PCG spline sample points
       Hex PCG graph walkthroughs
-      Spawn separate small platform actor on top
     Hex Bridges
       Natural bridge placement
       Bridge rails follow spline tangent
@@ -48,6 +47,7 @@ mindmap
       Hex grid instances face outward
       Add far-break ISMs for distant tiles
       Build material from ArtStation reference
+      Tune platform collapse and build order
       Make hex platform bottom pillars breakable
     Hex Look and Atmosphere
       Hex edge mask in material
@@ -58,11 +58,16 @@ mindmap
       Hex platform and bridge minimap
     Grapple Swing
       Spider-Man grapple swing ability
+    Double Jump and Hover
+      Merge double jump PR
+      Add double jump before hover mode
     Beam and Gun FX
       Wispy smoke ribbon on muzzle flash
       Niagara damage numbers
       Beam hit impact effect
       Beam and gunshot Niagara effects
+    Beam Splash
+      Add beam splash damage and effects
     Mech Character
       ASC tag changed delegate
       Recent CR_Mech changes
@@ -72,14 +77,23 @@ mindmap
       Respawn players ahead of leader
     Menus and Settings
       Build full main menu system
+    Airship Flight and Controls
+      Merge airship and air jump PRs
+      Open airship draft PR
+    Airship Turrets and Crew
+      Open airship PR A for review
+    Airship Model and Rig
+      Set up Blender MCP and model airship
+      Open airship round 3 PR
+    Matches and Lobby
+      Open airship PR B for review
     Burrower
       Model, rig and export the burrower creature
     Engine Tools and Assets
       Where Nanite is disabled
       CPU profile during play
-      Set up Blender MCP and model airship
     Mech Sentinel swarm
-      Spawn scaling waves on path segments
+      sentinel swarm waves
     Project housekeeping
       Bring pinned artifacts into project
       Explore AuraRedo2 and work in flight
@@ -88,6 +102,9 @@ mindmap
       Push local changes to GitHub
       Keep PC awake until tasks finish 1st
       Keep PC awake until tasks finish 2nd
+      Keep PC awake until tasks finish 3rd
+      Keep PC awake until tasks finish 4th
+      Build real-time VFX showreel
 ```
 
 ## All threads
@@ -108,8 +125,8 @@ mindmap
 | 2026-10-06 | [[Redo3 Threads#Commit and push current state\|Commit and push current state]] | Project housekeeping | 1 |  |  |
 | 2026-10-07 | [[Redo3 Threads#Bridge rails follow spline tangent\|Bridge rails follow spline tangent]] | [[Redo3 Hex Bridges\|Hex Bridges]] | 1 |  |  |
 | 2026-10-07 | [[Redo3 Threads#Platform activation logic fix\|Platform activation logic fix]] | [[Redo3 Hex Path and Ranking\|Hex Path and Ranking]] | 4 |  | 1 |
-| 2026-10-07 | [[Redo3 Threads#Spider-Man grapple swing ability\|Spider-Man grapple swing ability]] | [[Redo3 Grapple Swing\|Grapple Swing]] | 29 | 2 | 9 |
 | 2026-10-07 | [[Redo3 Threads#platform and bridge system uptill hex radius scale\|platform and bridge system uptill hex radius scale]] | [[Redo3 Hex Platform PCG\|Hex Platform PCG]] | 5 | 1 | 2 |
+| 2026-10-07 | [[Redo3 Threads#Spider-Man grapple swing ability\|Spider-Man grapple swing ability]] | [[Redo3 Grapple Swing\|Grapple Swing]] | 29 | 2 | 9 |
 | 2026-10-09 | [[Redo3 Threads#Hex platform and bridge minimap\|Hex platform and bridge minimap]] | [[Redo3 Hex Minimap\|Hex Minimap]] | 13 |  | 1 |
 | 2026-10-10 | [[Redo3 Threads#ASC tag changed delegate\|ASC tag changed delegate]] | [[Redo3 Mech Character\|Mech Character]] | 1 |  |  |
 | 2026-10-10 | [[Redo3 Threads#Recent CR_Mech changes\|Recent CR_Mech changes]] | [[Redo3 Mech Character\|Mech Character]] | 1 |  |  |
@@ -136,18 +153,29 @@ mindmap
 | 2026-10-25 | [[Redo3 Threads#Pave bridge paths with stone patterns\|Pave bridge paths with stone patterns]] | [[Redo3 Path Paving\|Path Paving]] | 1 | 5 | 4 |
 | 2026-10-25 | [[Redo3 Threads#Fix and extend the hex ink lines\|Fix and extend the hex ink lines]] | [[Redo3 Hex Look and Atmosphere\|Hex Look and Atmosphere]] | 6 | 8 | 36 |
 | 2026-10-30 | [[Redo3 Threads#Build full main menu system\|Build full main menu system]] | [[Redo3 Menus and Settings\|Menus and Settings]] | 6 | 2 |  |
-| 2026-10-30 | [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | [[Redo3 Engine Tools and Assets\|Engine Tools and Assets]] | 2 |  | 44 |
 | 2026-10-30 | [[Redo3 Threads#Optimize the hex atmosphere effects\|Optimize the hex atmosphere effects]] | [[Redo3 Hex Look and Atmosphere\|Hex Look and Atmosphere]] | 6 | 5 |  |
+| 2026-10-30 | [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | [[Redo3 Airship Model and Rig\|Airship Model and Rig]] | 39 |  | 81 |
 | 2026-10-31 | [[Redo3 Threads#Restore narrower v1 bottom bridge\|Restore narrower v1 bottom bridge]] | [[Redo3 Hex Bridges\|Hex Bridges]] | 2 |  |  |
 | 2026-10-31 | [[Redo3 Threads#Build material from ArtStation reference\|Build material from ArtStation reference]] | [[Redo3 Hex Pillars and Breaking\|Hex Pillars and Breaking]] | 4 | 3 | 32 |
-| 2026-11-01 | [[Redo3 Threads#Spawn separate small platform actor on top\|Spawn separate small platform actor on top]] | [[Redo3 Hex Platform PCG\|Hex Platform PCG]] | 1 |  |  |
-| 2026-11-05 | [[Redo3 Threads#Model, rig and export the burrower creature\|Model, rig and export the burrower creature]] | [[Redo3 Burrower\|Burrower]] | 8 | 1 | 94 |
+| 2026-11-01 | [[Redo3 Threads#Tune platform collapse and build order\|Tune platform collapse and build order]] | [[Redo3 Hex Pillars and Breaking\|Hex Pillars and Breaking]] | 5 |  |  |
+| 2026-11-05 | [[Redo3 Threads#Model, rig and export the burrower creature\|Model, rig and export the burrower creature]] | [[Redo3 Burrower\|Burrower]] | 25 | 1 | 94 |
 | 2026-11-15 | [[Redo3 Threads#Make hex platform bottom pillars breakable\|Make hex platform bottom pillars breakable]] | [[Redo3 Hex Pillars and Breaking\|Hex Pillars and Breaking]] | 0 |  |  |
 | 2026-11-15 | [[Redo3 Threads#Respawn players ahead of leader\|Respawn players ahead of leader]] | [[Redo3 Mech Character\|Mech Character]] | 3 | 1 |  |
 | 2026-11-15 | [[Redo3 Threads#Push local changes to GitHub\|Push local changes to GitHub]] | Project housekeeping | 35 |  |  |
-| 2026-11-15 | [[Redo3 Threads#Spawn scaling waves on path segments\|Spawn scaling waves on path segments]] | [[MechSentinel Index\|Mech Sentinel swarm]] | 38 |  | 3 |
+| 2026-11-15 | [[Redo3 Threads#sentinel swarm waves\|sentinel swarm waves]] | [[MechSentinel Index\|Mech Sentinel swarm]] | 49 |  | 3 |
 | 2026-11-21 | [[Redo3 Threads#Keep PC awake until tasks finish (1st)\|Keep PC awake until tasks finish (1st)]] | Project housekeeping | 0 |  |  |
 | 2026-11-21 | [[Redo3 Threads#Keep PC awake until tasks finish (2nd)\|Keep PC awake until tasks finish (2nd)]] | Project housekeeping | 0 |  |  |
+| 2026-11-22 | [[Redo3 Threads#Keep PC awake until tasks finish (3rd)\|Keep PC awake until tasks finish (3rd)]] | Project housekeeping | 0 |  |  |
+| 2026-11-22 | [[Redo3 Threads#Merge double jump PR\|Merge double jump PR]] | [[Redo3 Double Jump and Hover\|Double Jump and Hover]] | 2 |  |  |
+| 2026-11-22 | [[Redo3 Threads#Add double jump before hover mode\|Add double jump before hover mode]] | [[Redo3 Double Jump and Hover\|Double Jump and Hover]] | 6 |  |  |
+| 2026-11-23 | [[Redo3 Threads#Merge airship and air jump PRs\|Merge airship and air jump PRs]] | [[Redo3 Airship Flight and Controls\|Airship Flight and Controls]] | 10 |  |  |
+| 2026-11-23 | [[Redo3 Threads#Open airship draft PR\|Open airship draft PR]] | [[Redo3 Airship Flight and Controls\|Airship Flight and Controls]] | 6 |  |  |
+| 2026-11-24 | [[Redo3 Threads#Keep PC awake until tasks finish (4th)\|Keep PC awake until tasks finish (4th)]] | Project housekeeping | 0 |  |  |
+| 2026-11-24 | [[Redo3 Threads#Add beam splash damage and effects\|Add beam splash damage and effects]] | [[Redo3 Beam Splash\|Beam Splash]] | 16 |  |  |
+| 2026-11-28 | [[Redo3 Threads#Open airship PR A for review\|Open airship PR A for review]] | [[Redo3 Airship Turrets and Crew\|Airship Turrets and Crew]] | 13 |  |  |
+| 2026-11-28 | [[Redo3 Threads#Open airship PR B for review\|Open airship PR B for review]] | [[Redo3 Matches and Lobby\|Matches and Lobby]] | 9 |  |  |
+| 2026-11-29 | [[Redo3 Threads#Build real-time VFX showreel\|Build real-time VFX showreel]] | Project housekeeping | 0 |  | 9 |
+| 2026-11-29 | [[Redo3 Threads#Open airship round 3 PR\|Open airship round 3 PR]] | [[Redo3 Airship Model and Rig\|Airship Model and Rig]] | 4 |  |  |
 
 Commits counts the commits the thread made or that carry its work (some carry the work of several threads). Artifacts counts the artifact notes made from the thread; Files counts its files in the shared folder.
 
@@ -641,95 +669,6 @@ Pages: [[Redo3 Hex Path and Ranking]]
 - Not tested in a two-player PIE run in this thread.
 - The second change needed an AuraEditor rebuild with the editor closed before it showed in the editor.
 
-## Spider-Man grapple swing ability
-
-Started 2026-10-07 · last activity 2026-10-11
-
-Pages: [[Redo3 Grapple Swing]], [[Redo3 Mech Swing Animation]], [[Redo3 Mech Character]]
-
-**Asked for.** "make a GameplayAbility similar to spiderman swing, momentum when shooting the grapling hook should be taken into account and swing should be able t control with movement input(not entirely). Largely should be controlled by the dir of the grappling hook pulling character towards itself and centrifugal force being applied. Keep all the logic for the ability inside the gameplayAbility. and account for multiplayer replication." Then: "make it better than it already feels, leave this one as it is, make a GA_GrappleSwing2". Follow-ups asked for airborne-only activation, docs with mind maps, webs that follow the look direction, an Event.Swing tag with bIsSwinging, a CR_Mech swing section, a blend alpha, a swing phase value from -1 to 1, and replication of that phase.
-
-**What it did.** Built UGA_GrappleSwing (v1, 157aa06) and then UGA_GrappleSwing2 (v2), a predicted grapple swing that runs on a custom root motion source. v2 was designed from three proposals (physics, game feel, networking) merged into GrappleSwing2_Spec.md, written by a cloud session while Talal's PC was off, and moved onto the PC through a worktree (/tmp/gs2-wt) with sha256 checks after Talal said "go ahead". Fixes followed for UE 5.8 compile errors (0060049), a NetCore link error (12423b1), hex platforms being WorldDynamic (0a09127), diagnostics (3c35d35) and four review findings (9d4ae99). Airborne-only activation shipped in 725b68c, and Talal's own GA_Boost ground-only check in ab6e9c4. Docs: Docs/GA_GrappleSwing2.md (7d3c5b6, 6235450, e038cc3) and two pinned artifacts. The look-direction fix went through a decision and 5 review rounds and shipped as 079e1cc and dfeab8d. On the animation side it added Event.Swing and bIsSwinging (3a3b09f), a CR_Mech swing section bound in ABP_MyCharMech (ff14587) with notes in Docs/CR_Mech_SwingSection.md (22c482e, 0fae26e), SwingAlpha blending (3deb5fd), and GetGrappleSwing2Phase (2a8abed, rescaled in c3cb456). A replicated swing phase for simulated proxies was built uncommitted on Talal's PC at his request and shipped in his own commit 808d60c.
-
-**Where the work is.** claude/project-thread-9166ug (the ability, docs and look-direction fix; merged into redo3 on 2026-10-10 via bcf1566 and 40bc15c) and claude/project-thread-99vjzu (Event.Swing, CR_Mech swing, swing phase; merged on the PC as 146bc6e, 173a497 and 8142c94).
-
-**Outcome.** Shipped. GA_GrappleSwing2 with airborne-only activation, look-direction webs, docs and the GA_BPGrappleSwing2 Blueprint is on redo3. The Event.Swing tag, CR_Mech swing section, SwingAlpha, GetGrappleSwing2Phase and the replicated swing phase are on redo3 too.
-
-> [!info]- How it works
-> - Movement: the ability applies a custom root motion source each simulated move, so the swing is client predicted through the CharacterMovementComponent. The client sends its hook point and the server checks range and surface.
-> - Physics (v2): a real pendulum where the rope only pulls when taut; momentum carries over when the web is shot; a heavy downswing and floaty upswing; reel-in through the bottom of the arc; sideways input turns, forward input pumps and back input brakes; a ground clearance check of MinRopeLength + HalfHeight + GroundClearance (608 by default).
-> - Release and chaining: releasing while rising vaults, jump lets go, and holding the button auto-releases at the end of the arc and fires the next web near the top. Aim assist picks anchors above and ahead.
-> - Rope trace: RopeObjectTypes defaults to ECC_WorldStatic and ECC_WorldDynamic, because hex platforms use BlockAllDynamic and are WorldDynamic.
-> - Activation: CanActivateAbility only passes while the character IsFalling, checked on the owning client only because the server can be one move behind. GA_JumpHover hovers in MOVE_Flying, so hovering does not count.
-> - Look direction: the anchor search follows the camera only when the player looks against the motion. A web shot against the motion turns the swing towards the hook at about 40% of the speed (AgainstMotionSpeedScale) with a 900 cm/s floor, and keeps full speed if the swing already went that way.
-> - Rope visual: GameplayCue.GrappleRope carries Location = anchor, Normal, RawMagnitude = hook flight time and EffectCauser = character. Blueprints can read Out Anchor, Out Rope Length and Out Taut from the pure node Get Grapple Swing 2 State (category Grapple).
-> - Animation: Event.Swing in MyGameplayTags sets bIsSwinging in UMyAnimInstance. The CR_Mech swing section runs after the forward solve: chest Simulated, RA_point_4 Kinematic, the hand held 105 cm straight above the right shoulder, and flying, beam, shooting and foot IK skipped while swinging. SwingAlpha blends it in and out over SwingBlendInTime and SwingBlendOutTime (0.2 s each).
-> - Swing phase: GetGrappleSwing2Phase (static, Blueprint pure) returns -1 where the rope caught, 0 under the anchor and +1 where the auto release lets go, using AttachArcAngle and the predicted release angle; it is -1 while the hook is flying. UMyAnimInstance fills SwingPhase in NativeUpdateAnimation.
-> - Phase replication: ReplicatedSwingPhase is an int8 (-127 to 127) on AMyCharPlayer with COND_SimulatedOnly, written by the server in Tick, and smoothed on simulated proxies with FInterpTo at speed 20. On a listen server the host reads the real value directly.
-
-> [!example]- Decisions and problems
-> - v1 was kept untouched and v2 was written as a separate class, as Talal asked.
-> - The cloud session's push was refused with 403 because the Claude GitHub App was not installed, so v2 went to project files (GrappleSwing2/) and a patch for git am, then was applied on the PC.
-> - UE 5.8 compile fixes: CommitAbilityCheck renamed to CommitCheck, and a missing OnlineSessionSettings.h include in MultiplayerSessionsSubsystem.h exposed by the unity build.
-> - Editor link error on UE::Net::WriteQuantizedVector and ReadQuantizedVector from SerializePackedVector<100,30>: NetCore was added to PrivateDependencyModuleNames in Aura.Build.cs.
-> - "nothing happens on activate": the rope trace only hit WorldStatic while hex platforms are WorldDynamic. Fixed in 0a09127, with search diagnostics behind bDrawDebug in 3c35d35.
-> - Review fixes in 9d4ae99: drop the hook cleanly if the ability ends during hook flight, end the ability when a rejection or landing arrives after button up, run the server's anchor surface check in the client search too, and ForceNetUpdate the ASC owner (PlayerState) so the rope cue replicates promptly.
-> - GA_Boost shares Input.Shift. Talal added the ground-only check himself. His first version put the check after the return, and then needed #include GameFramework/CharacterMovementComponent.h. It shipped as ab6e9c4.
-> - Docs: a corrected GA_GrappleSwing2.md could not be pushed from the cloud, so Talal said "just pin it in the claude ui" and the Map page was pinned.
-> - Look direction: 2dedc85 searched along the view but was only half a fix. Talal chose "Fix, narrow search" on a decision card. After 5 review rounds 079e1cc and dfeab8d shipped; held webs fired against the motion that ended up behind the player dropped from 69% to 6%.
-> - Hand socket: keep the rope physics on the capsule and only draw the rope visual from the hand socket, because animation is not predicted.
-> - Event.Swing advice: do not use ActivationOwnedTags; set it with SetLooseGameplayTagCount in Poll while Phase is Swing and clear it in EndAbility. Loose tags do not replicate.
-> - CR_Mech review notes: keep RA_point_1 kinematic, raise the teleport PositionChangeThreshold from 100 to about 600 while swinging, set InertialForces.LinearEulerAmount to about 0.6 because the ability uses GravityScaleAscending 1.3 and Descending 2.0, and clamp linear acceleration at 3000 to 4000. Talal had to tick the Is Swinging pin on the ABP Control Rig node himself.
-> - Talal's own CR_Mech edit disconnected the hand RA_point_4, RA_point_1, teleport and space-motion nodes from the swing-start chain.
-> - Talal asked to "build directly on my pc and push/commit nothing, so I can see the diff" for the phase replication, so it was left uncommitted.
-
-> [!abstract]- Commits (29)
-> - `157aa06` Add GA_GrappleSwing, a predicted Spider-Man style grapple swing ability · [[Redo3 Grapple Swing]]
-> - `09decfd` Add GA_GrappleSwing2, a rewritten grapple swing (v1 untouched) · [[Redo3 Grapple Swing]]
-> - `0060049` Fix GA_GrappleSwing2 compile errors on UE 5.8 · [[Redo3 Grapple Swing]]
-> - `12423b1` Add NetCore dependency for GA_GrappleSwing2's SerializePackedVector · [[Redo3 Grapple Swing]]
-> - `3c35d35` Add GA_GrappleSwing2 search diagnostics behind bDrawDebug · [[Redo3 Grapple Swing]]
-> - `9d4ae99` Fix GA_GrappleSwing2 review findings · [[Redo3 Grapple Swing]]
-> - `0a09127` Let GA_GrappleSwing2 hook WorldDynamic geometry · [[Redo3 Grapple Swing]]
-> - `725b68c` Only activate GA_GrappleSwing2 while falling · [[Redo3 Grapple Swing]]
-> - `7d3c5b6` Add GA_GrappleSwing2 documentation with mind map and flow diagrams · [[Redo3 Grapple Swing]]
-> - `2dedc85` Search for GA_GrappleSwing2 anchors along the view direction · [[Redo3 Grapple Swing]]
-> - `079e1cc` Turn GA_GrappleSwing2 momentum towards the view when shot against it · [[Redo3 Grapple Swing]]
-> - `dfeab8d` Search along the view only when looking against the motion · [[Redo3 Grapple Swing]]
-> - `6235450` Correct GA_GrappleSwing2 docs against the code · [[Redo3 Grapple Swing]]
-> - `e038cc3` Update GA_GrappleSwing2 docs for the look-direction attach · [[Redo3 Grapple Swing]]
-> - `bcf1566` Merge claude/project-thread-9166ug into redo3 (merge into redo3 on 2026-10-10, brings in 157aa06 to 6235450)
-> - `40bc15c` Merge origin/claude/project-thread-9166ug into redo3 (merge into redo3 on 2026-10-10, brings in e038cc3)
-> - `ab6e9c4` Only allow GA_Boost on the ground (Talal's GA_Boost change, committed on redo3 right after the merges) · [[Redo3 Mech Character]]
-> - `73aa727` Add GA_BPGrappleSwing2 and update ability, input and mech blueprints (committed on redo3 right after the merges) · [[Redo3 Grapple Swing]]
-> - `3a3b09f` Add Event.Swing and set bIsSwinging in MyAnimInstance from it · [[Redo3 Mech Swing Animation]]
-> - `146bc6e` Merge origin/claude/project-thread-99vjzu into redo3 (Event.Swing, bIsSwinging) (local merge on the PC)
-> - `22c482e` Add CR_Mech swing section findings and preliminary design · [[Redo3 Mech Swing Animation]]
-> - `0fae26e` Replace the CR_Mech swing notes with the reviewed design · [[Redo3 Mech Swing Animation]]
-> - `ff14587` Add swing section to CR_Mech and bind bIsSwinging in ABP_MyCharMech · [[Redo3 Mech Swing Animation]]
-> - `3deb5fd` Blend the CR_Mech swing in and out with SwingAlpha · [[Redo3 Mech Swing Animation]]
-> - `2a8abed` Add GetGrappleSwing2Phase: where the character is in the arc, -1 to 1 · [[Redo3 Grapple Swing]], [[Redo3 Mech Swing Animation]]
-> - `173a497` Merge origin/claude/project-thread-99vjzu into redo3 (GetGrappleSwing2Phase) (local merge on the PC)
-> - `c3cb456` Rescale GetGrappleSwing2Phase: -1 where the rope caught, +1 where the auto release lets go · [[Redo3 Grapple Swing]], [[Redo3 Mech Swing Animation]]
-> - `8142c94` Merge origin/claude/project-thread-99vjzu into redo3 (rescaled GetGrappleSwing2Phase) (local merge on the PC)
-> - `808d60c` swing phase anim , Hex tile edge mask , beam by claude (Talal's commit that contains the replicated swing phase built here) · [[Redo3 Mech Swing Animation]], [[Redo3 Hex Look and Atmosphere]], [[Redo3 Beam and Gun FX]]
-
-**Artifacts.**
-
-- [[Redo3 Artifact - GA_GrappleSwing2 Map]]
-- [[Redo3 Artifact - GA_GrappleSwing2]]
-
-**Files in the shared folder.**
-
-- [[Redo3 Files - Grapple Swing]]: 9 files
-
-**Left open.**
-
-- If the tile under the anchor collapses while hooked, the rope stays attached to the empty spot.
-- A short press while rising fast backward at a low hook pulls less; a tap during a slow backward drift keeps some drift; the turned attach was only checked in simulation.
-- Loose gameplay tags do not replicate, so Event.Swing needs ActivationOwnedTags with replication or AddReplicatedLooseGameplayTag to show on other machines.
-- Commit 8743374 (2026-10-18, another thread) later changed the anchor search to the facing direction instead of velocity.
-
 ## platform and bridge system uptill hex radius scale
 
 Started 2026-10-07 · last activity 2026-10-13
@@ -785,6 +724,95 @@ Pages: [[Redo3 Hex Platform PCG]], [[Redo3 Hex Bridges]], [[Redo3 Hex Path and R
 - BP_MyHexBridge was still using PCG_SplineISMs; switching it to PCG_Bridge was asked but not answered here.
 - PCG_Bridge tower posts may poke out under small upper-chain platforms with thin edges.
 - Mind map findings left as they were: the collapse and culling lead is the host pawn, bDrawDebug=True in DefaultGame.ini, and the grid is built twice per platform with a debug print per hex.
+
+## Spider-Man grapple swing ability
+
+Started 2026-10-07 · last activity 2026-11-27
+
+Pages: [[Redo3 Grapple Swing]], [[Redo3 Mech Swing Animation]], [[Redo3 Mech Character]]
+
+**Asked for.** "make a GameplayAbility similar to spiderman swing" where momentum when the hook is shot carries over, movement input steers "(not entirely)", the hook's pull and centrifugal force dominate, all logic stays in the GameplayAbility, and multiplayer replication is handled. Then "make it better than it already feels, leave this one as it is, make a GA_GrappleSwing2", followed by airborne-only activation, docs with mind maps, webs that follow the look direction, an Event.Swing tag with bIsSwinging, a CR_Mech swing section, a blend alpha, a swing phase from -1 to 1 and its replication. On 2026-11-27 Talal asked: "only when the target under the cursor is lower than the character, do a grapple and roll in (pulled to the surface under the cursor)", with a switch to turn it on and off in Blueprint.
+
+**What it did.** Built UGA_GrappleSwing (v1, 157aa06) and then UGA_GrappleSwing2 (v2), a predicted grapple swing that runs on a custom root motion source, left v1 untouched. v2 was designed from three proposals (physics, game feel, networking) merged into GrappleSwing2_Spec.md; a cloud session wrote it while Talal's PC was off, and it was moved onto the PC after a GitHub 403. Fixes followed for UE 5.8 compile errors (0060049), a NetCore link error (12423b1), hex platforms being WorldDynamic (0a09127), search diagnostics (3c35d35) and four review findings (9d4ae99); airborne-only activation shipped in 725b68c and Talal's own GA_Boost ground-only check in ab6e9c4. Docs/GA_GrappleSwing2.md (7d3c5b6, 6235450, e038cc3) and two pinned artifacts document it. The look-direction fix went through a decision and 5 review rounds and shipped as 079e1cc and dfeab8d. For animation it added Event.Swing and bIsSwinging (3a3b09f), a CR_Mech swing section bound in ABP_MyCharMech (ff14587, notes in Docs/CR_Mech_SwingSection.md), SwingAlpha blending (3deb5fd) and GetGrappleSwing2Phase (2a8abed, rescaled in c3cb456). A replicated swing phase (ReplicatedSwingPhase on AMyCharPlayer) was written uncommitted on Talal's PC at his request and shipped in his own commit 808d60c on 2026-10-16, together with his BS_Swing blend space and startSwing, midSwing and endSwing animations. On 2026-11-27 the thread planned a pull-in mode for targets below the character and Talal picked the "Below feet" rule, but no code was written because the thread was put on hold while the airship thread had the PC.
+
+**Where the work is.** claude/project-thread-9166ug (ability, docs and look-direction fix; merged into redo3 on 2026-10-10 via bcf1566 and 40bc15c) and claude/project-thread-99vjzu (Event.Swing, CR_Mech swing, swing phase; merged on the PC as 146bc6e, 173a497 and 8142c94). No PR: this work predates the PR flow, and the 2026-11-27 pull-in was to be built uncommitted in Talal's working tree.
+
+**Outcome.** Partly finished: GA_GrappleSwing2 with airborne-only activation, look-direction webs, docs, the CR_Mech swing section, SwingAlpha and the replicated swing phase are on redo3; the 2026-11-27 pull-in mode for lower targets was planned and agreed ("Below feet") but not built when the thread last spoke.
+
+> [!info]- How it works
+> - Movement: the ability applies a custom root motion source each simulated move, so the swing is client predicted through the CharacterMovementComponent. The client sends its hook point in FGameplayAbilityTargetData_GrappleSwing2 and the server checks range and surface.
+> - Physics (v2): a pendulum where the rope only pulls when taut; momentum carries over when the web is shot; heavy downswing and floaty upswing; reel-in through the bottom of the arc; sideways input turns, forward input pumps, back input brakes; ground clearance of MinRopeLength + HalfHeight + GroundClearance (608 by default).
+> - Release and chaining: releasing while rising vaults, jump lets go, and holding the button auto-releases at the end of the arc and fires the next web near the top. Aim assist picks anchors above and ahead.
+> - Rope trace: RopeObjectTypes defaults to ECC_WorldStatic and ECC_WorldDynamic, because hex platforms use BlockAllDynamic and are WorldDynamic.
+> - Activation: CanActivateAbility only passes while the character IsFalling, checked on the owning client only because the server can be one move behind. GA_JumpHover hovers in MOVE_Flying, so hovering does not count.
+> - Look direction: the anchor search follows the camera only when the player looks against the motion. A web shot against the motion turns the swing toward the hook at about 40% of the speed (AgainstMotionSpeedScale) with a 900 cm/s floor, and keeps full speed if the swing already went that way.
+> - Rope visual: GameplayCue.GrappleRope carries Location = anchor, Normal, RawMagnitude = hook flight time and EffectCauser = character. Blueprints can read Out Anchor, Out Rope Length and Out Taut from the pure node Get Grapple Swing 2 State (category Grapple).
+> - Animation: Event.Swing in MyGameplayTags sets bIsSwinging in UMyAnimInstance. The CR_Mech swing section runs after the forward solve: chest Simulated, RA_point_4 Kinematic, the hand held 105 cm above the right shoulder, and flying, beam, shooting and foot IK skipped while swinging. SwingAlpha blends it over SwingBlendInTime and SwingBlendOutTime (0.2 s each).
+> - Swing phase: GetGrappleSwing2Phase (static, Blueprint pure) returns -1 where the rope caught, 0 under the anchor and +1 where the auto release lets go, using AttachArcAngle and the predicted release angle; -1 while the hook flies. UMyAnimInstance fills SwingPhase in NativeUpdateAnimation and keeps the last value when no swing is found, so blending out does not pop.
+> - Phase replication: ReplicatedSwingPhase is an int8 (-127 to 127) on AMyCharPlayer with COND_SimulatedOnly, written by the server in Tick and smoothed on simulated proxies with FInterpTo at speed 20. It is sent with the character's normal net updates only when it changes (default NetUpdateFrequency 100 Hz, one byte). A listen server host reads remote players' real value directly.
+> - Planned pull-in (2026-11-27, not built): when the surface under the cursor is at least 1 m below the character's feet, pull straight to that point instead of swinging, stop just short and let go; releasing the button or jumping lets go early with momentum kept; one bool on the ability, editable in Blueprint defaults and settable at runtime.
+
+> [!example]- Decisions and problems
+> - v1 was kept untouched and v2 written as a separate class, as Talal asked.
+> - The cloud session's push was refused with 403 because the Claude GitHub App was not installed, so v2 went to project files (GrappleSwing2/) with a patch for git am, then was applied on the PC.
+> - UE 5.8 fixes: CommitAbilityCheck renamed to CommitCheck, a missing OnlineSessionSettings.h include in MultiplayerSessionsSubsystem.h, and NetCore added to PrivateDependencyModuleNames in Aura.Build.cs for SerializePackedVector<100,30>.
+> - "nothing happens on activate": the rope trace only hit WorldStatic while hex platforms are WorldDynamic; fixed in 0a09127. Review fixes in 9d4ae99: drop the hook cleanly if the ability ends during hook flight, end on late rejection or landing, run the server's surface check in the client search, and ForceNetUpdate the PlayerState so the rope cue replicates promptly.
+> - GA_Boost shares Input.Shift; Talal added the ground-only check himself (needed #include GameFramework/CharacterMovementComponent.h) and it shipped as ab6e9c4.
+> - Look direction: 2dedc85 was only half a fix; Talal chose "Fix, narrow search" on a decision card, and after 5 review rounds 079e1cc and dfeab8d cut held webs fired against the motion that ended up behind the player from 69% to 6%.
+> - Rope physics stays on the capsule and only the rope visual comes from the hand socket, because animation is not predicted.
+> - Event.Swing: set it with SetLooseGameplayTagCount in Poll while the phase is Swing and clear it in EndAbility rather than ActivationOwnedTags; loose tags do not replicate, so other machines need ActivationOwnedTags (ReplicateActivationOwnedTags is on) or AddReplicatedLooseGameplayTag.
+> - CR_Mech review notes: keep RA_point_1 kinematic, raise the teleport PositionChangeThreshold from 100 to about 600 while swinging, InertialForces.LinearEulerAmount about 0.6 (GravityScaleAscending 1.3, Descending 2.0), clamp linear acceleration at 3000 to 4000. Talal had to tick the Is Swinging pin on the ABP Control Rig node himself, and his own CR_Mech edit disconnected the hand, RA_point_1, teleport and space-motion nodes from the swing-start chain.
+> - Talal asked to stop the swing simulation and just "push and merge" the rescaled phase, then asked for the phase replication to be built "directly on my pc and push/commit nothing, so I can see the diff". He picked the one replicated byte over a swing-info struct.
+> - 2026-11-27: Talal had the coordinator run threads one at a time with the airship thread first, so this thread only planned. The old device approval had expired after 30 days without use, so a new approval card is needed when its turn comes.
+> - Decision card "Pull in to the floor you're already standing on too?": Talal chose "Below feet" (only surfaces at least 1 m below the feet pull you in; the ground you stand on still swings as now) over "Same floor".
+
+> [!abstract]- Commits (29)
+> - `157aa06` Add GA_GrappleSwing, a predicted Spider-Man style grapple swing ability · [[Redo3 Grapple Swing]]
+> - `09decfd` Add GA_GrappleSwing2, a rewritten grapple swing (v1 untouched) · [[Redo3 Grapple Swing]]
+> - `0060049` Fix GA_GrappleSwing2 compile errors on UE 5.8 · [[Redo3 Grapple Swing]]
+> - `12423b1` Add NetCore dependency for GA_GrappleSwing2's SerializePackedVector · [[Redo3 Grapple Swing]]
+> - `3c35d35` Add GA_GrappleSwing2 search diagnostics behind bDrawDebug · [[Redo3 Grapple Swing]]
+> - `9d4ae99` Fix GA_GrappleSwing2 review findings · [[Redo3 Grapple Swing]]
+> - `0a09127` Let GA_GrappleSwing2 hook WorldDynamic geometry · [[Redo3 Grapple Swing]]
+> - `725b68c` Only activate GA_GrappleSwing2 while falling · [[Redo3 Grapple Swing]]
+> - `7d3c5b6` Add GA_GrappleSwing2 documentation with mind map and flow diagrams · [[Redo3 Grapple Swing]]
+> - `2dedc85` Search for GA_GrappleSwing2 anchors along the view direction · [[Redo3 Grapple Swing]]
+> - `079e1cc` Turn GA_GrappleSwing2 momentum towards the view when shot against it · [[Redo3 Grapple Swing]]
+> - `dfeab8d` Search along the view only when looking against the motion · [[Redo3 Grapple Swing]]
+> - `6235450` Correct GA_GrappleSwing2 docs against the code · [[Redo3 Grapple Swing]]
+> - `e038cc3` Update GA_GrappleSwing2 docs for the look-direction attach · [[Redo3 Grapple Swing]]
+> - `bcf1566` Merge claude/project-thread-9166ug into redo3 (2026-10-10, brings in 157aa06 to 6235450)
+> - `40bc15c` Merge origin/claude/project-thread-9166ug into redo3 (2026-10-10, brings in e038cc3)
+> - `ab6e9c4` Only allow GA_Boost on the ground (Talal's change, committed on redo3 right after the merges) · [[Redo3 Mech Character]]
+> - `73aa727` Add GA_BPGrappleSwing2 and update ability, input and mech blueprints (committed on redo3 right after the merges) · [[Redo3 Grapple Swing]]
+> - `3a3b09f` Add Event.Swing and set bIsSwinging in MyAnimInstance from it · [[Redo3 Mech Swing Animation]]
+> - `146bc6e` Merge origin/claude/project-thread-99vjzu into redo3 (Event.Swing, bIsSwinging) (local merge on the PC)
+> - `22c482e` Add CR_Mech swing section findings and preliminary design · [[Redo3 Mech Swing Animation]]
+> - `0fae26e` Replace the CR_Mech swing notes with the reviewed design · [[Redo3 Mech Swing Animation]]
+> - `ff14587` Add swing section to CR_Mech and bind bIsSwinging in ABP_MyCharMech · [[Redo3 Mech Swing Animation]]
+> - `3deb5fd` Blend the CR_Mech swing in and out with SwingAlpha · [[Redo3 Mech Swing Animation]]
+> - `2a8abed` Add GetGrappleSwing2Phase: where the character is in the arc, -1 to 1 · [[Redo3 Grapple Swing]], [[Redo3 Mech Swing Animation]]
+> - `173a497` Merge origin/claude/project-thread-99vjzu into redo3 (GetGrappleSwing2Phase) (local merge on the PC)
+> - `c3cb456` Rescale GetGrappleSwing2Phase: -1 where the rope caught, +1 where the auto release lets go · [[Redo3 Grapple Swing]], [[Redo3 Mech Swing Animation]]
+> - `8142c94` Merge origin/claude/project-thread-99vjzu into redo3 (rescaled GetGrappleSwing2Phase) (local merge on the PC)
+> - `808d60c` swing phase anim , Hex tile edge mask , beam by claude (Talal's commit of 2026-10-16 with the replicated swing phase built here, plus BS_Swing and startSwing/midSwing/endSwing) · [[Redo3 Mech Swing Animation]], [[Redo3 Hex Look and Atmosphere]], [[Redo3 Beam and Gun FX]]
+
+**Artifacts.**
+
+- [[Redo3 Artifact - GA_GrappleSwing2 Map]]
+- [[Redo3 Artifact - GA_GrappleSwing2]]
+
+**Files in the shared folder.**
+
+- [[Redo3 Files - Grapple Swing]]: 9 files
+
+**Left open.**
+
+- Pull-in ("grapple and roll in") for surfaces at least 1 m below the feet, with a Blueprint on/off bool: planned only, waiting for this thread's turn on the PC and a fresh device approval.
+- If the tile under the anchor collapses while hooked, the rope stays attached to the empty spot.
+- A short press while rising fast backward at a low hook pulls less; a tap during a slow backward drift keeps some drift; the turned attach was only checked in simulation.
+- Event.Swing as a plain loose tag does not replicate; simulated proxies only update SwingPhase while bIsSwinging is true, so the tag needs ActivationOwnedTags or AddReplicatedLooseGameplayTag.
+- Later changes to GA_GrappleSwing2 came from other threads: 8743374 (2026-10-18, anchor search along the facing direction instead of velocity), d935af6 (PR #17, air jump comes back on the rope) and the ship reel mode in 1853bc6 (matches work, merged with PR #20 on 2026-11-28); Docs/GA_GrappleSwing2.md was updated there too.
 
 ## Hex platform and bridge minimap
 
@@ -1947,49 +1975,6 @@ Pages: [[Redo3 Menus and Settings]]
 - The planned style pass was not built: MPC_UI, M_UI_Plate, M_UI_Slab, M_UI_Burst, M_UI_Dots, M_UI_Stripes and WBP_RansomWord/WBP_RansomLetter.
 - The font choice was not reviewed by Talal.
 
-## Set up Blender MCP and model airship
-
-Started 2026-10-30 · last activity 2026-10-31
-
-Pages: [[Redo3 Engine Tools and Assets]]
-
-**Asked for.** Talal asked Claude to "download everything needed to set up mcp with blender on my PC and set it up", then to put `blender` on PATH, open it and "model a game ready asset" of a stylized ship from a Pinterest link (Leo Li's yellow sky-pirate airship). He added "Don't make procedural material in blender, make textures that can be imported in unreal", and over the next day steered the model through many edits, ending with a comic ink texture and an import into /Game/Assets/MyShip in AuraRedo3.
-
-**What it did.** Blender MCP: the session on Talal's PC found Blender 4.5.3 in OldDownloads, installed uv 0.13.6 into ~/.local/bin (no sudo), installed and enabled the blender-mcp addon (now published as mcp-for-blender 2.2.6) after backing up the Blender prefs, registered the MCP server with Claude Code at user scope with DISABLE_TELEMETRY=true, tested it by reading the scene and running Python in Blender, and later added `blender` to PATH. The airship was built in /mnt/new_partition/BlenderProjects/StylizedAirship: a 12-part blockout (about 31k tris), a second pass, a critique round with three reviewers (silhouette, detail, colour) and a third pass; then Talal's changes (cabin and pointy keel removed, four downward lift thrusters added). After Talal said the hull looked like a real ship, three hull concept sheets (A thin arm with a deep body, B straight wedge, C blade with a belly pod) were rendered and saved as StylizedAirship_HullA.blend and StylizedAirship_HullB.blend; Talal then edited the mesh himself. On his requests the thrusters were split into Thruster_Front_L/R and Thruster_Rear_L/R, Underside into Underside_Front and Underside_Back, the parasol sail was replaced by a balloon cluster (Balloon, BalloonPatches, BalloonNet, BalloonRigging, CrowsNest; Talal later removed it), the gantry ladders were removed, the thrusters became jet pods sitting in hull pockets, rails, deck props, gantry legs and ropes were refit to his edited hull, the grey deck was widened, the hull was rebuilt as a clean symmetric smooth shell, portholes, hatches, the side gear wheel and mast foot were removed, a rusted steampunk hi-res pass was baked, then comic ink textures, then the brick-plate pattern was removed, and the thrusters were rebuilt as ribbed drums with folded armour plates. His sculpted Underside_Front was cleaned into one watertight mesh of about 8.4k faces, the whole ship was re-unwrapped, all shaders were replaced by a sketch line-art shader (T_Airship_BaseColor, T_Airship_LineMask), overlapping UVs were fixed and four valve wheels removed, and finally a comic ink line set (T_Airship_ComicLines, T_Airship_ComicMask) was baked into M_Airship. The last export put SM_Airship.fbx (69k tris, 8 UCX collision hulls), the two comic textures and README_Unreal.txt in StylizedAirship/export/, and a background Unreal process imported SM_Airship, T_Airship_ComicLines, T_Airship_ComicMask (mask settings) and a lit M_Airship into /Game/Assets/MyShip.
-
-**Outcome.** Finished: SM_Airship with the comic ink textures and M_Airship was imported into /Game/Assets/MyShip on 2026-10-31 and later committed in b895169.
-
-> [!info]- How it works
-> - The MCP for Blender addon starts its server when Blender opens; Claude Code (MCP server registered at user scope, run through uv) connects to it to read the scene and run Python inside the open Blender.
-> - Before each change the session saved a backup .blend (StylizedAirship_backup_before_balloon, _before_refit, _before_widen, _before_regular, _before_detail_removal, _before_thrusters_v2, _before_lineart, _before_uvfix, _before_comiclines and others).
-> - The game-ready step merges the parts into SM_Airship, unwraps UVs, bakes plain image maps (no procedural shader reaches Unreal), adds UCX_ collision hulls and writes FBX plus a GLB preview.
-> - The thruster pockets in the hull come from hidden cutter objects parented to the engines, so moving an engine moves its pocket.
-> - UVs: seams from islands, Blender Minimum Stretch unwrap (0.9 degree average angle error), texel density evened out, concave packing with 4 px padding; after the overlap fix every face has its own UV space and coverage of the 4K map fell from about 59% to 46%.
-> - Final look: a comic ink shader (navy outlines heavier on the shadow side, solid black in deep gaps, tapered hatching) baked at 4K into T_Airship_ComicLines (Base Color of M_Airship) and T_Airship_ComicMask; the older sketch textures stay in the .blend material, unplugged.
-> - The Unreal import ran in a separate background Unreal process so Talal's open editor was not touched; the mesh comes in about 52 m long with the bow along +X.
-
-> [!example]- Decisions and problems
-> - The session hit the usage limit on 2026-10-30 at 04:09 UTC; after the reset the coordinator relayed Talal's pending asks (remove the cabin and pointy keel, add thrusters underneath).
-> - Talal's "make textures with out lines, like hand drawn comic style" was read as "with outlines" and became an ink layer; his later asks removed the brick-plate pattern, then replaced every shader with line art, then added a second comic ink line set from another reference.
-> - Hull faceting came from flat strips; the hull was rebuilt as a smooth curved shell with three times as many stations, keeping Talal's shape.
-> - Tiny parts (rails, truss beams, pipes, nozzle petals) shared small overlapping UV swatches that filled with ink and turned black; the fix gave every face its own UV space. The first try (one island per face, about 30k islands) left Blender packing for over 25 minutes, so the session restarted Blender from the backup and used auto-unfolded nets; a later packing test script crashed Blender, but the work had been saved at 13:46.
-> - Talal's Blender went back to the old thruster meshes after an undo; the new meshes were re-applied with an explicit undo step.
-> - Export location: Talal first said the export should not go to StylizedAirship/, then clarified that the export stays in StylizedAirship/export/ and only the Unreal import goes to /Game/Assets/MyShip.
-
-> [!abstract] Commits (2)
-> - `b895169` Add SM_Airship, a stylized comic-ink airship modelled in Blender · [[Redo3 Engine Tools and Assets]]
-> - `32a308e` Update StartupMap: ice look lighting, fog floor, fog fade sync (its test placements include the airship) · [[Redo3 Hex Look and Atmosphere]]
-
-**Files in the shared folder.**
-
-- [[Redo3 Files - Airship]]: 44 files
-
-**Left open.**
-
-- Outlines around the ship's silhouette depend on the camera, so they need an outline post-process in Unreal (noted for the line-art version).
-- Up close the comic lines get a little ragged, since the texture holds about 39 pixels per metre.
-- After the overlap fix only about 46% of the 4K texture is used; the attempt to win back space was not finished.
-
 ## Optimize the hex atmosphere effects
 
 Started 2026-10-30 · last activity 2026-11-01
@@ -2045,6 +2030,132 @@ Pages: [[Redo3 Hex Look and Atmosphere]], [[Redo3 Hex Bridges]], [[Redo3 Hex Pil
 - Cloud banks were not checked with a server and client running together.
 - Collapsing bridge pieces fall without the fog fade (needs a 2-line C++ change).
 - The Local Fog Volume plan under the lower platforms was not built.
+
+## Set up Blender MCP and model airship
+
+Started 2026-10-30 · last activity 2026-11-29
+
+Pages: [[Redo3 Airship Model and Rig]], [[Redo3 Engine Tools and Assets]], [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]], [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]], [[Redo3 Mech Sentinel Updates]], [[Redo3 Grapple Swing]], [[Redo3 Burrower]], [[Redo3 Mech Character]]
+
+**Asked for.** Talal asked Claude to "download everything needed to set up mcp with blender on my PC and set it up", then to "model a game ready asset" of Leo Li's yellow sky-pirate airship from a Pinterest link, with "textures that can be imported in unreal" instead of procedural materials. On 2026-11-22 he asked to rig the four bottom thrusters, the two rear direction fans, a new pirate steering wheel and four deck cannons (looking at the Burrower rig for conventions), on 2026-11-24 for a wheel "smaller to the size of the character", five marked deck pieces removed and two front machine-gun turrets, and on 2026-11-27 said "the ship right now is too low poly" and asked for the Burrower's level of detail in the style of his reference image 1 while keeping the general shape.
+
+**What it did.** Blender MCP: the session on Talal's PC found Blender 4.5.3 in OldDownloads, installed uv 0.13.6 into ~/.local/bin without sudo, installed and enabled the blender-mcp addon (published as mcp-for-blender 2.2.6) after backing up the prefs, registered the MCP server with Claude Code at user scope with DISABLE_TELEMETRY=true, and put `blender` on PATH. The static airship was built on 2026-10-30 and 10-31 in /mnt/new_partition/BlenderProjects/StylizedAirship: a 12-part blockout and critique rounds, then Talal's changes (cabin and keel spike removed, four downward thrusters, hull concept sheets A, B and C, his own hull edits, a balloon cluster he later removed, jet pods in hull pockets, a clean smooth symmetric hull), then rusted steampunk, comic ink and sketch line-art passes, ending with a comic ink line set (T_Airship_ComicLines, T_Airship_ComicMask) baked into M_Airship. That SM_Airship.fbx (69k tris, 8 UCX collision hulls) was imported into /Game/Assets/MyShip by a background Unreal process and later committed in b895169. For the drivable ship (2026-11-22) a pirate steering wheel and a cannon were modelled by script (model_helm.py, model_cannon.py) with a 2048 prop atlas (T_AirshipProps_ComicLines, T_AirshipProps_ComicMask), placed on Talal's three sketches, and the ship was rigged into SK_Airship: 118 bones and 31 rigid-skinned meshes with SM_Airship's geometry and UVs unchanged, plus a 32 s control sweep (A_Airship_TestSweep); an independent check passed. Docs/Airship/RIG_CONTRACT.md fixes the bone names, pivots, helm and cannon placement and the Control Rig variables shared by Blender, C++ and CR_Airship, and headless Blender 4.5 scripts in SourceArt/Airship/scripts (rig_build.py, rig_export.py, verify_*.py) rebuild and check it. In Unreal, SK_Airship, SKEL_Airship, PA_Airship, CR_Airship and ABP_Airship went into /Game/Assets/MyShip/Drivable, and CR_Airship passed 136 of 136 in-editor checks. Round 2 (2026-11-25) shrank the wheel from 3.1 m to 140 cm, removed Talal's five marked deck pieces (aft and forward hatch, bow fin, raised slab, stepped grate), widened the cannon bores, added SM_AirshipTurret_Base and SM_AirshipTurret_Gun, rebuilt PA_Airship (35 bodies, finally 143 boxes, so characters walk on the planks) and re-baked the drivable hull ink without black patches under the removed pieces. Round 3 started with a zone 1 sample (port flank and front-left pod) in rig/detail/AirshipRig_detail.blend, which Talal approved at that density in yellow and rust, then zones 2 to 7 (starboard flank, aft flanks and rear pods, bow, belly, stern with open fan backs, gantry with stairs to the turret deck), about 490k triangles. Talal's follow-ups went in: rust keel block, fan blades with root rings and tip caps, light steel stair hand rails, and cannons, helm and turrets recoloured with wooden carriages and dark metal. The Unreal import scripts as_90 to as_93 created M_AirshipR3 with the MI_AirshipR3_* instances, the T_AirshipR3_* ink textures, 3 LODs on SK_Airship (238,430 skinned triangles), a Nanite SM_AirshipR3_HullDetail (258,238 triangles) on BP_AirshipPawn and 16 stair boxes on PA_Airship. After PIE fixes (stairs lip, outlines skipped on thin rails, 16 palette colours tuned in StartupMap) it merged as PR #22 on 2026-11-29 and Talal's local AuraRedo3 was updated. PR #16 added Source/Aura/Airship: AAirshipPawn (the SM_Airship hull simulates on every machine with SK_Airship and ABP_Airship as the visual, board and exit with F, four deck cannons firing a broadside on the camera side, UMyAbilitySystemComponent with UMyAttributeSet, hull impact damage, death into a wreck with pilot eject, a ship HUD and deck passengers), UAirshipFlightComponent (server flight model with 4 pods, 2 fans, grip, drag, brake, drift and boost), UAirshipPilotComponent, UAirshipSubsystem (Aura.Airship.* console commands), AAirshipCannonball, UAirshipDamageEffect, UAirshipHUDWidget and UAirshipSettings. The Unreal side added BP_AirshipPawn, BP_AirshipCannonball, IMC_Airship and IMC_AirshipBoard with 12 IA_Airship* actions, NS_AirshipThruster, NS_AirshipFanWash and NS_AirshipMuzzle driven by Thrust and Boost user parameters, and the test map L_AirshipTest; fedfc4e guarded GA_GunShoot, AT_SendMouseCursorData, UMyAttributeSet and AMyPlayerController2 for a player piloting a pawn that is not their character. The first play test measured 49 m/s top speed, 87 m/s with boost and 35 deg/s turns, and fixes stopped deck passengers sinking the ship, hid the on-foot HUD while flying, put out flames on broken-off parts and calmed crashes; a listen-server test passed 5 of 5. For the control iterations an offline Python flight bench calibrated to PIE (gate course, two bot pilots, 100 ms client lag) compared Classic (v1) with Galleon (engine telegraph, stern swing), Sky Racer (drift with a tiered mini-turbo) and Point & Fly (the ship turns to where the camera looks); three judges scored Point & Fly 323.5, Sky Racer 320, Galleon 307 and Classic 203.5. Point & Fly became the default with polish (drift kick capped at 48 m/s, steadier turn stops, free look while parked, gun lock armed by holding Fire, bigger HUD marks), documented in Docs/Airship/HOW_TO_FLY.md and controls/RESULTS.md, and a ship actor "Airship" was saved in StartupMap 37 m in front of the spawn after PR #16 merged. Round 2 part A (PR #19) added AAirshipTurret (BP_AirshipTurret): two machine guns on the forward deck at 4x the character gun per bullet (TurretGunDamageMultiplier), 10 rounds/s, overheat after about 3 s, 400 health and a burning wreck, with NS_AirshipTurretFire, NS_AirshipTurretMuzzle and NS_AirshipTurretTracer. It also made cannonballs 1 m across on a ballistic arc (70 m/s, gravity x0.6, about 244 m range, 6 m splash, 30 health so they can be shot down), added gunner stations on all 4 cannons and both turrets, a 25% crew damage share, Mech Sentinel bullets that hit ships and turrets, drift at 2.5 m/s then hold after leaving the helm, and muzzle smoke gone after 0.87 s. On Talal's 2026-11-25 request F takes the helm only within HelmReach (150 cm) of the spot behind the wheel, leaving keeps the character there walking with the ship, F under or beside the hull does nothing, players walk on the real planks, and UMyCharacterMovementComponent keeps jumps on a flying deck in the ship's frame. Round 2 part B (PR #20) added Source/Aura/Match (MyLaneSubsystem, MyTeamLibrary, MyMatchSettings, MyMatchTypes, MyMatchHUDWidget, MyMatchConsole, MyMatchMemorySubsystem) and UAirshipLaneComponent: teams by player count (1 practice, 2 1v1, 3 2v1, 4 2v2), one ship per team on a lane outside the platforms, 3 ship lives (1 to 9), a 15 min time limit with tie-break, friendly fire off on every damage path, fixed ship damage in matches (gun 5, turret round 4), swarm difficulty Easy to Nightmare for sentinel waves and Burrowers, and a grapple ship hook in GA_GrappleSwing2. Its in-level lobby (MyGameModeLobby.cpp, MyLobbyWidget, WBP_Lobby3, WBP_LobbyPlayerRow3, a SHIP LIVES row in WBP_MainMenu3) runs in StartupMap with teams, ready flags, host rules, START, a 5 s countdown and a seamless return to the lobby after the match. Each PR was merged on Talal's word and his local AuraRedo3 was backed up, updated and rebuilt with his local changes untouched; a last commit 059571e updates the match harness and SPEC_B/RESULTS_B for Burrower PR #23 and is not merged.
+
+**Where the work is.** Static SM_Airship committed straight to redo3 (b895169, no PR). Rig and detail work on claude/project-thread-0emzt1: PR #16 Drivable, rigged airship (merged 2026-11-23 12:35, 615ab3a), PR #19 round 2 part A with the model round 2 changes (merged 2026-11-28 07:21, 5d178bf), PR #22 Airship round 3 detail pass (merged 2026-11-29 07:32, 493e584). claude/project-thread-0emzt1: PR #16 Drivable, rigged airship (merged 2026-11-23 12:35, 615ab3a), PR #19 Airship round 2: turrets, gunner stations, crew and swarm damage, walkable deck (merged 2026-11-28 07:21, 5d178bf), PR #20 Airship round 2 part B: lanes, teams, ship lives, in-level lobby (merged 2026-11-28 20:09, 88ce97f). Commit 059571e sits on the branch after PR #22 and is not merged.
+
+**Outcome.** Finished: the detailed yellow-and-rust SK_Airship (round 3) merged as PR #22 on 2026-11-29 and is in Talal's local AuraRedo3; the static comic-ink SM_Airship from 2026-10-31 stays in /Game/Assets/MyShip. finished: the drivable airship with Point & Fly controls, turrets, gunner stations, crew damage, walkable deck, team lanes, ship lives and the in-level lobby is merged into redo3 (PRs #16, #19, #20) and in Talal's local AuraRedo3; only the harness follow-up 059571e is unmerged.
+
+> [!info]- How it works
+> - The MCP for Blender addon starts its server when Blender opens; Claude Code (MCP server registered at user scope, run through uv) connects to it to read the scene and run Python inside the open Blender.
+> - Static model pipeline: a backup .blend before each change (StylizedAirship_backup_before_*.blend), then a game-ready step that merges the parts into SM_Airship, unwraps UVs, bakes plain image maps, adds UCX_ collision hulls and writes FBX plus a GLB preview; thruster pockets come from hidden cutter objects parented to the engines.
+> - The static SM_Airship uses M_Airship with T_Airship_ComicLines in Base Color (comic ink baked at 4K); it comes in about 52 m long with the bow along +X and stays unchanged by the later rounds.
+> - SK_Airship rig: every piece follows exactly one bone. Nozzles tilt +-5 deg with 12 petals each that open with thrust, the pods only jiggle about 3 deg because they sit tight in their hull pockets, the rear fans yaw +-12 deg around a pivot slightly inboard and their blades spin, and the rudder, wheel, 4 searchlights, bow chain, 2 winches and the cannons (yaw, pitch, recoil, spinning wheels, quoin wedge) all have bones.
+> - UAirshipAnimInstance (ABP_Airship) writes the rig variables from C++ into CR_Airship; CR_Airship has two physics solvers switched by bIsDead: Fx for secondary wobble while alive and Wreck, where thrusters, fans, rudder and lights break off with a kick and the cannons go limp.
+> - The machine-gun turrets are a separate model (rig/props/AirshipProps.blend, Turret_Base and Turret_Gun) exported on their own and placed on the forward deck in Unreal, so they are not part of SK_Airship.
+> - Round 3 detail is generated by SourceArt/Airship/scripts/detail_*.py (detail_zone1.py, detail_ship.py, detail_rigcheck.py) zone by zone and parented to the armature; the scripts rebuild AirshipRig_detail.blend from scratch, so hand edits must be reported to be kept.
+> - M_AirshipR3 uses a 24-slot live palette (Pal_00_paint_yellow onward), navy plate lines that keep their screen width (InkPxNear 2.2 px, InkPxFar 1.2 px, InkColor #1C2230), a silhouette outline (HasSilhouette, SilWidthPx 1.4) that skips the steel, copper and brass slots (SilSkipMask 896) and very thin parts, and a lift (LitMix 0.35, ShadeLift 0.95) so dark blue light does not turn the ship teal; comic ink is off (HasComic, ComicAmount 0).
+> - All look values are live on MI_AirshipR3_Look; to survive a re-import they must also be set in as_90_r3_textures_material.py (AS90_PALETTE_TUNED, AS90_LOOK_DEFAULT, AS90_SIL_SKIP_SLOTS, AS90_SILHOUETTE).
+> - The hull detail is one Nanite mesh with no collision and no distance fields (AS91B_AFFECT_DF); gameplay collision is unchanged except 16 stair boxes generated from stairs_collision.json. SK_Airship switches LODs at 30 m and 80 m.
+> - UAirshipFlightComponent runs the flight model on the server; the pilot's input goes up in an unreliable RPC and is replicated back for cosmetics, while the SM_Airship hull simulates on every machine and SK_Airship follows it.
+> - UAirshipAnimInstance feeds CR_Airship (nozzle tilt and petals, fan yaw and spin, rudder, wheel, cannon aim and recoil), and the Thrust and Boost values drive the Niagara user parameters of NS_AirshipThruster, NS_AirshipFanWash and NS_AirshipMuzzle; on death UAirshipDamageEffect has taken the hull Health to zero, bIsDead switches CR_Airship to its Wreck solver and the pilot is put on foot.
+> - Point & Fly keys: mouse sets the heading (the ship turns at up to 30-45 deg/s), W/S drive, A/D sidestep at 14 m/s, Q/E turn, Space and Ctrl climb and sink, Shift boosts, X air-brakes or brake-drifts, holding the right mouse button gives broadside mode, and the mouse wheel zooms between 40 and 120 m; `Aura.Airship.Scheme 0-3` switches Classic, Galleon, Sky Racer and Point & Fly.
+> - Gun lock: while Fire is held or for 6 s after a broadside, aiming 55-150 deg off the bow in broadside mode swings the ship (at most 45 deg/s) to keep its beam within 3 deg of the aim; below 3 m/s with no drive key the camera is a free look and the heading holds.
+> - Fire on the helm: left mouse fires the cannons on the side the camera faces (1.5 s reload), skipping manned ones; within 50 deg of the bow it fires the unmanned turrets. A gunner presses F within about 3.5 m of a seat, stays in their own character and aims with their own camera.
+> - Damage: every hull Health loss also costs the pilot and each gunner a quarter; a share that would kill puts them on foot first. Sentinel bullets use a fallback Visibility trace for tagged ship parts in MechSentinelSwarmSubsystem, and with SwarmTurretAimChance 0.25 one bullet in four at a driven ship aims at a working turret; the swarm targets a ship only while someone drives it or mans a gun.
+> - Deck: the hull's convex collision ignores Pawn and Visibility while PA_Airship blocks them, so characters stand on the planks and can be shot there; a passenger's kinematic bodies are switched off before the next physics step so walkers do not shove the ship. HelmReach and HelmReachHeight are in Project Settings > Game > Airship.
+> - Lanes: with nobody at the helm the ship cruises its lane at 6 m/s (up to 28 m/s to catch up with its team) and never passes the built path; taking the helm leaves LANE AUTO on until a drive key; leaving the helm in the lane below 8 m/s resumes cruising, anywhere else the ship drifts and holds and flies itself back after 20 s.
+> - Ship lives: a destroyed ship throws its crew off and the next one comes in the lane 10 s later, protected for 15 s or until its team boards it; a team with no ships left loses, solo practice never runs out, and the smaller team in 2v1 gets one extra life.
+> - Match rules come from the host form in MainMenu3 (Difficulty, Rules, Max Players, Ship Lives) or `Aura.Match.Rules Teams=1v1 ShipLives=5 Swarm=3`; other commands are Aura.Lobby.Enable 1 (lobby in the editor), Aura.Lobby.Start, Aura.Lobby.Cancel, Aura.Lobby.Return, Aura.Match.KillShip, Aura.Match.End and Aura.Lane.Debug 1.
+> - The lobby return uses a relative ServerTravel so the listen server keeps the session's port, with seamless travel so clients keep their teams; the floor and the platform above it stay during a match unless tagged LobbyOnly, and without the floor the lobby moves to the path's first platform.
+> - Testing used editor scripts as_00 to as_96 in Docs/Airship/scripts/ue and a harness that takes the shared Unreal lock (/mnt/new_partition/UnrealProjects/.ue_lock) and runs the test editor in a project clone inside a 13 GB memory cap.
+
+> [!example]- Decisions and problems
+> - Talal's "make textures with out lines, like hand drawn comic style" was read as "with outlines" and became an ink layer; later asks removed the brick-plate pattern, replaced every shader with line art, and added a second comic ink line set from another reference.
+> - Overlapping UV swatches on tiny parts filled with ink and turned black; the fix gave every face its own UV space. The first try (about 30k islands) left Blender packing for over 25 minutes, so the session restarted Blender from the backup and used auto-unfolded nets; texture coverage fell from about 59% to 46%.
+> - Export location: Talal first said the export should not go to StylizedAirship/, then clarified that the export stays in StylizedAirship/export/ and only the Unreal import goes to /Game/Assets/MyShip.
+> - Rig research found the thruster pods clip after 1 to 4 deg of tilt, so thrust tilts with the nozzles (about +-5 deg) and the pods only jiggle.
+> - The wheel went on the centreline inside the rectangle Talal drew, and the cannons were matched to his marks by lining a render up with his screenshot: forward pair at about mid-deck, aft pair next to the fans, muzzles just inside the rail.
+> - An editor crash on 2026-11-22 came from the session deleting CR_Airship while it was loaded; it was rebuilt in place instead.
+> - Talal's local PA_Airship had no bodies since 2026-11-23 13:55; his answer was "no make a proper PA for ship", so it was rebuilt with fitted bodies. The first deck collision had two holes a walker would fall through, fixed with a 96-box hull fit and overlapping deck boxes.
+> - Round 3 answers: keep the zone 1 density (about 0.5M triangles for the ship; the suggestion to raise it to 0.8 to 1M was declined), yellow and rust rather than paper white with navy ink, stairs "where looks better" (two flights with a landing up the middle of the main deck), and open fan backs, since a ducted fan must blow out of the back (back cap removed, a 5-strut stator holds the hub bearing).
+> - Talal answered "1. yes, 2. yes, 3. make them steel" (rust keel, blade rings and tip caps, steel rails), then said the rails could be dark and right after "Can leave them light for now"; he also approved recolouring the white cannons, helm and turrets and clean outlines only, with comic shading kept as a slider because it read as dirt.
+> - The whole-ship review removed two dark stern bays that read like a face and thin belly chains that read like necklaces, and made the bow chain heavy.
+> - In Unreal a 10.9 cm lip at the top of the stairs made the player pop up, the outline dashed along thin rails and pipes, and the deck read grey-cream in StartupMap; all fixed, and the average colour error to the renders fell from 16.1 to 3.8.
+> - Performance: GPU time on the deck rose 11% with one ship and 17% with four (mostly shadows); turning off distance fields on the hull detail saved up to 0.5 ms with Lumen.
+> - Talal: keep the Niagara effects minimal, only hook up the controls, and build the rest from copies of existing project effects; the thruster effect was kept. In game the jets rendered green and the puffs as white squares, so only their materials were swapped to existing project fire and smoke materials (M_ExplosionSphere, MI_Ball_01).
+> - The flight bench found the cause of the nose dip: v1 read the principal moments of inertia in Chaos order, mixing up pitch and roll. The new schemes use the corrected axes; Classic keeps the v1 code path (Aura.Airship.Scheme check shows 0 differences).
+> - Point & Fly won because a client pilot at 100 ms ping flies it the same as the host and it keeps the broadside on target, although two of three judges preferred Sky Racer and all three rated Sky Racer the most fun (8 to 7); Talal was offered Sky Racer as default and kept Point & Fly.
+> - After PR #16 merged, a parked ship drifted 4 m and turned 13 deg in 90 s and hovered about 4.5 m up, so F only reached it from under a thruster; Talal said "leave fixes for now" and "no need to playtest either, ill PIE", so the anchor fix stayed on a local branch until round 2 added drift-then-hold.
+> - The swarm could not hurt the ship because sentinel bullets swept only the Pawn channel and the hull is a PhysicsBody; Talal answered "no swarms only attack ship when driving", so only the hit path changed.
+> - Turret damage is 4x the character gun read from GE_GunShootDamage; with Talal's local value of 1000 one bullet does 4000 and sinks a ship, so matches use fixed ship damage (gun 5, turret round 4). Talal asked that teammates cannot damage their own ship (friendly fire off), which every damage path already checked.
+> - The test editor crashed twice on 2026-11-25 (02:31 and 08:05) when the turret-effects script made about 530 Niagara editing calls that each leak about 25 MB, taking the editor to 16 GB and the Claude app down with it; the script was cut to targeted edits and the test editor now runs under a 13 GB memory cap.
+> - Helm rules: Talal wanted driving only at the wheel and "no need to make the character climb", so the old board ranges (seat 12 m, hull 4 m) were set to 0 and getting aboard is by hover and boost (Space three times, then Shift + W, 5.4 s from the ground) or a running jump from the StartupMap hex platform (7.9 m gap, about 9.8 m reach, worked out but not played); the grapple does not hook the ship. Talal answered "both are fine and good to go", with stairs to the turret deck left for round 3.
+> - Lobby: asked how Far Far West does it, Talal chose "1. Lobby level", then "have the same startup level as lobby level for now"; the defaults Q-L1 to Q-L4 were floor stays, lobby moves to the first platform without the floor, Play Solo skips the lobby, ready flags shown but not required.
+> - Multiplayer bugs: a client froze on the end screen because the next map listened on port 7777 instead of the session's port (fixed with relative ServerTravel), MechSentinelClientBubble crashed on the seamless return (guard added), and "the host's gun hits nothing" turned out to be the harness sending both players' clicks to one window.
+> - Bugs found in round 2 tests: a character stepping onto the deck shoved the hovering ship up to 5.5 m, a jump on a deck at 48 m/s slid 1.7 m, sentinel bullets could never reach the turrets (hull hits over the forward deck now pass to the turret), and a remote gunner leaving a gun froze on the server (DismountGunner now resets the move clock).
+> - Talal said "do a little less testing" on 2026-11-28, so later stages ran one solo and one multiplayer run each; earlier runs were cut short when he clicked or pressed Esc in the test editor window on workspace 2.
+
+> [!abstract]- Commits (39)
+> - `b895169` Add SM_Airship, a stylized comic-ink airship modelled in Blender · [[Redo3 Engine Tools and Assets]]
+> - `32a308e` Update StartupMap: ice look lighting, fog floor, fog fade sync (its test placements include the airship) · [[Redo3 Hex Look and Atmosphere]]
+> - `ec329ad` Airship: design research and the SK_Airship rig contract · [[Redo3 Airship Model and Rig]]
+> - `ae99560` Airship: SK_Airship rig source (FBX, prop atlas, Blender scripts) · [[Redo3 Airship Model and Rig]]
+> - `90e164b` Airship: Unreal assets, settings and L_AirshipTest · [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]]
+> - `3d5126a` Airship model round 2: smaller wheel, 5 deck pieces removed, turret meshes · [[Redo3 Airship Model and Rig]]
+> - `ea3b3a1` Airship round 2 editor stage: assets, PA_Airship rebuild, turret FX/BP, hull ink fix, test harnesses · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Model and Rig]]
+> - `7e082ba` Airship round 2: deck collision rebuild, hull ink, deck jumps, passenger and swarm-aim fixes; tests pass · [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Model and Rig]]
+> - `8b4fa29` Airship round 3: zone 1 detail sample (port flank + front-left pod), generators, rig check, renders · [[Redo3 Airship Model and Rig]]
+> - `79701e4` Airship round 3: full-ship detail pass (zones 2-7, open fan backs, stairs, Talal's answers), export prep (palette + ink bake, LODs, FBX), UE import scripts (not run yet) · [[Redo3 Airship Model and Rig]]
+> - `0f47178` Merge redo3 (PR #21, sentinel swarm) into the thread branch · [[Redo3 Airship Model and Rig]]
+> - `5ef99b3` Airship round 3 editor stage: detailed ship imported, stairs collision, yellow-and-rust look tuned, solo + listen PIE · [[Redo3 Airship Model and Rig]]
+> - `e4c98b7` Airship: drivable, possessable airship pawn (C++) · [[Redo3 Airship Flight and Controls]]
+> - `fedfc4e` Guards for a player piloting a pawn that is not their character · [[Redo3 Airship Flight and Controls]], [[Redo3 Mech Character]]
+> - `8f01bca` Airship: editor scripts, PIE harness, test reports and notes · [[Redo3 Airship Flight and Controls]]
+> - `12fd70d` Airship controls: three new control schemes, Point & Fly is the default · [[Redo3 Airship Flight and Controls]]
+> - `d91215e` Airship controls: offline flight bench for the control schemes · [[Redo3 Airship Flight and Controls]]
+> - `cbd8e76` Airship controls: PIE harness for the control schemes · [[Redo3 Airship Flight and Controls]]
+> - `421646d` Airship controls: how to fly, results, judging and PIE reports · [[Redo3 Airship Flight and Controls]]
+> - `e3adeba` Airship Point & Fly: Fire held arms the gun lock, a hit keeps the parked free look · [[Redo3 Airship Flight and Controls]]
+> - `e1dbf4a` Airship PIE harness: as_43 without v1 wind sway, as_45 sets the scheme on both ships · [[Redo3 Airship Flight and Controls]]
+> - `637edda` Airship docs: follow-up after the final review (F-A to F-E) · [[Redo3 Airship Flight and Controls]]
+> - `d670ae1` Airship round 2: turrets, gunner stations, crew damage, swarm hits, ballistic cannonballs, drift · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]]
+> - `cce5fc1` Airship round 2 editor scripts and PIE harness (as_51-as_59) · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]]
+> - `af2a9e0` Airship round 2 docs: spec, part notes, renders, C++ notes, how to fly · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]]
+> - `8c7e599` Merge redo3 (PR #18 beam splash) into the airship round 2 branch · [[Redo3 Airship Turrets and Crew]]
+> - `0157ae5` WIP (not built): drive only at the wheel, exit in place, walkable deck; gunner dismount prediction reset · [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]]
+> - `1853bc6` WIP PR B: match, teams, lives, lanes + recall, friendly fire, swarm difficulty, ship hook, menu, harnesses; lobby spec draft · [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]], [[Redo3 Grapple Swing]]
+> - `a8f2409` PR B: fixes from the three reviews (fix pass finished, built); lobby spec critique in progress · [[Redo3 Matches and Lobby]]
+> - `fe154ac` Airship: drive only at the wheel, leave the helm in place, walk on the deck planks · [[Redo3 Airship Flight and Controls]]
+> - `3a8c89e` Airship round 2: review fixes (gunner dismount clock, deck seams and prop boxes, helm on a hull deck, tests) · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]]
+> - `58ff237` Airship round 2 docs: results, how to fly, media · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]]
+> - `1a1379e` Airship round 2: PR description (Docs/Airship/round2/PR_A_BODY.md) · [[Redo3 Airship Turrets and Crew]]
+> - `e9636cc` Merge redo3 (PR #19, round 2 part A) into PR B: team check kept with the helm-reach rule · [[Redo3 Matches and Lobby]]
+> - `53d7a06` PR B: in-level lobby (seamless return travel, ready/teams/rules panel, lobby gating), review fixes; builds clean, not yet run in PIE · [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]]
+> - `e5ba6a5` Merge PR B (lanes, teams, ship lives, in-level lobby) into the thread branch for the editor stage · [[Redo3 Matches and Lobby]]
+> - `4ff6078` PR B editor stage: lobby widgets + menu lives row, HUD layer fix, relative lobby travel (keeps the listen port), Mass client bubble guard on seamless travel, harness fixes, results · [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]]
+> - `ac46de3` PR B final runs: harness input routing per PIE world (host gun fix), seamless-return waits, IMC read, T2.1 restaged; results and PR body · [[Redo3 Matches and Lobby]]
+> - `059571e` Airship harness + docs follow Burrower PR #23 (Burrowers target ship-borne players in matches by default) (unmerged, on claude/project-thread-0emzt1) · [[Redo3 Matches and Lobby]], [[Redo3 Burrower]] · not merged
+
+**Files in the shared folder.**
+
+- [[Redo3 Files - Airship]]: 44 files
+- [[Redo3 Files - Airship Rig and Round 2 Model]]: 5 files
+- [[Redo3 Files - Airship Round 3 Detail]]: 25 files
+- [[Redo3 Files - Airship Play Tests and Controls]]: 7 files
+
+**Left open.**
+
+- Two questions were still open at the end: should thin rails and pipes stay without outlines, and does Talal play at GI quality High (the colours were tuned with Lumen GI off; with High the ship looks paler)?
+- GPU time on the deck with 4 ships is 17% up, over the 10% line; the shadow options in Docs/Airship/round3/RESULTS_R3.md section 5 were not taken.
+- Not tested: shimmer and LOD pops in motion, far ships at 200-300 m, a packaged build, the look with Lumen GI on, and two players after the final fixes (lag, late join).
+- A few colours are still a little off: paint_yellow, brass and copper in StartupMap; in daylight the rust leans pink and the untuned ochre is very saturated.
+- The static SM_Airship still uses only about 46% of its 4K texture after the UV overlap fix; the attempt to win back space was not finished.
+- Commit 059571e (as_74 T5.2a/T5.2b for UBurrowerSettings::bTargetShipBorneDuringMatch, as_70, SPEC_B B5.5/B9.4, RESULTS_B) is not run in PIE and not merged.
+- Left for Talal on real machines: the seamless return to the lobby between two packaged Steam builds, the main menu end to end, and host leave or host crash.
+- Built but not run in PIE: a 2v1 and a real 2v2 match, team 1's lane beyond its spawn, the ship hook, the time limit and its tie-break, spawn protection and friendly fire on a free ship.
+- The grapple does not hook the ship (it refuses pawns), hovering does not keep a player with a moving ship, and hover and boost up to the deck cost no mana.
+- Seen in PIE but not traced: a PCG ensure in the bridge teardown when a client's hex bridge is destroyed, and client "GiveAbility ... not allowed" errors at every spawn.
+- Balance numbers are first guesses: crew share 0.25, swarm turret aim 0.25, cannonball health 30, turret 4x the gun.
 
 ## Restore narrower v1 bottom bridge
 
@@ -2125,71 +2236,95 @@ Pages: [[Redo3 Hex Pillars and Breaking]], [[Redo3 Hex Look and Atmosphere]], [[
 - The GPU cost of the ice parallax was never measured.
 - The IceDepth 0.18 override on MI_SmallPillar_Sculpt no longer does anything.
 
-## Spawn separate small platform actor on top
+## Tune platform collapse and build order
 
-Started 2026-11-01
+Started 2026-11-01 · last activity 2026-11-23
 
-Pages: [[Redo3 Hex Platform PCG]]
+Pages: [[Redo3 Hex Pillars and Breaking]], [[Redo3 Hex Path and Ranking]], [[Redo3 Hex Platform PCG]], [[Redo3 Hex Tile Props]]
 
-**Asked for.** Talal asked for a separate variable for a small platform actor. The top small platforms that another thread had found in the spline-platforms PCG (the ones with nothing under them) should spawn with it, sized in X and Y at about small-platform grid size x hex radius, with the maths checked. He then asked for it to be handed to the thread that found those platforms.
+**Asked for.** On 2026-11-01 Talal asked for a separate variable for a small platform actor, so that the top small platforms with nothing under them in the spline-platforms PCG spawn with an X/Y size of about grid size x hex radius ("do check the math"), then asked for it to be handed to the thread that found those platforms. On 2026-11-22 15:20 he asked to "revert back the spawning of seperate actor for small platforms", to start collapsing behind the leader's platform, and to make all platforms at the same distance start together and "finish all their tiles also at the same time", with collapse speed rising further back on an eased curve. He also asked to make the platform and bridge PCG "as computationally light as possible" (there is only one hex platform spawner, so world checks for existing platforms seemed unnecessary) and to build nearer platforms and their props first.
 
-**What it did.** The thread could not find a matching git branch, in this project's threads or on GitHub. Talal allowed a read-only session on his PC (cse_01KAVfjtrz7G83jyHcKWvGen), and it searched the local branches and Claude logs. That showed the work came from "Beam and gunshot Niagara effects" on 10-21, and that it was a branch inside the PCG graph (the UpFloat section), not a git branch. The thread checked the footprint maths. The coordinator handed the job to the beam thread, and this thread stopped without changing anything on the PC. The beam thread built it the same day (SmallPlatformActor graph parameter, committed in ff2437c).
+**What it did.** On 2026-11-01 the thread searched this project's threads and GitHub for the branch Talal meant, then, through a read-only session on his PC (cse_01KAVfjtrz7G83jyHcKWvGen), found it was the UpFloat section inside PCG_SplineIHexPlatformsFromSpline made by the "Beam and gunshot Niagara effects" thread on 10-21, not a git branch. It checked the footprint maths and the coordinator handed the job to the beam thread, which added the SmallPlatformActor graph parameter (committed in ff2437c on 11-15). On 2026-11-22 the thread reworked the collapse in C++ on branch claude/project-thread-8j5n1r (f98d37d, review fixes 2398005): AMyGameState now activates only platforms behind the lead's platform (CollapseStartBehindLead), and every AMyHexPlatform collapses in one duration whatever its size, easing from CollapseDurationNearLead 60 s to CollapseDurationFarBehind 20 s with distance behind the lead. The old timing (chain interval 5 s down to 1.5 s, 15-tile chains, small platforms in one chain after 20 s) and its settings CollapseIntervalAtLead, CollapseIntervalFarBehind, CollapseFalloffDistance, SmallPlatformMaxTiles and SmallPlatformFirstCollapseDelay were removed; no Blueprint overrode them. A new world subsystem, UMyHexTilePropsScheduler, runs tile prop generation nearest first, two platforms at a time. In the path PCG (231bf9f) the UpFloat_* section and the SmallPlatformActor parameter were removed, so every top platform is a plain BP_MyHexPlatform from UpSpawnActor, BP_MyHexPathSegment was resaved without the override, and new Final_SortByDistance / UpFinal_SortByDistance nodes sort points by SplineDistance before SpawnActor_1 and UpSpawnActor. The world queries were checked and kept, and a segment now builds in 80 to 90 ms CPU instead of 120 ms, with the same layout and 0 overlaps. A Play test (finished 11-23 01:51) passed: the leader's platform holds while he stands on it, same-distance platforms lose their last tile within 0.5 s of each other, platforms further back go faster, the start platform collapses, and there are no new warnings. PR #15 merged into redo3 on 2026-11-23 07:06 (7e9b39b), and Talal's AuraRedo3 was fast-forwarded with the other threads' local changes kept.
 
-**Where the work is.** None. The change was made in the "Beam and gunshot Niagara effects" thread and committed to redo3 as ff2437c on 2026-11-15 through the push thread.
+**Where the work is.** claude/project-thread-8j5n1r (3 commits on redo3 96ce1fe), merged into redo3 as PR #15 (7e9b39b) on 2026-11-23 07:06. The 11-01 part made no branch; its result came through the beam thread (ff2437c).
 
-**Outcome.** Handed over. This thread found the origin of the floating platforms and checked the maths, then stopped. The beam thread added the SmallPlatformActor graph parameter (default BP_MyHexPlatform) and spawned the floating platforms through it at their full GridSize/HexRadius footprint.
+**Outcome.** Finished: PR #15 merged on 2026-11-23 and Talal's AuraRedo3 updated; platforms collapse behind the leader in one eased duration per distance, small top platforms are plain BP_MyHexPlatform again, and platforms and props build nearest first.
 
 > [!info]- How it works
-> - Where the platforms are split off: the UpFloat section of PCG_SplineIHexPlatformsFromSpline (12 nodes, UpFloat_SplitSmall to UpFloat_Spawn). Top small platforms (grid 1-2) with no bottom platform under them spawn through UpFloat_Spawn as BP_MyHexPlatform with the HexFloating tag. Backup: PCG_SplineIHexPlatformsFromSpline_BeforeFloatingActor.
-> - Maths (from AMyHexPlatform::HexToWorld, pointy-top, R = corner radius): a grid of size G spans sqrt(3)*R*(2G+1) in X and R*(3G+2) in Y, roughly (3G+2)*R across, so about 5R for grid 1 and 8R for grid 2. The graph reserves (1.75G+1)*R per platform, and outline noise trims to about 1.5*G*R. So GridSize x HexRadius is 2.5 to 5 times too small.
-> - Notes passed on: the bridge subsystem registers only AMyHexPlatform, MyGameState's leader ranking reads SplineDistance from platforms, actor tags don't replicate, and a plain actor is not destroyed when left behind unless the PCG cleanup removes it.
+> - AMyGameState::UpdatePlayerRanking calls ActivatePlatformsUpTo(lead platform distance - CollapseStartBehindLead), default 1 cm, so AMyHexPlatform::NotifyLeadLanded fires only on platforms behind the lead's platform; the lead's own platform and ring platforms at the same distance wait until he moves on. ActivatedSplineDistance never goes down. The level start platform (no SplineDistance) remembers players stood on it and starts once the lead is on another platform.
+> - Per platform, a looping CollapseTimerHandle runs UpdateCollapse every CollapseUpdateInterval (0.1 s): CollapseProgress grows by elapsed time over the duration, and the tile target is progress x total tiles. A chain is reserved only when the schedule reaches its end, so big and small platforms lose their last tiles together.
+> - Chain length = tiles / CollapseChainsPerPlatform (12), clamped to CollapseMinChainLength 1..CollapseMaxChainLength 15 and to half the tiles, so every platform has at least two chains and a one-tile platform loses its tile with the others' last tiles. First tiles fall FirstCollapseDelay (0.5 s) after activation; CollapseTileStep 0.1 s between tiles in a chain.
+> - GetCollapseDuration: CollapseDurationNearLead (60 s) up to CollapseEaseStartDistance (5000 cm, about one centre platform spacing) behind the lead's platform, easing to CollapseDurationFarBehind (20 s) at CollapseFarBehindDistance (25000 cm) with CollapseEaseExponent 2 or an optional CollapseSpeedCurve. All are on BP_MyHexPlatform under Hex Platform|Collapse, along with bCollapseOnlyWhenLeadLands.
+> - UMyHexTilePropsScheduler (UWorldSubsystem): platforms Enqueue themselves, a pump every 0.05 s starts the lowest SplineDistance first, Aura.HexPropsConcurrency (2) at a time, each holding a slot at most Aura.HexPropsMaxSlotTime (4 s). A platform whose previous generation is still running stays queued, and a rebuild also waits for the atmosphere PCG.
+> - PCG_SplineIHexPlatformsFromSpline after 231bf9f: no UpFloat_* nodes and no SmallPlatformActor parameter; Final_SortByDistance and UpFinal_SortByDistance (Sort Attributes, SplineDistance ascending, stable) feed SpawnActor_1 and UpSpawnActor, so nearer platforms spawn and begin play first.
+> - The world queries World_Platforms (Get Actor Data, tag HexLower), World_Bridges and UpWorld_Platforms stay (about 8 ms): the upper chain's first platform reaches back into the previous segment, and neighbouring segments' end boxes do not line up on bends. A comment on the world box warns against a Bounding Shape there.
+> - Background from 11-01: the floating platforms came from the UpFloat section (12 nodes, UpFloat_SplitSmall to UpFloat_Spawn, tag HexFloating; backup PCG_SplineIHexPlatformsFromSpline_BeforeFloatingActor). From AMyHexPlatform::HexToWorld a grid of size G spans sqrt(3)*R*(2G+1) in X and R*(3G+2) in Y, so about 5R for grid 1 and 8R for grid 2, and GridSize x HexRadius was 2.5 to 5 times too small.
 
 > [!example]- Decisions and problems
-> - Talal's "thread that made a branch" meant the PCG graph branch, not a git branch, which made it hard to find.
-> - A decision card offered "Continue here" or "In the beam FX thread". The coordinator had already handed the job to the beam thread at Talal's request, so the card was closed with the beam-thread option.
-> - The read-only session on the PC ended at 08:40. Nothing was edited, saved or committed from this thread.
+> - 11-01: Talal's "thread that made a branch" meant a branch inside the PCG graph, not a git branch, which made it hard to find. A card offered 'Continue here' or 'In the beam FX thread'; the coordinator had already handed the job to the beam thread, so the card was closed with that option and nothing was changed on the PC.
+> - Talal's 11-22 request reversed the 11-01 work: the separate small-platform actor was dropped and the small top platforms spawn exactly like the other top platforms.
+> - An independent review of f98d37d found 4 bugs, fixed in 2398005: big platforms finished 3 to 5 s before small ones at the same distance, a one-tile platform lost its tile at once, the level start platform never collapsed, and the props scheduler could give one platform two slots. After the fix, all sizes finished within 0.4 s in simulation.
+> - World queries: narrowing them with a Bounding Shape in UE 5.8 added dynamic actor tracking, so the segment re-generated endlessly and crashed the thread's own editor (Talal's was not affected); the change was reverted. An alternative, having the spawner hand each segment its neighbour's platforms directly, was offered but not built.
+> - Editor sharing: the thread used the shared lock /mnt/new_partition/UnrealProjects/.ue_lock with the Burrower, sentinel swarm, double jump and airship threads; it closed its editor so the sentinel thread could fast-forward AuraRedo3 from 9d5367a to 4c3b9ef (PRs #11, #12) and build, then waited from 11-22 19:12 to 11-23 01:21 because Talal let the airship thread keep the editor until it finished.
+> - To avoid committing other threads' uncommitted work, assets were committed from a separate worktree, /mnt/new_partition/UnrealProjects/_wt_8j5n1r, after checking the pre-edit backups matched git. Backups are in /mnt/new_partition/UnrealProjects/_backups/8j5n1r_2026-11-22/.
+> - After the merge, Talal's tree already held PR #15's changes uncommitted; the update staged the identical files, set aside another thread's staged comment-only edit in MyHexPlatform.h (near line 993), fast-forwarded and re-applied that edit, leaving 8 other modified assets untouched. No rebuild was needed.
+> - The thread told Talal that tiles vanishing under a player right after landing are the Burrower's rotor, not the collapse.
 
-> [!abstract] Commits (1)
-> - `ff2437c` Hex path PCG: floating small top platforms, bottom chain class (made from the beam thread's work) · [[Redo3 Hex Platform PCG]]
+> [!abstract] Commits (5)
+> - `ff2437c` Hex path PCG: floating small top platforms, bottom chain class (made from the beam thread's work, 11-15; later removed by 231bf9f) · [[Redo3 Hex Platform PCG]]
+> - `f98d37d` Hex collapse: start behind the lead's platform, same duration for every size, nearest props first · [[Redo3 Hex Pillars and Breaking]], [[Redo3 Hex Tile Props]]
+> - `2398005` Hex collapse review fixes: last chain at the end, one-tile platforms, start platform, props slots · [[Redo3 Hex Pillars and Breaking]], [[Redo3 Hex Tile Props]]
+> - `231bf9f` Hex path PCG: one top-platform spawn, nearest platforms spawn first · [[Redo3 Hex Platform PCG]]
+> - `7e9b39b` Merge pull request #15 from talal-jpg/claude/project-thread-8j5n1r
 
 **Left open.**
 
-- There is still no separate small-platform actor class. SmallPlatformActor defaults to BP_MyHexPlatform, and any new class should be a child of it.
+- The world queries (World_Platforms, World_Bridges, UpWorld_Platforms, about 8 ms per segment) remain; handing each segment its neighbour's platforms directly from the spawner was suggested but not built.
+- Another thread's staged comment-only edit in MyHexPlatform.h (near line 993) stays uncommitted in Talal's tree.
 
 ## Model, rig and export the burrower creature
 
-Started 2026-11-05 · last activity 2026-11-22
+Started 2026-11-05 · last activity 2026-11-29
 
-Pages: [[Redo3 Burrower]], [[Redo3 Hex Pillars and Breaking]]
+Pages: [[Redo3 Burrower]], [[Redo3 Hex Pillars and Breaking]], [[Redo3 Hex Bridges]], [[Redo3 Matches and Lobby]]
 
-**Asked for.** Talal pointed to his vault note "horizon fish like burrower", which holds the brief and reference images, and asked the thread to start; he then asked for the brief and references to be copied into the thread. The work grew in stages: a segmented model for Houdini, then a rig with an FBX export, then the creature in Unreal. In Unreal it is a C++ enemy deriving from MyEnemyChar that spawns behind each player, follows them, uses GAS, ragdolls on death, and cuts hex tiles with its rotor. The video reference is YouTube _Fp2nJuU7Q0 at 5:40.
+**Asked for.** Talal pointed to his vault note "horizon fish like burrower" (brief and reference images), and the work grew in stages: a segmented Blender model with Houdini USD groups (11-05), a 5-joint rig exported as FBX (11-11), then an Unreal enemy deriving from MyEnemyChar that spawns behind each player, follows, uses GAS, ragdolls on death, has Control Rig pipe dynamics and a body wave like YouTube _Fp2nJuU7Q0 at 5:40, and cuts hex tiles with its rotor (11-21). On 2026-11-22 he asked that the ragdoll keep the velocity it was travelling at and that the body bend when turning up and down (and more when turning sideways), and he reported an AttachTo warning he suspected of making corpses fall through platforms. On 2026-11-27 he asked that it circle the player once near, circle the ship with a bigger radius "when ship is being driven by the player or the player is on the ship", and that "as soon as burrower overlaps any part of the bridge the whole bridge should also collapse".
 
-**What it did.** Modelling (11-05 to 11-06, Blender in the cloud): a burrower of 45 meshes, about 1.24M triangles, with no legs or claws (ref5_exclude_legs). It is split three ways: 7 coarse, 21 medium and 45 fine parts. The Houdini export Burrower_houdini.usdc carries a name primvar, seg_coarse/seg_medium/seg_fine strings, seg_*_id ints and 73 GeomSubset groups such as L1_1_Head, L2_1_1_DrillMaw and L3_1_1_1_CutterRotor, under prim paths /Burrower/L1_..., Y-up, in metres, head on +X. 24 final renders were made. Rig (11-11): 5 joints (maw, head|fore, fore|mid, mid|hind, hind|tail), with segments classed as 29 hard, 12 soft and 4 mixed. Burrower_rig.fbx is Y-up, in metres, with no leaf bones. It was checked with two FBX readers and a round trip accurate to 0.005 mm, and the soft gap at a 10 degree bend went from 47 cm to 8 cm. Unreal (11-21): SourceArt/Burrower/Burrower_UE.fbx is in centimetres with 71 bones: root to J0_Head..J4_Tail, root to Rotor, and 8 pipe chains on J1_Forequarters, described in Burrower_rig_info.json. The C++ adds ABurrowerCharacter (an AMyEnemyChar), UBurrowerSpawnSubsystem, UBurrowerSettings, UBurrowerAnimInstance, and AMyHexPlatform::ActivateTilesInWorldBox / CouldWorldBoxTouchTiles. The editor assets are SK_Burrower, SKEL_Burrower, PA_Burrower, CR_Burrower, ABP_Burrower and BP_Burrower in /Game/Assets/Enemies/Burrower. A PIE run with a listen server and 1 client passed every check. On 2026-11-22, after Talal asked to pull and update redo3 locally too, it merged the new redo3 into the branch (dacbbda), pushed a harness fix (dbdf818), opened and merged PR #8 (2c7d311), and brought Talal's local AuraRedo3 up to the new redo3.
+**What it did.** Modelling (11-05 to 11-06, Blender 5.0 in the cloud): 45 meshes, about 1.24M triangles, legs and claws left out (ref5_exclude_legs), split 7 coarse, 21 medium and 45 fine; Burrower_houdini.usdc carries name, seg_coarse/seg_medium/seg_fine strings, seg_*_id ints and 73 GeomSubset groups (such as L1_1_Head, L2_1_1_DrillMaw, L3_1_1_1_CutterRotor) under /Burrower/L1_... prim paths, Y-up, metres, head on +X, plus 24 final renders. Rig (11-11 to 11-12): 5 joints (maw, head|fore, fore|mid, mid|hind, hind|tail), segments classed 29 hard, 12 soft and 4 mixed, and Burrower_rig.fbx (Y-up, metres, no leaf bones) checked with two FBX readers and a round trip accurate to 0.005 mm; the worst soft gap at a 10 degree bend went from 47 cm to 8 cm. Unreal (11-21, PR #8 merged 11-22 06:48): SourceArt/Burrower/Burrower_UE.fbx (cm, 71 bones: root to J0_Head..J4_Tail, root to Rotor, 8 pipe chains on J1_Forequarters), the C++ classes ABurrowerCharacter (an AMyEnemyChar), UBurrowerSpawnSubsystem, UBurrowerSettings and UBurrowerAnimInstance, AMyHexPlatform::ActivateTilesInWorldBox / CouldWorldBoxTouchTiles, and the assets SK_Burrower, SKEL_Burrower, PA_Burrower, CR_Burrower, ABP_Burrower and BP_Burrower in /Game/Assets/Enemies/Burrower. PR #14 (merged 11-22 18:11): death keeps the travel velocity and turn rate on both ragdolls (bcaf45d, 310e4b6), the body follows the head's path in yaw and pitch through new FollowYawDeg1..4 / FollowPitchDeg1..4 rig inputs, the wave defaults went from 10/3 to 12/5 degrees, and BeamSplineMeshComponent was set Movable to clear Talal's AttachTo warning. The fall-through bug was a collision channel problem: the hex tile ISMs are WorldDynamic, so the CR_Burrower RagdollSolver WorldCollisionType went from Static to All (bounds expansion 1.1 to 2.5) and the mesh fallback ragdoll now blocks WorldDynamic on death. CR_Burrower was rebuilt (293 nodes, bw_04b 234/234 PASS), ABP_Burrower exposes all 19 rig variables as pins, and BP_Burrower was re-saved with bUseMeshRagdollFallback false (f28ec3c). In listen-server PIE a Burrower killed at 7 to 9 m/s carried 6.2 to 9.2 m in the first second and came to rest on the tile tops on server and client, and the tail's path error fell to about a third of a rigid body's (about 90 cm against 270 cm in climbs and dives, 145 cm against 470 cm in side turns). PR #23 (merged 11-29 11:49): the Burrower circles its player at about 25 m level with the chase goal, so its rotor cuts a ring of tiles, and circles a driven or ridden airship at the hull's flat half-diagonal plus 15 m (about 43 m); touching any part of a bridge calls AMyHexBridge::CollapseWholeFrom, which collapses the whole bridge on every machine and stops UMyHexBridgeSubsystem from re-bridging its edges. Four review rounds added a circle speed solved from the ship's speed, a ship chase toward the near tangent point, a geometric bridge pass over every ISM instance (including the stone bridge's NoCollision rock and attached actors such as PCG torches), server bone refresh near bridges and while circling, spawning behind the ship for ship-borne players, and the UBurrowerSettings flag bTargetShipBorneDuringMatch. Final PIE runs: the player circle held at 26.2 to 26.4 m; the ship circle held parked with a pilot, driven at 14 and 48 m/s and with a deck rider; in a team match a piloted ship was circled 1.8 s after the player took the helm; ship-borne spawns appeared 52 m behind the ship; turret-style traces hit the bent body 13 of 13 times; wooden and stone bridges (stone also from below) collapsed whole on server and client and were not rebuilt. After each PR Talal's local AuraRedo3 was fast-forwarded with his uncommitted changes kept; for PR #23 Talal ran the prepared update script himself.
 
-**Where the work is.** claude/project-thread-78otz4 (5 commits on top of 21ba7cc, then the merge dacbbda and dbdf818). Merged into redo3 as PR #8 (2c7d311) on 2026-11-22.
+**Where the work is.** claude/project-thread-78otz4, used three times: PR #8 (2c7d311, 2026-11-22 06:48; first 5 commits on 21ba7cc plus dacbbda and dbdf818); PR #14 (ff9d9b9, 2026-11-22 18:11; branch restarted from redo3 96ce1fe); PR #23 (efceb90, 2026-11-29 11:49; branch restarted from redo3 f25622e).
 
-**Outcome.** Done. Built and tested in PIE (a listen server and a client), then merged into redo3 in PR #8 (2c7d311) after redo3 with PR #7 was merged into the branch (dacbbda, no conflicts, 9 of 9 PIE checks passed again). Talal's local AuraRedo3 was fast-forwarded to redo3 with his uncommitted changes kept, and the editor rebuilt. The thread was resolved on 2026-11-22.
+**Outcome.** Finished: PR #23 merged into redo3 on 2026-11-29 (efceb90) after PRs #8 and #14, and Talal's AuraRedo3 was updated to it with his edits kept; the follow-up build and quick play check on his tree were not reported before the session went offline.
 
 > [!info]- How it works
-> - UBurrowerSpawnSubsystem (server) spawns one Burrower behind each player after SpawnInterval and re-arms after it dies. The class comes from UBurrowerSettings (Project Settings > Game > Burrower; DefaultGame.ini sets BurrowerClass = BP_Burrower and +DirectoriesToAlwaysCook=/Game/Assets/Enemies/Burrower).
-> - ABurrowerCharacter flies after its player on the server and uses GAS like the other enemies (gun damage and the WBP_HealthBar 100x20 work). Death runs once on every machine.
-> - RotorBox, a collision box on the cutter rotor, calls AMyHexPlatform::ActivateTilesInWorldBox. That function runs an exact oriented box against hex pillar test and collapses the touched tiles through ActivateHex, so replication, props, bridges and the minimap behave as for a normal collapse.
-> - UBurrowerAnimInstance feeds the rig variables (rotor angle, body wave, bIsDead) to ABP_Burrower, whose Control Rig node runs CR_Burrower. CR_Burrower has 209 nodes: a body wave on J1..J4, rotor spin, rigid-body upper hoses, wire cables and side hoses with a flank collider, an end re-pin, and a ragdoll solver from PA_Burrower driven by bIsDead.
-> - PA_Burrower has capsules on J0..J4 and 4 constraints at 20 degrees. BP_Burrower has bUseMeshRagdollFallback false, so the Control Rig ragdoll takes the corpse on both machines.
-> - Console commands: Aura.Burrower.SpawnNow, Aura.Burrower.KillAll, Aura.Burrower.DebugRotorBox.
-> - Editor steps are scripted (bw_02_import.py, bw_03b/bw_03c, bw_04, bw_04b, bw_05, bw_05b_use_pin_ui, bw_06, PIE harness pie_main, pie_gun, pie_cr_ragdoll) under Docs/Burrower/scripts, with docs in Docs/Burrower (EDITOR_SESSION.md, cpp_notes.md, control_rig_recipe.md, gas_patterns.md, hex_api.md).
+> - UBurrowerSpawnSubsystem (server) spawns one Burrower behind each player after FirstSpawnDelay (10 s) and every SpawnInterval (30 s), re-arming after death. Settings are in UBurrowerSettings (Project Settings > Game > Burrower); DefaultGame.ini sets BurrowerClass = BP_Burrower and +DirectoriesToAlwaysCook=/Game/Assets/Enemies/Burrower. For a pilot, gunner or deck rider of a live ship, SpawnBehind measures from the hull centre out past the ship circle.
+> - ABurrowerCharacter flies after its player on the server (UpdateFollow, shared turn-rate steering in SteerToward) and uses GAS like the other enemies (gun damage, WBP_HealthBar). RotorBox on the cutter rotor calls AMyHexPlatform::ActivateTilesInWorldBox, an oriented box test against hex pillars that collapses touched tiles through ActivateHex, so replication, props, bridges and the minimap behave as for a normal collapse.
+> - UBurrowerAnimInstance feeds 19 rig variables (rotor angle, body wave, bIsDead, FollowYawDeg1..4, FollowPitchDeg1..4, DeathVelocity, DeathAngularVelocity and others) to ABP_Burrower, whose Control Rig node runs CR_Burrower: a body wave on J1..J4, rotor spin, rigid-body upper hoses, wire cables and side hoses, and a ragdoll solver from PA_Burrower (capsules on J0..J4, 4 constraints at 20 degrees) driven by bIsDead.
+> - Path follow: the anim instance keeps an arc-length trail of the head point (from the mesh transform, so client smoothing is included) and outputs per-joint yaw and pitch so J1..J4 trace the head's path at any speed. Settings on the character: PathFollowStrength 1, PathFollowMaxYawDeg 14, PathFollowMaxPitchDeg 10, PathFollowSampleSpacing 40, PathFollowTailLength 457; BodyWaveAmplitudeDeg 12, BodyWavePitchAmplitudeDeg 5.
+> - Death motion: SampleDeathMotion captures velocity and turn rate before StopMovementImmediately on every machine (clients use LastMovingVelocity, which expires 0.5 s after the Burrower stops). With bInheritVelocityOnDeath, DeathVelocityScale and bInheritTurnOnDeath, CR_Burrower applies a once-per-life Add Force VelocityChange (V + Omega x r per body) on the first dead frame, and the mesh fallback uses SetAllPhysicsLinearVelocity.
+> - Orbit, player mode: inside OrbitRadiusPlayer (2500 cm) + OrbitCaptureMargin (800 cm) the Burrower circles at the chase height, aiming OrbitLeadAngleDeg (30) ahead on the circle at up to OrbitSpeed (1400 cm/s); it leaves beyond max(R + 2 x margin, 1.15 R) or on a target or mode change, and keeps the direction chosen at entry.
+> - Orbit, ship mode: UAirshipSubsystem::FindShipCarrying finds a driven ship, its pilot or gunner, or a deck rider; the circle centre is the hull's local-bounds centre and the radius its flat half-diagonal + ShipOrbitMargin (1500 cm), height + ShipOrbitHeightOffset. The circle speed u is solved from the ship speed so world velocity never passes near zero, the chase runs in the ship's frame toward the near tangent point (ShipChaseSpeed 6000, ShipChaseAcceleration 8000), and capture uses time to contact. Aura.Burrower.DebugOrbit draws the circle and goal.
+> - Bridge touch (server, every BridgeCheckInterval 0.1 s, BridgeTouchPadding 50, bCollapseBridgesOnTouch): the PA_Burrower capsules at the current pose plus the swept rotor box are tested with OverlapMultiByObjectType WorldStatic (wooden deck cubes, stone walk colliders) and with a geometric pass, AMyHexBridge::FindGeometricTouch, over every ISM instance and attached actor of live bridges near the body (UMyHexBridgeSubsystem::GetLiveBridges, OBB helpers in MyHexGeometry.h). Cost is logged in BridgeCheckLastMs / BridgeCheckMaxMs.
+> - AMyHexBridge::CollapseWholeFrom(touch point) is server only and a no-op when IsCollapsingOrCollapsed: it sets replicated bWholeCollapse + WholeCollapseOrigin (for late joiners) and sends a NetMulticast; each machine runs one local collapse with a front spreading both ways from the touch point, debris near the local player, and the end-tile destroy timer. UMyHexBridgeSubsystem blocks the collapsed bridge's edges for good, and UnregisterPathBridge keeps the walkway down.
+> - Server pose: the server switches the mesh to AlwaysTickPoseAndRefreshBones only while a live bridge is within reach (saving and restoring the previous option, yielding if someone else changed it). While circling with the switch off it refreshes bones about 10 times a second and calls RefreshBoneTransforms again if the bone revision did not move, so projectile, turret trace and splash hits follow the bent body.
+> - In a team match, UBurrowerSettings::bTargetShipBorneDuringMatch (default true, also in DefaultGame.ini) keeps ship-borne players as targets in IsLivingTarget and the spawner; false restores the old SPEC_B B5.5 rule.
+> - Console commands: Aura.Burrower.SpawnNow, Aura.Burrower.KillAll, Aura.Burrower.DebugRotorBox, Aura.Burrower.DebugOrbit. Editor steps and PIE harnesses live in Docs/Burrower/scripts (bw_02 to bw_06, bw_04b checks, bw_05b_use_pin_ui, pie/bw_pie_test.py with configs turns, landing, orbit, orbit_player; harness/lock.sh and quit_and_release.sh), with notes in Docs/Burrower (EDITOR_SESSION.md, cpp_notes.md, control_rig_recipe.md, gas_patterns.md, hex_api.md).
 
 > [!example]- Decisions and problems
-> - Blender's USD export drops string attributes, so a post-export step writes the seg_* strings into the USD.
-> - Rig limit: bending J2 by more than about 2 degrees pushes the vent housing into the back pack. A 6th joint was suggested.
-> - The thread hit the attachment limit while posting rig files.
-> - The editor work ran in a separate clone, /mnt/new_partition/UnrealProjects/_BurrowerWork, because AuraRedo3 had uncommitted GE_GunShootDamage and MyHexPlatform.h edits. The clone's .git/lfs/objects are hard links to AuraRedo3's.
-> - Unreal was shared with the swarm thread through a lock directory, /mnt/new_partition/UnrealProjects/.ue_lock, plus a .ue_lock_log. The swarm went first, and the burrower session released the lock between its steps and waited 6 minutes before taking it again.
-> - Burrower_UE.fbx (33 MB) is stored as a plain git blob because the cloud session cannot reach the LFS server.
-> - UE 5.8 quirks: RigVMFunction_MathFloatSin/Cos resolve to the double permutation, fixed in bw_cr_helpers. The ABP "Use Pin" boxes had to be ticked through the SlateInspector, because CustomPinProperties.bShowPin cannot be set from Python. An open ABP editor crashed UE at shutdown, so quit_and_release.sh closes the Burrower asset editors first.
-> - Code review: 10 findings were fixed before the build.
+> - Blender's USD export drops string attributes, so a post-export step (Burrower/usd/add_hierarchy_attrs.py) writes the seg_* strings into the USD. Talal chose 'Resume modeling now' on 11-05 instead of waiting for the segmentation sheets.
+> - Rig limit: bending J2 by more than about 2 degrees pushes the vent housing into the back pack; a 6th joint was suggested. The thread hit its attachment limit while posting rig renders, so two were linked from the shared folder instead.
+> - All editor work ran in a separate clone, /mnt/new_partition/UnrealProjects/_BurrowerWork (LFS objects hard-linked from AuraRedo3), because Talal's AuraRedo3 had uncommitted edits. Unreal was shared with the swarm, double jump, airship and collapse threads through the lock directory /mnt/new_partition/UnrealProjects/.ue_lock and .ue_lock_log; after the coordinator noticed release lines with no matching take, the thread added Docs/Burrower/scripts/harness/lock.sh (4c724ee), which logs takes and releases only a lock whose owner starts with burrower.
+> - UE 5.8 quirks: RigVMFunction_MathFloatSin/Cos resolve to the double permutation; the ABP 'Use Pin' boxes cannot be set from Python, so bw_05b ticks them through the SlateInspector; an open ABP editor crashed UE at shutdown, so quit_and_release.sh closes the Burrower editors first.
+> - Fall-through: the first guess was that the ragdoll's WorldCollisionType was None, but it was already Static; the real cause was that the hex tile ISMs are WorldDynamic. Talal's AttachTo warning (static BeamSplineMeshComponent on the movable capsule) was harmless and was cleared by making that component Movable.
+> - Review of bcaf45d found two client-side issues, a stale braking velocity on a hovering corpse and a sawtooth client turn rate; both fixed in 310e4b6. The first Unreal C++ review (11-21) had 10 findings, all fixed before the build.
+> - Talal's card answers: 'Merge and update local' for PR #14 and PR #23; circle height 'Level with the player' (11-27), so the rotor cuts a ring of tiles; 'Circle ships in matches too' (11-29), which became bTargetShipBorneDuringMatch.
+> - On 11-27 Talal asked that threads run one at a time, so this thread only planned until its turn came on 11-28 23:38 (UTC+8).
+> - Review of 738e235 found the ship circle broke when the ship moved near OrbitSpeed (11.5 to 14 m/s; sim radius 39 to 147 m), the head passed through the hull centre on a head-on approach, the server used a stale pose for bridge touches (up to 5.8 m off at J4 while circling), and the stone bridge's rock was NoCollision; all were fixed in a864479. Later rounds fixed a RefreshBoneTransforms case where a pending update-only parallel task kept the bone revision from moving (67ba819) and placed ship-borne spawns behind the ship.
+> - Test players kept dying during orbit runs; logging showed every Health drop came from the Mech Sentinel swarm, not the Burrower, so the harness uses a keep-alive. The harness also found that reading a player character's level while its owner pilots the ship crashes (no PlayerState); the harness avoids it and the game code was left unchanged.
+> - The airship thread's Docs/Airship/scripts/ue/as_74_pie_match.py T5.2_burrower, SPEC_B B5.5/B9.4 and RESULTS_B.md line 58 assumed Burrowers ignore ship-borne players in a match; the airship thread updated them after the merge (059571e).
+> - For the PR #23 local update, the PC-side safety check would not change Talal's tree on a card tap alone, so the thread backed up his 20 modified files to /mnt/new_partition/UnrealProjects/_AuraRedo3_backup_20261129T035043Z and prepared /home/talal/aura_update/update_auraredo3_efceb90.sh, which Talal ran; his BurrowerSettings.h edits (MaxAlivePerPlayer 10, SpawnHeightOffset -1500) were kept.
 
-> [!abstract]- Commits (8)
+> [!abstract]- Commits (25)
 > - `7fa2585` Burrower: UE skeletal mesh FBX with root, Rotor and pipe bone chains · [[Redo3 Burrower]]
 > - `a414ca9` Burrower: character, per-player spawner, rotor tile cutting, anim instance, editor docs · [[Redo3 Burrower]]
 > - `5d5f2bc` Burrower: import SK_Burrower, PA_Burrower, settings, editor scripts · [[Redo3 Burrower]]
@@ -2198,6 +2333,23 @@ Pages: [[Redo3 Burrower]], [[Redo3 Hex Pillars and Breaking]]
 > - `dacbbda` Merge redo3 (PR #7) into the Burrower branch
 > - `dbdf818` Burrower harness: never leave stale inbox requests behind · [[Redo3 Burrower]]
 > - `2c7d311` Merge pull request #8 from talal-jpg/claude/project-thread-78otz4
+> - `bcaf45d` Burrower: death keeps its travel velocity; body follows the head's path · [[Redo3 Burrower]]
+> - `310e4b6` Burrower: client death-motion fixes; mesh ragdoll blocks the hex tiles · [[Redo3 Burrower]]
+> - `efdf04b` Burrower scripts: path follow + death kick in CR_Burrower, 19 ABP pins, PIE checks · [[Redo3 Burrower]]
+> - `f28ec3c` Burrower assets: CR_Burrower path follow + death kick, ABP 19 pins, BP rebuilt · [[Redo3 Burrower]]
+> - `53e004b` Burrower PIE: landing run (kill at speed over intact tiles), ground-aware carry · [[Redo3 Burrower]]
+> - `229e9dd` Merge redo3 (PRs #12, #13) into the Burrower branch · [[Redo3 Burrower]]
+> - `4c724ee` Burrower harness: lock.sh (logged take/release, owner-checked release) · [[Redo3 Burrower]]
+> - `ff9d9b9` Merge pull request #14 from talal-jpg/claude/project-thread-78otz4
+> - `738e235` Burrower circles its player or the airship; touching a bridge collapses it whole · [[Redo3 Burrower]], [[Redo3 Hex Bridges]]
+> - `ea04681` Burrower PIE: orbit variant (player, leave, ship, bridges wooden + stone) · [[Redo3 Burrower]]
+> - `a864479` Burrower orbit + bridge touch: review fixes · [[Redo3 Burrower]], [[Redo3 Hex Bridges]]
+> - `ab580f7` Burrower PIE orbit variant: review fixes 6-11, match-switch notes · [[Redo3 Burrower]]
+> - `ace3456` Burrower orbit: log 'stops circling (target lost)' and '(orbit turned off)' like the other exits · [[Redo3 Burrower]]
+> - `78598a7` Burrower re-review fixes + circle ships in matches · [[Redo3 Burrower]], [[Redo3 Matches and Lobby]]
+> - `67ba819` Burrower review 2: robust circling pose refresh, spawn behind ships · [[Redo3 Burrower]]
+> - `b100b60` Burrower PIE orbit re-run harness: diagnostics, steady q windows, circle pose, ship spawn, match case · [[Redo3 Burrower]]
+> - `efceb90` Merge pull request #23 from talal-jpg/claude/project-thread-78otz4
 
 **Artifacts.**
 
@@ -2214,11 +2366,12 @@ Pages: [[Redo3 Burrower]], [[Redo3 Hex Pillars and Breaking]]
 
 **Left open.**
 
-- The corpse falls through the tiles (reported as an open issue in the thread).
-- The J2 bend limit (vent housing hits the back pack above about 2 degrees); a 6th joint was suggested.
-- Burrower_UE.fbx is a plain git blob, not in LFS.
-- M_Burrower_Grey is on every material slot; no final material yet.
-- The _BurrowerWork copy and the _AuraRedo3_backup_20261121T224938Z backup on Talal's PC can be deleted once he is happy with the merge.
+- The build and quick play check of Talal's AuraRedo3 after the PR #23 update were still pending (usage limit), and 16 files in his tree were still LFS pointer files to check.
+- A ship faster than about 74 m/s outruns the Burrower, so it chases until the ship slows. In the final runs r_orbit_leave in solo was at the limit (0.47 against 0.50; the commit log calls it FAIL solo) and the tile-ring coverage check p was a WARN (not judgeable).
+- Reading a player character's level while its owner pilots the ship crashes (null PlayerState); found by the harness, not fixed.
+- Known bridge limits noted in cpp_notes: client end-tile and whole-collapse can diverge under packet loss; walkway lead-out direction when a retained start tile is re-bridged from another side. Armour plates may clip in steep climbs (lower PathFollowMaxPitchDeg), and when turning on the spot the body keeps its last curve.
+- Model and asset leftovers: the J2 bend limit (6th joint suggested), M_Burrower_Grey on every material slot, Burrower_UE.fbx stored as a plain git blob, not LFS.
+- The _BurrowerWork clone and the backups _AuraRedo3_backup_20261121T224938Z and _AuraRedo3_backup_20261129T035043Z on Talal's PC can be deleted once he is happy.
 
 ## Make hex platform bottom pillars breakable
 
@@ -2357,43 +2510,49 @@ Pages: [[Redo3 Engine Tools and Assets]], [[Redo3 Hex Look and Atmosphere]], [[R
 - DefaultEngine.ini pins sg.GlobalIlluminationQuality and sg.ReflectionQuality at 1, so the Options menu cannot change GI or reflection quality.
 - The "changes document" task (all changes since fc9a077) relayed on 11-21 was still pending in this thread.
 
-## Spawn scaling waves on path segments
+## sentinel swarm waves
 
-Started 2026-11-15 · last activity 2026-11-22
+Started 2026-11-15 · last activity 2026-11-29
 
-Pages: [[MechSentinel Index]], [[Redo3 Hex Path and Ranking]], [[Redo3 Beam and Gun FX]]
+Pages: [[MechSentinel Index]], [[Redo3 Mech Sentinel Updates]], [[Redo3 Hex Path and Ranking]], [[Redo3 Beam and Gun FX]], [[Redo3 Mech Character]]
 
-**Asked for.** 11-15: Talal asked for a replicated swarm of Matrix-style sentinels. Mass holds the data (scale, movement, avoidance, LOD, ISM representation, collision queries) and GAS does only the logic (combat math, damage resolution, buffs and debuffs, Stunned/Shielded/Dead tags). The entities avoid each other, pick a target from a shared fragment (a player, or another player or a shared location when one is crowded), switch to attack when close, take hits through a simple capsule (with a function for that), and use armor in the damage calculation through a damage meta attribute. The attributes are Health, Armor, AttackDamage, AttackSpeed and MovementSpeed, with Stunned and Dead tags. Engine Mass classes should be copied as originalName_Copy, a wave spawner should have controllable counts, global data should live in the GameMode or a subsystem (never DeveloperSettings), and the architecture should be written up in MyMechEntitySystemReadme.md with ASCII diagrams. Later asks: fix the listen server crash, make GA_GunShoot damage sentinels, make the tentacles flow (PR #6). 11-18: is avoidance 2D? 11-21: a wave per path segment at the segment bounds corners, player damage linked to the sentinel damage GE, per-wave stat curves, random armor/speed/damage self-buffs with cooldowns and visual feedback, platform avoidance (can FMassNavigationEdgesFragment do it?), and the swarm set up in StartupMap. Then an Obsidian doc set with mind maps, an index page and [[ ]] links in the OBS_GameplayAbilitySystemRpg vault, with an entry in its index note.
+**Asked for.** On 2026-11-15 Talal asked for a replicated swarm of Matrix-style sentinels where "GAS logic, Mass storage" holds: Mass for scale, movement, avoidance, LOD, ISM representation and collision queries, GAS only for combat math with armor through a damage meta attribute, buffs and the Stunned/Dead tags, engine Mass classes copied as originalName_Copy, a wave spawner with controllable counts, global data in the GameMode or a subsystem (never DeveloperSettings) and a MyMechEntitySystemReadme.md with ASCII diagrams; the same day he added a low-poly Blender model with Niagara ribbon tentacles, spawn steps with per-wave attributes, the listen server crash fix, tentacles "trying to catch up to the head" and default damage GEs with damage in GA_GunShoot. On 2026-11-18 he asked whether the avoidance is 2D, and on 2026-11-21 asked for a wave at the bounds corners of each new path segment, the player damage attribute linked to the sentinel damage GE, per-wave curves for the infinite level, random armor, speed and damage boosts with cooldowns and visual feedback, platform avoidance ("can our custom avoidance use FMassNavigationEdgesFragment"), the swarm in the startup level and an Obsidian doc set with mind maps, an index page and [[ ]] links. On 2026-11-22 he asked why GE_GunShootDamage does not change sentinel damage, for damage numbers through the Niagara data channel, for sentinels that "start circling around like the matrix swarm and fire bullets" and for XP to the killer; on 2026-11-27 for a spawn interval ("the higher the more segments it skips before the next spawn") and kill XP configurable per wave.
 
-**What it did.** PR #3 (merged as dc0567d on 11-15) built the Mech Sentinel swarm: Mass _Copy versions of movement, 3D avoidance, smooth orientation, LOD and ISM representation; UMechSentinelAttributeSet with UExecCalc_SentinelDamage (armor) and a flyweight proxy ASC (MechSentinelGASProxy); MechSentinelTags (State.Sentinel.Stunned, Dead); a shared targeting board fragment; behaviour, combat and client processors; UMechSentinelHitCapsuleComponent and UMechSentinelCombatLibrary for hits; replication through MechSentinelReplicatedAgent (a fast array), MechSentinelClientBubble and MechSentinelReplicator; AMechSentinelWaveSpawner with replicated wave state; UMechSentinelSwarmRules held by AMyGameMode; MyMechEntitySystemReadme.md. It also brought in a Blender low-poly head (1212 triangles, 8 sockets Tentacle_00..07), a far LOD, a tentacle and a claw tip, and NS_MechSentinelTentacles (a CPU ribbon tube fed by user parameters) driven by C++ verlet chains. PR #6 (merged as 21ba7cc on 11-16) fixed the listen server crash with its own UMechSentinelReplicationProcessor and Config/DefaultMass.ini, rewrote the tentacle flow (time-corrected verlet, tested at 15 to 240 fps), added built-in damage effects (MechSentinelDefaultEffects) so that GA_GunShoot damages sentinels, and added the demo assets L_MechSentinelDemo, DA_MechSentinelConfig, DA_MechSentinelSwarmRules, BP_MechSentinelDemoGameMode, GE_SentinelDamage, GE_SentinelAttack, GE_SentinelStun and M_MechSentinelBody/Eyes. PR #7 (merged as 68dd9e7 on 11-21) added the AttackDamage link, a wave per path segment at its 4 top corners, endless per-wave curves, self-buffs, UMechSentinelObstacleSubsystem with 3D platform avoidance, the StartupMap setup and buff-visual scripts, the 4 saved assets, and StartupMap with one path lane. The thread also merged PR #4 (098c3ca) and PR #5 (25efc1e) into redo3, updated Talal's AuraRedo3 to 68dd9e7 and rebuilt AuraEditor, and pushed the vault docs (MechSentinelSwarm folder, MechSentinel Index plus 11 pages) as vault commit e5766e2.
+**What it did.** PR #3 (merged as dc0567d on 2026-11-15) built the replicated Mech Sentinel swarm: project-owned _Copy versions of the Mass movement, 3D avoidance, smooth orientation, LOD and ISM representation classes, UMechSentinelAttributeSet with UExecCalc_SentinelDamage behind a flyweight proxy ASC (MechSentinelGASProxy), MechSentinelTags (State.Sentinel.Stunned, Dead), a shared targeting board fragment, behaviour, combat and client processors, UMechSentinelHitCapsuleComponent and UMechSentinelCombatLibrary for hits, replication through MechSentinelReplicatedAgent, MechSentinelClientBubble and MechSentinelReplicator, AMechSentinelWaveSpawner, UMechSentinelSwarmRules on AMyGameMode, and MyMechEntitySystemReadme.md. The same PR added a Blender low-poly head (1212 triangles, sockets Tentacle_00..07), a far LOD, a tentacle and a claw tip, and NS_MechSentinelTentacles (a CPU ribbon tube fed from C++ verlet chains), which a Remote Control session built in Talal's editor and committed through LFS. PR #6 (21ba7cc, 2026-11-16) fixed the listen server crash with UMechSentinelReplicationProcessor and Config/DefaultMass.ini, rewrote the tentacle motion as a time-corrected verlet flow, made GA_GunShoot damage sentinels with built-in default effects (MechSentinelDefaultEffects), and added L_MechSentinelDemo, DA_MechSentinelConfig, DA_MechSentinelSwarmRules, BP_MechSentinelDemoGameMode, GE_SentinelDamage, GE_SentinelAttack, GE_SentinelStun and M_MechSentinelBody/Eyes (ue_setup_mech_sentinel_demo.py). PR #7 (68dd9e7, 2026-11-21) added the player AttackDamage link, a wave per path segment at its 4 top corners, endless per-stat wave curves, random armor, speed and damage self-buffs with visuals, UMechSentinelObstacleSubsystem with 3D platform avoidance, and the scripted StartupMap setup with one path lane. The thread also merged PR #4 (098c3ca) and PR #5 (25efc1e), brought Talal's AuraRedo3 up to date and rebuilt it after each merge, and pushed an Obsidian doc set (MechSentinelSwarm folder: MechSentinel Index plus 11 pages, 45 Mermaid diagrams) to the vault as commit e5766e2 on 2026-11-22. On 2026-11-22 it made four PRs from branch claude/project-thread-8slvix: PR #9 (72e821e) shows sentinel damage numbers through NDC_DamageNumbers, PR #10 (9cbedcf) makes gun hits on sentinels take their base damage from GE_GunShootDamage, PR #11 (acc9404) gives the killer KillXP (10) per sentinel and adds GA_ListenForAttribEvents to BP_MyCharMech, and PR #12 (80bc769, 75039ee) replaces melee with sentinels that orbit their player and fire crimson bullets (NS_MechSentinelBullet through AMechSentinelBulletRelay). On 2026-11-28 PR #21 (6ddfaab, merged as f25622e) added AMyHexPathSpawner::SegmentsBetweenSentinelWaves so a lane skips segments between waves, and FMechSentinelWave::XPMultiplier with an XP wave curve so kill XP scales per wave. Each change was compiled and play-tested (standalone and 2-player listen server) on Talal's PC in the build clone /mnt/new_partition/UnrealProjects/_MechSentinelAssetsCommit before it was merged.
 
-**Where the work is.** claude/project-thread-mwyd6w. PR #3 (merged as dc0567d), PR #6 (merged as 21ba7cc), PR #7 (merged as 68dd9e7). This thread also merged PR #4 (098c3ca) and PR #5 (25efc1e). Vault docs: OBS_GameplayAbilitySystemRpg master, commit e5766e2. Later work: PR #9 from claude/project-thread-8slvix (Mech Sentinel damage numbers through the Niagara data channel, commit 72e821e), opened 2026-11-22 07:32 and not merged when these notes were written. The thread is now titled "sentinel swarm waves".
+**Where the work is.** claude/project-thread-mwyd6w: PR #3 (merged as dc0567d, 2026-11-15), PR #6 (21ba7cc, 2026-11-16), PR #7 (68dd9e7, 2026-11-21) and PR #21 (f25622e, 2026-11-28 23:35). claude/project-thread-8slvix: PRs #9 (22f9a62, 2026-11-22 07:51), #10 (9d5367a, 08:19), #11 (96ce1fe, 08:29) and #12 (4c3b9ef, 16:20); this thread made PRs #9 to #12 (it posted the PR #9 and #10 links and reported #11 and #12 merged). It also merged PR #4 (098c3ca) and PR #5 (25efc1e). Vault docs: OBS_GameplayAbilitySystemRpg master, commit e5766e2, MechSentinelSwarm/MechSentinel Index.md. The thread was earlier titled "Spawn scaling waves on path segments".
 
-**Outcome.** Done. The swarm with segment waves, the damage link, curves, self-buffs, 3D platform avoidance and the StartupMap setup is in redo3 at 68dd9e7. Talal's AuraRedo3 was updated and AuraEditor built with only the two old MainMenu warnings. The swarm docs are in the vault at e5766e2.
+**Outcome.** Finished. Everything is merged into redo3, the last piece being PR #21 (f25622e, 2026-11-28 23:35); the thread updated and rebuilt Talal's AuraRedo3 up to 4c3b9ef, handed the f25622e update to the airship thread's redo3 fast-forward, and resolved itself on 2026-11-29.
 
 > [!info]- How it works
-> - AMyGameMode holds UMechSentinelSwarmRules (SentinelSwarmRules, Category Mech Sentinels). No DeveloperSettings are used.
-> - AMechSentinelWaveSpawner spawns waves on the server. In External mode it binds AMyHexPathSpawner::OnSegmentSpawned for every path spawner at BeginPlay. HandlePathSegmentSpawned then starts that segment's wave at the 4 top corners of the AMyHexPathSegment bounds, after a 2 s countdown. Stats per wave come from curves, one per stat, and the waves never end.
-> - Damage to sentinels: UExecCalc_SentinelDamage computes raw = base + SourceAttackDamageScale (default 1) x the attacker's UMyAttributeSet AttackDamage, then applies armor. The demo gun hit is 32.3 (40 minus armor), 4 hits kill a wave 1 sentinel, and an armor-buffed sentinel takes about 28.2.
-> - GA_GunShoot reaches sentinels through UMechSentinelCombatLibrary, using UMyGameplayAbility::OnServerMouseCursorData for the aim. Walls are traced from the shooter on ECC_Visibility, characters do not count as walls, and an aim origin more than 50 m away is ignored.
-> - Self-buffs: sentinels cast an armor buff (x1.75 for 6 s), a speed buff (x1.5 for 4 s) or a damage buff (x1.5 for 5 s) on themselves at random, from wave 3 on. The casts are queued and applied by a next-tick timer outside the Mass phases, at most MaxSelfBuffsPerFrame (default 8) per frame, and the queue refuses casts past MaxSelfBuffsPerFrame x 30. Visuals: the eye pulses; the tentacles glow (damage), stiffen (speed) or widen (armor); the body gets a rim colour (armor steel blue, speed cyan-white, damage orange) and the eyes tint from red toward it, through M_MechSentinelBody and M_MechSentinelEyes.
-> - Platform avoidance: platforms register 3D shapes built from their pillar instance bounds with UMechSentinelObstacleSubsystem, through UMechSentinelObstacleComponent. UMechSentinelObstacleAvoidanceProcessor steers live sentinels around them. The console command mech.Sentinel.DebugObstacles 1 draws the shapes, and 2 also draws the sentinels near them.
-> - Replication: our own UMechSentinelReplicationProcessor replaces the UE 5.8 Mass replication processor (Config/DefaultMass.ini), and the spawner and hit capsules tick in TG_PostUpdateWork.
-> - StartupMap setup is scripted. SourceArt/MechSentinel/ue_setup_mech_sentinel_startup.py places the wave spawner and the rules on BP_MyGameMode (EXPECTED_PATH_SPAWNERS = 1). ue_update_mech_sentinel_buff_visuals.py rebuilds the body and eye materials.
+> - Data split: sentinel stats live in Mass fragments and GAS runs only through the flyweight proxy ASC (MechSentinelGASProxy). Global data is UMechSentinelSwarmRules, held by AMyGameMode as SentinelSwarmRules (DA_MechSentinelSwarmRules); no DeveloperSettings.
+> - Waves: AMechSentinelWaveSpawner in External mode binds AMyHexPathSpawner::OnSegmentSpawned and starts a wave at the 4 top corners of the AMyHexPathSegment bounds after a 2 s countdown. AMyHexPathSpawner::GetSentinelWaveNumberForSegment maps segments to waves: from FirstSegmentWithSentinelWave (1), every (SegmentsBetweenSentinelWaves + 1)-th segment starts the next wave and skipped segments use no wave number (gap 2: segments 1, 4, 7, 10 are waves 1 to 4). Each stat (count, health, armor, damage, attack speed, move speed, XP) has its own wave curve that keeps growing past its last key.
+> - Damage: UExecCalc_SentinelDamage computes base + SourceAttackDamageScale (1) x the attacker's UMyAttributeSet AttackDamage, then applies armor. GA_GunShoot's base, with bSentinelDamageFromDamageEffect (default true), is the sum of DamageEffectClass (GE_GunShootDamage) additive modifiers on MyAttributeSet.IncomingDamage at the ability level, passed as SetByCaller; otherwise SentinelDamage (40), which gives 32.3 per hit on a wave 1 sentinel (4 hits kill) and about 28.2 on an armor-buffed one. GetSentinelBaseDamage(Level) is Blueprint pure.
+> - Gun hits reach sentinels through UMechSentinelCombatLibrary: AT_SendMouseCursorData calls UMyGameplayAbility::OnServerMouseCursorData on the server and GA_GunShoot overrides it. Walls are traced on the server on ECC_Visibility from the shooter; characters, their components and attached actors never count as walls, and an aim origin more than 50 m from the shooter is ignored.
+> - Damage numbers: UMechSentinelSwarmSubsystem::ApplyGameplayEffectSpecToSentinel broadcasts OnSentinelDamagedNative (FMechSentinelDamageEvent: unclipped damage, hit point, instigator, context, shield), and UMechSentinelAttributeSet::ConsumeLastIncomingDamage keeps the pre-clamp value so a killing shot shows the full hit. The server copy of AMyPlayerController2 keeps its own player's hits and sends them once per frame in the unreliable Client_ShowSentinelDamageNumbers; the client writes each through WriteDamageNumber (the old ShowDamageNumber_2 body) into NDC_DamageNumbers, drawn by NS_DamageNumbers like character numbers. Settings: bShowSentinelDamageNumbers, SentinelDamageNumberHeightOffset (100), MaxSentinelDamageNumbersPerFrame (32); log LogSentinelDamageNumbers Verbose.
+> - Kill XP: UMechSentinelSwarmSubsystem::GrantKillXP sends the gameplay event Attribute.Meta.XP with the rules' KillXP (Rewards, 10) x the sentinel's wave XPMultiplier (stored on its attributes fragment at spawn), rounded, to the avatar of the killing instigator when it is a player (IMyPlayerInterface); DespawnAll kills give nothing. GA_ListenForAttribEvents on BP_MyCharMech turns the event into IncomingXP (GE_WaitForAttribEvents).
+> - Orbit and bullets: each sentinel circles its target on its own band (MechSentinelOrbit.h with OrbitRadius 1500 cm +-25%, OrbitHeightMin/Max 200 to 900 cm, linear OrbitSpeed 400 cm/s with 0.4 jitter, OrbitReverseChance 0.35, bob 120 cm) and with bRangedAttack (default true) fires within AttackRange 2500 cm. UMechSentinelSwarmSubsystem::FireSentinelBullet flies server bullets at BulletSpeed 7500 cm/s (BulletSpreadDegrees 2, BulletLeadFactor 0.8, BulletRadius 30); each tick sweeps the stretch flown, the first player pawn hit stops it and Visibility hits (platforms, rocks) block it. AMechSentinelBulletRelay multicasts bullet batches, forcing a net update per batch, into NDC_GunShootHit with SystemToSpawn = NS_MechSentinelBullet, a crimson copy of PS_06_Flipbook_Sprites_my.
+> - Self-buffs: from wave 3 sentinels cast an armor (x1.75 for 6 s), speed (x1.5 for 4 s, only beyond 35 m from the target after PR #12) or damage (x1.5 for 5 s) buff on themselves at random. Casts are queued and applied by a next-tick timer outside the Mass phases, at most MaxSelfBuffsPerFrame (8) per frame, refused past 8 x 30. Visuals: an eye pulse, tentacles that glow, stiffen or widen, and a body rim colour (armor steel blue, speed cyan-white, damage orange) in M_MechSentinelBody and M_MechSentinelEyes.
+> - Platform avoidance: platforms register 3D shapes built from their pillar instance bounds with UMechSentinelObstacleSubsystem through UMechSentinelObstacleComponent; shapes shrink as tiles collapse and go away when a platform is culled. UMechSentinelObstacleAvoidanceProcessor runs after the 3D avoidance and steers live sentinels around them. mech.Sentinel.DebugObstacles 1 draws the shapes, 2 also the sentinels near them.
+> - Tentacles: UMechSentinelTentacleProcessor runs a time-corrected verlet chain for each of the 8 tentacles of a close sentinel (sockets Tentacle_00..07) with Flow parameters (catch-up rate, stretch, slack, a swirling current sampled at 3 points per chain) and a spring Stiffness (90). The positions go into one NS_MechSentinelTentacles through the TentaclePositions, TentacleWidthScale and TentacleGlow arrays; sentinels outside the tentacle budget draw SM_MechSentinel_Far.
+> - Replication: UMechSentinelReplicationProcessor replaces the UE 5.8 Mass replication processor (Config/DefaultMass.ini) and accepts exactly UMechSentinelReplicator; the wave spawner and hit capsules tick in TG_PostUpdateWork, after the Mass phases.
+> - StartupMap setup is scripted: SourceArt/MechSentinel/ue_setup_mech_sentinel_startup.py places the wave spawner and sets the rules on BP_MyGameMode (EXPECTED_PATH_SPAWNERS = 1), and ue_update_mech_sentinel_buff_visuals.py rebuilds the body and eye materials.
 
 > [!example]- Decisions and problems
-> - Avoidance (11-18): our UMassMovingAvoidanceProcessor_Copy works in 3D (3D cells), while UE's avoidance flattens Z and MassAI is off. Limits: no wall steering, and it takes the first 10 neighbours in fixed order, not the nearest.
-> - FMassNavigationEdgesFragment was rejected for platform avoidance because it models 2D infinite walls. A 3D obstacle registry was built instead.
-> - Listen server crash: the UE 5.8 Mass replication processor runs an unregistered query and the processing queue asserts. The workaround mass.UseProcessingQueue=0 was rejected because it crashes single player, so the processor was replaced.
-> - Reviews: 8 findings on PR #3 (including a compile blocker and a GC crash), then 12 more, then 3 on the GAS bridge (stun sticking, lost chance effects, effect order). PR #7's review fixed 3 issues: the buff queue cap, a platform radius about 30 cm too wide because of the pillars' 60 degree turn, and the setup script's save order.
-> - Hit damage uses gun base plus shooter AttackDamage, but the shooter's AttackDamage was 0 at the time.
-> - The PR #7 assets were built in a separate clone, /mnt/new_partition/UnrealProjects/_MechSentinelAssetsCommit. It lacks the gitignored FrozenNorseEnvironment and AncientTechCity packs (about 323 LoadErrors), and the DarkerNodes plugin rewrites 4 of its own materials at every start; those 4 files were never committed.
-> - Unreal was shared with the burrower thread through a lock directory, /mnt/new_partition/UnrealProjects/.ue_lock, with .ue_lock_log release lines. The swarm went first.
-> - Talal's own editor had deleted the second lane, BP_MyHexPathSpawner2, from StartupMap. On cards he chose "Yes, one lane" and "Merge now", so the PR's StartupMap dropped BP_MyHexPathSpawner2 (BP_MyHexPathSpawner_C_0) in 99ab259.
-> - The PC's safety check blocked the session from overwriting Talal's local StartupMap and MyHexPlatform.h. Talal ran /home/talal/AuraRedo3_before_pr7/update_redo3_pr7.sh himself: a fast-forward from 21ba7cc to 68dd9e7 (52 files), git lfs pull, his staged MyHexPlatform.h comment patch re-applied, and GE_GunShootDamage left unchanged. Backups are in /home/talal/AuraRedo3_before_pr7/.
-> - Remote Control links did not reconnect after a reboot, so fresh PC sessions were started.
+> - _Copy classes (2026-11-15): Talal chose "Own versions in the public repo" over making AuraRedo2 private or keeping verbatim copies local, because the UE EULA allows engine code in public only in snippets of up to 30 lines. The classes keep the engine names and roles but are written fresh.
+> - Avoidance (2026-11-18): our UMassMovingAvoidanceProcessor_Copy works in 3D, while UE's avoidance flattens Z and lives in MassAI, which is off. Limits: no wall steering, and it takes the first 10 neighbours in fixed order. FMassNavigationEdgesFragment was rejected for platforms (MassAI's 2D input, up to 16 infinitely tall walls), so a 3D obstacle registry was built.
+> - Listen server crash (2026-11-15 19:53): the UE 5.8 Mass replication processor runs a query it never registered and the new Mass processing queue asserts. The workaround mass.UseProcessingQueue=0 was posted, then retracted because it crashes single player; the processor was replaced instead.
+> - Reviews found and fixed: 8 issues on PR #3 (a compile blocker, a GC crash), 12 more, then 3 in the GAS bridge (stun sticking, lost chance effects, effect order); on PR #6 remote gun hits when the ability ends on the shot, a malformed shot that could hang the server, lost despawns, then 7 more (client-crafted aim shooting through walls, attacks after a kill, DespawnAll from EndPlay) and 3 gaps (walls next to the shooter, teammates blocking shots, spawns after the spawner ended); on PR #7 the buff queue cap, a platform radius about 30 cm too wide (the pillars' 60 degree turn) and the setup script's save order; on PR #12 invisible bullets, late bullets on clients, unfair hits and shrinking orbits.
+> - On 2026-11-15 Talal asked for everything to be merged into redo3, locally and on GitHub, so this thread merged PRs #3, #4 and #5. The PC's safety check refused pushes, fast-forwards of his tree, power off and an open-ended sleep blocker when his approval came through the agent, so Talal ran update_redo3.sh (1e23b9d..25efc1e), the push of 6e61d84 and df1b5a2, the fast-forward to 21ba7cc and update_redo3_pr7.sh (21ba7cc..68dd9e7) himself. His local GE_GunShootDamage change and staged MyHexPlatform.h comment edit survived every update; backups are in _MechSentinelLocalBackup/20261115T114747Z, /home/talal/AuraRedo3_before_pr7/ and _AuraRedo3_backup_20261121T235209Z.
+> - Assets and tests ran in the separate clone _MechSentinelAssetsCommit, which lacks the gitignored FrozenNorseEnvironment and AncientTechCity packs (about 323 LoadErrors in StartupMap) and where the DarkerNodes plugin rewrites 4 of its own materials at every start; those 4 files were never committed.
+> - Editor sharing: from 2026-11-21 Unreal on the PC was shared with the burrower thread, and later the platform collapse and airship threads, through the lock directory /mnt/new_partition/UnrealProjects/.ue_lock with release lines in .ue_lock_log. From 2026-11-27 Talal had threads run one at a time, so PR #21 waited until the airship thread lent its editor slot (2026-11-28 23:16).
+> - StartupMap: Talal's own editor had deleted the second lane, BP_MyHexPathSpawner2. On cards he chose "Yes, one lane" and "Merge now", so 99ab259 removed BP_MyHexPathSpawner_C_0 from the PR's map.
+> - GE_GunShootDamage (2026-11-22): sentinel hits never read it (they used SentinelDamage 40 through GE_SentinelDamage), so Talal's local value of 1000 still showed 32. PR #10 fixed that; 1000 now lands as about 806 after armor. A killing shot's number shows the full hit (40), not the health that was left.
+> - XP: BP_MyCharMech had no GA_ListenForAttribEvents, so the mech ignored every XP event, Burrower kills included. Talal had uncommitted lighting-channel edits in BP_MyCharMech and chose "take the PR's version"; his copy is backed up in _AuraRedo3_backup_20261122T082337Z.
+> - Bullets: a separate NDC_MechSentinelBullet drew nothing because the copied effect reads NDC_GunShootHit, so bullets are written into NDC_GunShootHit with SystemToSpawn = NS_MechSentinelBullet and the extra channel was deleted (75039ee). BulletSpeed should stay at 7500 because the effect is built for that speed. In the first PIE test twelve sentinels killed the mech in about 8 s.
+> - Spawn interval (2026-11-28): Talal picked the option where skipped segments do not use up wave numbers, so the wave curves move one step per wave that actually spawns. The PR #21 test with a gap of 2 started waves 1 to 4 on segments 1, 4, 7 and 10, and 7 kills gave 10, 10, 11, 11, 11, 12 and 12 XP.
 
-> [!abstract]- Commits (38)
+> [!abstract]- Commits (49)
 > - `8dce75b` Mech Sentinel swarm: Mass entities with GAS combat, replication and wave spawner (WIP, review fixes pending) · [[MechSentinel Index]]
 > - `3ffe8f1` Mech Sentinel swarm: review fixes · [[MechSentinel Index]]
 > - `d1b8b03` Mech Sentinel source art: low-poly head, tentacle, claw tip and far LOD · [[MechSentinel Index]]
@@ -2432,14 +2591,17 @@ Pages: [[MechSentinel Index]], [[Redo3 Hex Path and Ranking]], [[Redo3 Beam and 
 > - `bdb89a0` Mech Sentinel docs: StartupMap has one path lane · [[MechSentinel Index]]
 > - `99ab259` StartupMap: one path lane · [[MechSentinel Index]]
 > - `68dd9e7` Merge pull request #7 from talal-jpg/claude/project-thread-mwyd6w
-
-**Artifacts.**
-
-- [[Redo3 Branches and PRs#Pull requests|PR #3]] ([GitHub](https://github.com/talal-jpg/AuraRedo2/pull/3))
-- [[Redo3 Branches and PRs#Pull requests|PR #6]] ([GitHub](https://github.com/talal-jpg/AuraRedo2/pull/6))
-- [[Redo3 Branches and PRs#Pull requests|PR #7]] ([GitHub](https://github.com/talal-jpg/AuraRedo2/pull/7))
-- [[MechSentinel Index]] (the swarm docs already in this vault)
-- [Vault commit e5766e2](https://github.com/talal-jpg/OBS_GameplayAbilitySystemRpg/commit/e5766e2) (added the swarm docs)
+> - `72e821e` Mech Sentinel damage numbers through the Niagara damage-number data channel · [[Redo3 Mech Sentinel Updates]]
+> - `22f9a62` Merge pull request #9 from talal-jpg/claude/project-thread-8slvix
+> - `9cbedcf` GA_GunShoot: sentinel hits take their damage from DamageEffectClass · [[Redo3 Mech Sentinel Updates]], [[Redo3 Beam and Gun FX]]
+> - `9d5367a` Merge pull request #10 from talal-jpg/claude/project-thread-8slvix
+> - `acc9404` Mech Sentinels grant XP to the player who kills them · [[Redo3 Mech Sentinel Updates]]
+> - `96ce1fe` Merge pull request #11 from talal-jpg/claude/project-thread-8slvix
+> - `80bc769` Mech Sentinels orbit their player at range and fire bullets (WIP) · [[Redo3 Mech Sentinel Updates]]
+> - `75039ee` Sentinel bullets: review fixes (visible tracers, fair hits, linear orbit speed) · [[Redo3 Mech Sentinel Updates]]
+> - `4c3b9ef` Merge pull request #12 from talal-jpg/claude/project-thread-8slvix
+> - `6ddfaab` Path lanes skip segments between sentinel waves; per-wave kill XP · [[Redo3 Mech Sentinel Updates]], [[Redo3 Matches and Lobby]]
+> - `f25622e` Merge pull request #21 from talal-jpg/claude/project-thread-mwyd6w
 
 **Files in the shared folder.**
 
@@ -2447,12 +2609,12 @@ Pages: [[MechSentinel Index]], [[Redo3 Hex Path and Ranking]], [[Redo3 Beam and 
 
 **Left open.**
 
-- In a listen server, the second player cannot spawn in StartupMap once platforms cover the PlayerStart. This bug predates the swarm; a fix was offered.
-- Client GiveAbility errors seen in the listen server test predate this work and were left as they are.
-- The buff rim is wide: from the side, a damage-buffed sentinel looks orange almost all over (buffed_t020_standalone.png in _MechSentinelCaptures/final). Tightening it to the edges was offered.
-- Avoidance limits: no wall steering, and it takes the first 10 neighbours in fixed order, not the nearest.
-- A follow-up on 5 GameplayEffect edge cases was left open after PR #6.
-- Excalidraw mind maps or a different page split for the vault docs were offered.
+- In a listen server the second player cannot spawn in StartupMap once platforms cover the PlayerStart. This predates the swarm; a fix was offered but not made.
+- The buff rim is wide: from the side a damage-buffed sentinel looks orange almost all over (buffed_t020_standalone.png in _MechSentinelCaptures/final on the PC). Tightening it was offered.
+- 5 edge cases in how a sentinel's lasting effects (stuns, slows, shields) carry over between hits were left open after PR #6.
+- The vault docs (MechSentinelSwarm, e5766e2) still describe melee sentinels; updating them for the orbit and bullets was offered after PR #12.
+- GE_GunShootDamage is still 1 in git; Talal's 1000 was a local, uncommitted change, so the committed gun does about 1 damage to everything.
+- Bullet damage may be too high (twelve sentinels killed the mech in about 8 s), and the avoidance still has no wall steering and takes the first 10 neighbours rather than the nearest.
 
 ## Keep PC awake until tasks finish (1st)
 
@@ -2495,6 +2657,467 @@ Started 2026-11-21
 **Left open.**
 
 - Release the block with kill 14859 once the running tasks are finished.
+
+## Keep PC awake until tasks finish (3rd)
+
+Started 2026-11-22
+
+**Asked for.** On 2026-11-22 15:38, after a usage limit and a PC restart, Talal wrote "block sleep again and make all the working threads coordinate with the editor and in general".
+
+**What it did.** A Remote Control session on Talal's PC started a detached systemd-inhibit blocker (sleep and idle, block mode) as PID 22946 at 15:40, and it showed in the system's inhibitor list; the earlier blocker (PID 14859) had gone with the restart. The editor coordination part was handled by the coordinator in the project chat, which told the working threads (burrower, sentinel swarm, double jump, airship, small-platform destruction) to run one Unreal editor at a time and use the shared .ue_lock; at that moment no editor was running and about 15 GB of memory was free. At 17:49 the coordinator asked this thread for a read-only check of /mnt/new_partition/UnrealProjects/.ue_lock/owner, .ue_lock_log, the running Unreal processes and free memory; no answer is recorded in the thread. After another restart at 21:42 the old blocker was gone, so a new one was started as PID 11104.
+
+**Where the work is.** None (no code).
+
+**Outcome.** Finished. Sleep was blocked again after both restarts; the last blocker was PID 11104 (2026-11-22 21:42).
+
+> [!info]- How it works
+> - systemd-inhibit --what=sleep:idle --mode=block running sleep infinity, detached with nohup/setsid so it outlives the command; stop it with kill <PID>.
+
+> [!example]- Decisions and problems
+> - The thread resolved itself after starting the first blocker and was reopened by the coordinator twice: for the lock check and after the second restart.
+> - A PC restart ends the blocker, so it had to be started again each time.
+
+**Left open.**
+
+- No release of PID 11104 is recorded in the thread.
+- The 17:49 read-only lock and memory check has no recorded answer.
+
+## Merge double jump PR
+
+Started 2026-11-22
+
+Pages: [[Redo3 Double Jump and Hover]]
+
+**Asked for.** A coordinator-created thread with no message from Talal. It carried out Talal's "merge and update" from the double jump thread: open the double jump PR into redo3, merge it and hand the merge commit back for the AuraRedo3 update.
+
+**What it did.** The session checked branch claude/project-thread-6ykoxm against redo3. The coordinator reported the branch head was now 3879095, with redo3 at 4c3b9ef (PR #12, sentinel orbit and bullets) merged in, no conflicts and a clean build. The session opened PR #13 "GA_JumpHover double jump and hover" from that head and merged it into redo3 as 3e0a7ac at 16:53 on 2026-11-22. Before merging it checked that PR #12 and the double jump touch no common files and that the merged result is exactly the clean combination of both. The thread could not message the double jump thread directly, so it sent the merge SHA through the coordinator, which passed it on for the AuraRedo3 update.
+
+**Where the work is.** claude/project-thread-6ykoxm into redo3 as PR #13 (https://github.com/talal-jpg/AuraRedo2/pull/13), merge commit 3e0a7ac.
+
+**Outcome.** Finished: PR #13 merged into redo3 (3e0a7ac) and the SHA handed on for the AuraRedo3 update; thread resolved.
+
+> [!example]- Decisions and problems
+> - GitHub refused the review request to talal-jpg because he is the PR author; he was set as assignee instead.
+> - The double jump thread did not accept messages from other threads, so the merge commit went to the coordinator to relay.
+
+> [!abstract] Commits (2)
+> - `3879095` Merge redo3 (PR #12) into claude/project-thread-6ykoxm · [[Redo3 Double Jump and Hover]]
+> - `3e0a7ac` Merge pull request #13 from talal-jpg/claude/project-thread-6ykoxm
+
+## Add double jump before hover mode
+
+Started 2026-11-22 · last activity 2026-11-23
+
+Pages: [[Redo3 Double Jump and Hover]], [[Redo3 Mech Character]], [[Redo3 Grapple Swing]]
+
+**Asked for.** GA_JumpHover jumped on the first space press and went into fly mode on the second. Talal asked for "a double jump, with the second jump taking movement into account", usable once even when already falling, and fly mode "on the third press". Follow-ups: how to raise the Z velocity of the second jump; then (2026-11-23) no extra air control, but the air jump should also come back on a grapple swing, and section AirJump of /Game/Assets/Characters/Mech/SKM_mech/Animations/fallToRoll1_Montage should play on every air jump.
+
+**What it did.** A device session worked in a separate clone (/mnt/new_partition/UnrealProjects/_JumpHoverWork) on branch claude/project-thread-6ykoxm so Talal's AuraRedo3 and its uncommitted edits stayed untouched. It added UMyCharacterMovementComponent (new MyCharacterMovementComponent.h/.cpp) and made it AMyCharPlayer's movement component through SetDefaultSubobjectClass, which needed AMyCharBase and AMyCharPlayer constructors that take an FObjectInitializer. AMyCharPlayer now has JumpMaxCount 2, a ResetJumpState override that keeps the jump count while in MOVE_Flying, and a CheckJumpInput override. GA_JumpHover was rewritten: ground press jumps, an air press does one air jump that turns horizontal velocity toward the movement input (also after walking off a ledge), a press with the air jump used starts the hover, and a press while hovering drops out. Jumping no longer costs mana; CostGameplayEffectClass (GE_HoverCost) is paid every HoverCostInterval (0.1 s) only while hovering, and the hover ends when it cannot be paid. Two old bugs were fixed: the hover mana timer never stopped after the first hover, and the hover never ended on empty mana. An independent review found 5 multiplayer problems, fixed by moving the hover wish into the saved moves; a second review found a replay bug fixed in 4358489. This shipped as PR #13 (3e0a7ac, 2026-11-22 16:53). Round two (d935af6, PR #17, merged 2026-11-23 14:14) reset the air jump while hanging on a GA_GrappleSwing2 rope (bAirJumpResetsOnSwing) and added AMyCharPlayer::OnAirJumped, which plays AirJumpMontage (fallToRoll1_Montage, section AirJump) on the owner and multicasts it to others; Talal's fallToRoll1 and fallToRoll1_Montage assets were committed with it. Both times Talal's AuraRedo3 was fast-forwarded with all 17 local edits byte-identical, and AuraEditor was rebuilt after PR #17.
+
+**Where the work is.** claude/project-thread-6ykoxm; PR #13 (merged 2026-11-22 16:53 as 3e0a7ac) and PR #17 (merged 2026-11-23 14:14 as 53198d0) into redo3.
+
+**Outcome.** Finished: double jump, air jump toward input, third-press hover, swing reset and AirJump montage are on redo3 and in Talal's AuraRedo3, rebuilt and tested in PIE.
+
+> [!info]- How it works
+> - AMyCharPlayer uses UMyCharacterMovementComponent and JumpMaxCount 2: press 1 is the engine jump, press 2 is the air jump, press 3 asks for the hover.
+> - UMyCharacterMovementComponent::DoJump marks an air jump; UpdateCharacterStateBeforeMovement then turns the horizontal velocity toward that move's acceleration (ApplyAirJumpRedirect), so the redirect runs inside the move on client, server and replays alike.
+> - Air jump settings on the CharacterMovement component (category Character Movement: Jumping / Falling|Air Jump): bAirJumpRedirectsVelocity, AirJumpHorizontalSpeed (0 = MaxWalkSpeed), AirJumpKeepSpeed (0..1, default 1), AirJumpZVelocity (0 = JumpZVelocity, 588 on BP_MyCharMech), AirJumpMinInput (0.1), bAirJumpResetsOnSwing.
+> - Hover: GA_JumpHover calls SetHoverRequest on the movement component; the wish travels in every saved move as FLAG_Custom_0 (bWantsToHover), and ApplyHover switches between falling and MOVE_Flying on the same move on every machine.
+> - AMyCharPlayer::ResetJumpState keeps JumpCurrentCount while in MOVE_Flying, so dropping out of a hover does not give the air jump back; only landing (or a grapple rope) does.
+> - Replays: FSavedMove_MyCharacter stores bWasJumping as it was before the move (bWasJumpingBeforeMove) and PrepMoveFor restores it, so a replayed press still counts as a new air jump (4358489).
+> - GA_JumpHover: the owning client decides each press (HandlePress, InputPressed); the server copy only pays the hover cost (HoverCostTick) and calls OnServerStopHover on the client when mana runs out (bEndHoverWhenOutOfMana). One activation lasts until landing (LandingCheckTick) or key release, so holding space never repeats a jump; GroundJumpCheckDelay 0.3 s ends a blocked ground jump; CheckCost is overridden so activation is free.
+> - Swing reset: IsOnGrappleRope checks whether GA_GrappleSwing2's root motion source is in its Swing phase; while it is, the jump count is reset inside the move like a landing, and the space press that lets go of the rope does not use the air jump.
+> - AirJump montage: a new (not replayed) air jump calls AMyCharPlayer::OnAirJumped after the redirect; the owner plays AirJumpMontage at once and the server calls Multicast_PlayAirJumpMontage (unreliable) for everyone else. Settings: AirJumpMontage, AirJumpMontageSection (AirJump), AirJumpMontagePlayRate, bAirJumpMontageUsesRootMotion (off, so the jump's velocity moves the mech).
+
+> [!example]- Decisions and problems
+> - Design choice: use the engine's two jumps and do the redirect inside the movement code instead of in the ability, so a client is not snapped back by server corrections.
+> - First review found that a server correction could cancel a hover, give the air jump back after a hover, or skip the turn toward the input on replay, and that letting go of the grapple with space used up the air jump. Fixed by sending the hover through the saved moves, keeping the jump count through replays and hover, and protecting the grapple release press.
+> - Second review found that FSavedMove_Character saves bWasJumping after CheckJumpInput, so a correction replay saw the press as a held jump; 4358489 saves the pre-move value and replaces a JumpKeyHoldTime guess in AMyCharPlayer::CheckJumpInput.
+> - PIE tests on Template_Default with scripted checks: round one standalone 20/20, listen server client 25/25 (including 60 ms lag each way), listen host 20/20, no client corrections from jump or hover; one miss in an early run came from the test's own 12 m drop triggering the existing hard-landing roll. Round two (with a TEMP slab to grapple): standalone 24/24, listen client with 60 ms lag 29/29, listen host 24/24.
+> - Shared PC: RAM was tight (Talal's editor used 8.6 GB, later 13 GB), so the session asked before testing and used the shared Unreal lock (/mnt/new_partition/UnrealProjects/.ue_lock with .ue_lock_log); the rebuild after PR #13 was held while the airship thread had the editor.
+> - Talal asked how to raise the second jump's Z velocity: answer was Air Jump Z Velocity on BP_MyCharMech's CharacterMovement (for example 800). An extra Air Jump Air Control setting was offered (Air Control is 0.05 for all falls); Talal said "no need for air jump air control".
+> - The fallToRoll1 animation was not on disk (only the montage was saved), so the AirJump section would have played nothing; Talal saved it and the session copied both assets byte-identical into the clone and the commit.
+> - fallToRoll1 has root motion; it is turned off for the air jump play so the jump keeps the input direction; bAirJumpMontageUsesRootMotion turns it back on.
+> - Updating AuraRedo3 was done by fast-forward with backups (_AuraRedo3_backup_20261122T085256Z, _AuraRedo3_backup_20261123T061346Z). A full rebuild with the editor closed was required because the movement component class changed, so hot reload could not pick it up.
+> - Before the first merge the session warned that Talal's locally modified BP_MyCharMech clashed with PR #11 already on redo3; the PR itself did not touch his edited files, and the fast-forward to 3e0a7ac changed only the 8 jump/hover C++ files.
+
+> [!abstract] Commits (6)
+> - `a362a55` GA_JumpHover: double jump with an air jump toward the input, hover on the third press · [[Redo3 Double Jump and Hover]]
+> - `4358489` Air jump in replays: restore bWasJumping as it was before the move · [[Redo3 Double Jump and Hover]]
+> - `3879095` Merge redo3 (PR #12) into claude/project-thread-6ykoxm · [[Redo3 Double Jump and Hover]]
+> - `3e0a7ac` Merge pull request #13 from talal-jpg/claude/project-thread-6ykoxm
+> - `d935af6` Air jump: comes back on a grapple swing, plays the AirJump montage · [[Redo3 Double Jump and Hover]], [[Redo3 Grapple Swing]]
+> - `53198d0` Merge pull request #17 from talal-jpg/claude/project-thread-6ykoxm
+
+**Left open.**
+
+- GE_HoverCost has Mana 0 in the asset, so hovering is still free until Talal sets a cost.
+
+## Merge airship and air jump PRs
+
+Started 2026-11-23
+
+Pages: [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]], [[Redo3 Double Jump and Hover]], [[Redo3 Grapple Swing]]
+
+**Asked for.** Opened by the coordinator as "Ready airship PR for review": give PR #16 its new title and the v2 body from the airship work, and mark it ready for review. Then, on Talal's relayed approvals ("YES and GO" in the airship thread, "go" in the double jump thread), merge PR #16 into redo3 and open and merge a PR for the air jump branch claude/project-thread-6ykoxm.
+
+**What it did.** At 12:27 on 2026-11-23 the thread set PR #16's title to "Drivable rigged airship with four control schemes (Point & Fly default)". The v2 body lived in /mnt/new_partition/UnrealProjects/_AirshipWork_logs/pr_body_v2.md on Talal's computer, which this thread could not reach, so the coordinator pasted it verbatim; the thread replaced the body and took the PR out of draft (open, unmerged, no conflicts). The v2 body describes the 118-bone SK_Airship rig (4 bottom thrusters with gimballed nozzles and 12 petals each, 2 rear turning fans, rudder, pirate steering wheel, 4 deck cannons, searchlights, chain), CR_Airship with Control Rig physics and a wreck solver, the drivable BP_AirshipPawn / AAirshipPawn, the four control schemes with Point & Fly as default, the Ability System damage and the multiplayer model. At 12:35 the coordinator relayed Talal's "YES and GO" and the thread merged PR #16 with a merge commit: redo3 moved to 615ab3a (parents 7e9b39b and 637edda, 13 commits, 247 files). At 14:13 the coordinator relayed Talal's "go" from the double jump thread; the thread opened PR #17 "Air jump: comes back on a grapple swing, plays the AirJump montage" from claude/project-thread-6ykoxm (head d935af6, one commit on 615ab3a), assigned talal-jpg and merged it at 14:14 as 53198d0 (parents 615ab3a and d935af6). The thread was renamed from "Ready airship PR for review" to its current title.
+
+**Where the work is.** PR #16 (claude/project-thread-0emzt1 @ 637edda into redo3, merged 2026-11-23 12:35 as 615ab3a); PR #17 (claude/project-thread-6ykoxm @ d935af6 into redo3, merged 2026-11-23 14:14 as 53198d0)
+
+**Outcome.** Finished: PR #16 retitled, given the v2 body, readied and merged (615ab3a); PR #17 opened and merged (53198d0). No reviews or CI checks ran on either PR.
+
+> [!info]- How it works
+> - PR #16 body: board and leave with F; lift from the 4 thrusters with altitude hold, steering from the rear fans and rudder, banking, boost, air brake, drift and strafe; the cannons fire a broadside on the side the camera faces.
+> - PR #16 body: schemes switch live with the console command Aura.Airship.Scheme <0-3> (0 Classic, 1 Galleon, 2 Sky Racer, 3 Point & Fly); Aura.Airship.Scheme check lists how the current scheme differs from v1. The default is set on BP_AirshipPawn, Class Defaults, Airship > Controls > Control Scheme.
+> - PR #16 body: judges' scores on eight weighted criteria were Point & Fly 22.31, Sky Racer 22.07, Galleon 21.17, Classic 14.03. Point & Fly takes the camera yaw as the heading; W/S drive, A/D sidestep, Q/E turn, Space/Ctrl climb and sink; holding the right mouse button looks around and aims, and a gun lock keeps the broadside on the aim while Fire is held or for 6 s after a broadside.
+> - PR #16 body: the ship has an ASC and UMyAttributeSet; guns, cannonballs and hard impacts damage it, and at 0 health the Control Rig wreck plays and the pilot is ejected. Physics is server-authoritative, the pilot's input goes to the server over an RPC (a heading under Point & Fly), cosmetics are predicted locally.
+> - PR #16 body: shared code touched only as guards in fedfc4e (GA_GunShoot, AT_SendMouseCursorData, UMyAttributeSet, AMyPlayerController2 skips its FOV tick while piloting); Aura.Build.cs adds ControlRig, RigVM and PhysicsCore; Config/DefaultGame.ini adds AirshipSettings and an always-cook entry for /Game/Assets/MyShip/Drivable.
+> - PR #17 body: UMyCharacterMovementComponent resets the jump count while GA_GrappleSwing2's root motion source is in the Swing phase (bAirJumpResetsOnSwing), so letting go of a swing always leaves one air jump.
+> - PR #17 body: a new air jump calls AMyCharPlayer::OnAirJumped after the velocity redirect; the owner plays AirJumpMontage at once and the server multicasts it. Defaults are fallToRoll1_Montage, section "AirJump", with root motion off for this play (bAirJumpMontageUsesRootMotion).
+
+> [!example]- Decisions and problems
+> - The v2 PR body file was on Talal's machine (not linked to this thread, folder not approved), so the coordinator pasted the text.
+> - Tests reported in the PR #16 body: smoke 15/15, Control Rig eval 145/145, validation 25/25 on redo3 ff9d9b9; every scheme 17 of 17 runs in pass 1; polished Point & Fly 17/17 standalone and 9/9 with a client pilot at 100 ms; follow-up checks 9/9; multiplayer Classic 22/22.
+> - Classic stays exactly v1 (Aura.Airship.Scheme check gives 0 differences); its v1 validation scores 24 of 25 because f2_boost_path measures a +5.35 m/s upward bump after clipping an obstacle at 91.6 m/s against a 5.0 limit, which is v1 crash behaviour, and the limit was kept.
+> - PR #17 tests (from its body): standalone 24/24, listen server client with 60 ms lag 29/29, listen server host 24/24, in Template_Default with a TEMP slab to grapple.
+> - GitHub refused the review request on PR #17 because Talal is the PR's author; he was assigned instead.
+> - The thread could not message the airship thread with the 615ab3a sha and passed it to the coordinator instead (it corrected its own message to say so).
+
+> [!abstract]- Commits (10)
+> - `615ab3a` Merge pull request #16 from talal-jpg/claude/project-thread-0emzt1
+> - `12fd70d` Airship controls: three new control schemes, Point & Fly is the default · [[Redo3 Airship Flight and Controls]]
+> - `d91215e` Airship controls: offline flight bench for the control schemes · [[Redo3 Airship Flight and Controls]]
+> - `cbd8e76` Airship controls: PIE harness for the control schemes · [[Redo3 Airship Flight and Controls]]
+> - `421646d` Airship controls: how to fly, results, judging and PIE reports · [[Redo3 Airship Flight and Controls]]
+> - `e3adeba` Airship Point & Fly: Fire held arms the gun lock, a hit keeps the parked free look · [[Redo3 Airship Flight and Controls]]
+> - `e1dbf4a` Airship PIE harness: as_43 without v1 wind sway, as_45 sets the scheme on both ships · [[Redo3 Airship Flight and Controls]]
+> - `637edda` Airship docs: follow-up after the final review (F-A to F-E) · [[Redo3 Airship Flight and Controls]]
+> - `53198d0` Merge pull request #17 from talal-jpg/claude/project-thread-6ykoxm
+> - `d935af6` Air jump: comes back on a grapple swing, plays the AirJump montage · [[Redo3 Double Jump and Hover]], [[Redo3 Grapple Swing]]
+
+**Left open.**
+
+- PR #16 known limits: no in-game menu to pick a scheme; Point & Fly air brake softer than Classic's (57 m from cruise against 39 m); a gamepad left stick resting off centre counts as W/S (no Y dead zone in IMC_Airship).
+- PR #16 known limits: client view of a ship judders at 100 ms lag; leaving the helm snaps a client's character about 3 m; no XP or damage numbers while flying; players walk on the hull collision lid 1.2 to 2.9 m above the planks.
+- PR #16 known limits: 14 pre-existing "GiveAbility called on the client" errors (AMyCharPlayer::OnRep_PlayerState); Drivable/ is always cooked, so L_AirshipTest and A_Airship_TestSweep (10.6 MB) go into packaged builds.
+
+## Open airship draft PR
+
+Started 2026-11-23
+
+Pages: [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]]
+
+**Asked for.** A short PR thread opened by the project coordinator for Talal's airship work (thread cmsg_01Spzu5fNbYB2wfTMSDFqGLcFQHnUwAEGsVSV9nm9CRX8s): open a draft pull request from claude/project-thread-0emzt1 into redo3 for the first airship round, assign Talal and ask for his review. A later coordinator message asked for one sentence in the description to be changed.
+
+**What it did.** At 01:33 on 2026-11-23 the thread opened PR #16 as a draft, titled "Drivable, rigged airship with cannons, Ability System and Control Rig physics". At that time it held the first 6 airship commits from claude/project-thread-0emzt1 (ec329ad, ae99560, e4c98b7, fedfc4e, 90e164b, 8f01bca) going into redo3, and GitHub reported no conflicts. The description was written from the branch's commits and the Docs/Airship notes: what the PR adds (SK_Airship rig, CR_Airship Control Rig with physics, the drivable AAirshipPawn / BP_AirshipPawn, Ability System damage, NS_AirshipThruster, multiplayer), how to try it in L_AirshipTest, the tests, the shared code touched, the known limits and the 3 control iterations still to come. Talal was assigned; GitHub refused the review request because the PR is under Talal's own account, so he counts as its author. At 02:00 the coordinator asked for a sentence in the "Still coming" section to be replaced; that sentence was not in the description, so the thread added the line "Rebuilt on redo3 ff9d9b9: build clean, validation play test 25/25 PASS." and left the rest unchanged. The thread noted it could not confirm the 25/25 result itself, because the branch had no new commits or reports. Nothing was merged in this thread; the PR was later retitled, given a new body and merged in thread "Merge airship and air jump PRs".
+
+**Where the work is.** claude/project-thread-0emzt1 into redo3, PR #16 (opened as a draft on 2026-11-23 01:33; merged later as 615ab3a)
+
+**Outcome.** Finished: PR #16 opened as a draft with 6 commits, Talal assigned, description edited once; not merged here.
+
+> [!info]- How it works
+> - The coordinator opens a separate thread for each PR job; the thread reads the branch, writes or copies the PR body, opens the PR with the GitHub tool, assigns talal-jpg and watches the PR for comments.
+> - PRs are created under Talal's GitHub account (talal-jpg), so every review request to him is refused by GitHub; assignment is used instead.
+> - The body's first line is the claude-projects-attribution comment and a "Requested by Talal" link to the airship project thread.
+
+> [!example]- Decisions and problems
+> - Two corrections to the coordinator's brief: Config/DefaultGame.ini changed in 90e164b, not in the guard commit fedfc4e, so the PR lists it in its own part together with Aura.Build.cs and the M_Airship usage flag.
+> - The committed Docs/Airship/reports/pie_smoke.txt has 14 PASS lines although its notes say 15/15; the PR states both numbers.
+> - The GitHub tool replaced the PR body footer with its own short "Generated by Claude Code" line.
+> - The thread could not pass the PR link to the airship work thread, because that thread does not accept messages from other threads.
+> - The requested sentence swap could not be done as asked (the old sentence was never in the body), so the new line was added instead.
+
+> [!abstract] Commits (6)
+> - `ec329ad` Airship: design research and the SK_Airship rig contract · [[Redo3 Airship Model and Rig]]
+> - `ae99560` Airship: SK_Airship rig source (FBX, prop atlas, Blender scripts) · [[Redo3 Airship Model and Rig]]
+> - `e4c98b7` Airship: drivable, possessable airship pawn (C++) · [[Redo3 Airship Flight and Controls]]
+> - `fedfc4e` Guards for a player piloting a pawn that is not their character · [[Redo3 Airship Flight and Controls]], [[Redo3 Mech Character]]
+> - `90e164b` Airship: Unreal assets, settings and L_AirshipTest · [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]]
+> - `8f01bca` Airship: editor scripts, PIE harness, test reports and notes · [[Redo3 Airship Flight and Controls]]
+
+**Left open.**
+
+- The 25/25 validation line was added on the coordinator's word and not checked by this thread.
+- The draft body was replaced later by the v2 body in thread "Merge airship and air jump PRs".
+
+## Keep PC awake until tasks finish (4th)
+
+Started 2026-11-24 · last activity 2026-11-28
+
+**Asked for.** On 2026-11-24 20:20 Talal wrote "block sleep until all work is done". The coordinator scoped it to the "Add beam splash damage around hit enemy" thread and the airship combat and lanes thread ("Set up Blender MCP and model airship"), and later relayed his asks to block sleep again until all threads were done.
+
+**What it did.** At 20:22 a Remote Control session on Talal's PC started a systemd-inhibit blocker as PID 27637, covering sleep, idle and closing the lid, with a 24 h safety ceiling. At 00:18 on 2026-11-25 the beam splash thread was done (PR #18 merged, AuraRedo3 at 930c54f and rebuilt), while the airship work went on. At 07:54 Talal asked again; the blocker had stopped when the Claude app restarted, so it was started again as a systemd user service, claude-keepawake (PID 114422), that survives app restarts. At 13:39 it was released, because Talal had paused the airship work until Friday for the usage limit and that thread had saved and stopped. On 2026-11-27 10:01 the coordinator asked to block sleep until all threads were done, and a new blocker started as PID 14768 with a 48 h safety limit. After a PC restart on 2026-11-28 16:52 it was started again as PID 36869 (48 h limit), to stay on until the airship thread's Blender detailing and PR B tests finished.
+
+**Where the work is.** None (no code).
+
+**Outcome.** Partly finished. Sleep was blocked and released as asked; the last blocker (PID 36869, started 2026-11-28 16:52) was running when the thread went quiet, and no release is recorded.
+
+> [!info]- How it works
+> - A systemd-inhibit blocker for sleep, idle and lid close with a time ceiling (24 h, later 48 h) as a safety net, so the PC can sleep again if the session is cut off.
+> - From 2026-11-25 it runs as the systemd user service claude-keepawake, so it survives Claude app restarts; stop it with systemctl --user stop claude-keepawake.
+
+> [!example]- Decisions and problems
+> - "All work" was read literally: the block stays on until any other thread that starts working before the named ones finish is also done.
+> - The first blocker died with a Claude app restart, which is why it was moved into a user service.
+> - It was released early on 2026-11-25 because nothing was running; a fallback would have switched it off at 14:39 anyway.
+> - A PC restart on 2026-11-28 removed the blocker; the coordinator asked and it was started again.
+
+**Left open.**
+
+- No release of PID 36869 is recorded; its 48 h safety limit would end it about 2026-11-30 16:52 if nobody stopped it.
+
+## Add beam splash damage and effects
+
+Started 2026-11-24 · last activity 2026-11-29
+
+Pages: [[Redo3 Beam Splash]], [[Redo3 Beam and Gun FX]], [[Redo3 Mech Sentinel Updates]]
+
+**Asked for.** On 2026-11-24 Talal asked to "upgrade beam ability to deal damage to all enemies (specially the sentinel swarm) besides the one being hit in a certain radius", as a C++ BlueprintCallable function, then to "merge and update local". On 2026-11-27 he asked for a splash GameplayCue: a renamed copy of /Game/Assets/Effects/Shock/NS_ElectricBeam in GA_Beam/Niagara/SplashBeam drawn from the first target hit to every splashed target, the splash radius scaled with hold time (10% at 0 s to 100% at 2.5 s), and the zone shown as a low opacity sphere. On 2026-11-29 he reported that the lightning did not start at the first target and asked for the charge preview to show on sentinels against the sky.
+
+**What it did.** Round 1 (PR #18, merged 2026-11-25 00:14): added UMySplashDamageLibrary (Source/Aura/Public/AbilitySystem/MySplashDamageLibrary.h) with the BlueprintCallable functions GetEnemiesInRadius and ApplySplashDamage (category Combat|Splash), the settings struct FMySplashDamageSettings, the result struct FMySplashDamageResult and the built-in character damage effect UMySetByCallerDamageEffect. UGA_Beam got a server hook: OnServerMouseCursorData calls ApplyBeamDamage on release, which damages the first enemy along the beam with HitDamage (150) and every other enemy within Splash.Radius (600 cm) with SplashDamage (75), sentinels included; GA_BeamBP needed no edit. The crosshair shot segment moved out of GA_GunShoot into UMechSentinelCombatLibrary::GetAimShotSegment so the gun and the beam share it. Two review rounds hardened the server's check of the client-reported hit (moving airships, passengers, the Burrower's curving body, no hits through walls). Round 2 (PR #24, merged 2026-11-29 12:34): the splash radius now scales with hold time, a new cue GameplayCue.BeamSplash (UGCN_BeamSplash, Blueprint GC_BeamSplash) shows a 0.15 opacity zone sphere and one NS_BeamSplashArc lightning arc from the first enemy hit to each splashed enemy, played on every machine through a replicated AMyBeamSplashCueRelay actor, and the shooter alone sees a growing AMyBeamSplashSphere charge preview at the aim point. New assets NS_BeamSplashArc and M_BeamSplashZone (in /Game/Level/GAS/GameplayAbilities/GA_Beam/Niagara/SplashBeam/) and GC_BeamSplash (in /Game/Level/GAS/GameplayCues) were made by Docs/BeamSplash/scripts/bs_01_assets.py. Round 3 (PR #25, merged 2026-11-29 15:55): fixed the arcs to start at the first target (Beam Start relative) and made the charge preview sweep the beam line against sentinels so it shows on a sentinel with sky behind it, on the host and on clients. Each round was built in a separate work clone on Talal's PC (/mnt/new_partition/UnrealProjects/_BeamSplashWork) under the shared .ue_lock, tested in PIE on /Game/MechSentinel/Demo/L_MechSentinelDemo (solo and 2-player listen server) with a Python harness, and recorded in Docs/BeamSplash/PIE_RESULTS.md with screenshots in Docs/BeamSplash/media/. After each merge Talal's local AuraRedo3 was backed up, fast-forwarded and rebuilt (930c54f, then 7afd3a3, then 9085161) with his uncommitted work left byte-identical.
+
+**Where the work is.** claude/project-thread-3mmyku; PR #18 (splash damage, merged 2026-11-25 00:14), PR #24 (charge-scaled radius, splash cue, preview, assets, merged 2026-11-29 12:34), PR #25 (arc start and sky preview fix, merged 2026-11-29 15:55), all into redo3
+
+**Outcome.** Finished: splash damage, charge-scaled radius, GC_BeamSplash arcs and zone, and the charge preview are merged in redo3 (9085161) and Talal's local AuraRedo3 is updated and built; thread resolved 2026-11-29 15:57.
+
+> [!info]- How it works
+> - On release, AT_SendMouseCursorData sends the crosshair hit; on the server UGA_Beam::OnServerMouseCursorData calls ApplyBeamDamage (bApplyDamageOnRelease) before GA_BeamBP's graph sees the data.
+> - ApplyBeamDamage takes the first enemy along the server's beam line (UMechSentinelCombatLibrary::GetAimShotSegment, BeamRange 20000 cm): a Mech Sentinel swept against the swarm hit capsules with BeamSentinelRadius 40 cm, or the character the client reported, accepted only if the hit point lies on the server's line, on that character's server collision within a lag slack, and in the open from the beam start (IsAimPathClear).
+> - The damage lands next tick, outside the Mass phases: HitDamage to the hit enemy and SplashDamage to every other enemy in the radius through UMySplashDamageLibrary::ApplySplashDamageWithSpecs. Characters get UMySetByCallerDamageEffect (SetByCaller MyTags::SetDamageByCaller into IncomingDamage on UMyAttributeSet); sentinels get the GameMode rules' DefaultSentinelDamageEffect (ExecCalc_SentinelDamage adds the caster's AttackDamage, then armor).
+> - FMySplashDamageSettings holds Radius (600 cm), EdgeDamageScale (linear falloff, 1 = none), bDamageCharacters, bDamagePlayers, bDamageSentinels, MaxCharacters, MaxSentinels and the two effect classes. GetEnemiesInRadius overlaps Pawn, PhysicsBody, Vehicle and WorldDynamic collision for GAS actors and queries sentinel capsules (server only), closest first.
+> - Charge: splash radius = Splash.Radius x (MinChargeSplashScale 0.1 + 0.9 x min(t / FullChargeTime 2.5 s, 1)), where t runs from ActivateAbility to the release (InputReleased on the shooter, OnServerMouseCursorData on the server). GetChargeTime and GetSplashRadiusForChargeTime are BlueprintPure. Damage amounts do not change with the hold.
+> - Splash cue: the server spawns AMyBeamSplashCueRelay::PlaySplashCue, a replicated, always-relevant actor with initial-only CueTag, Center, Radius, ArcTargets (FVector_NetQuantize, at most MaxSplashArcs 24) and the instigator, living 2 s. Its BeginPlay on every non-dedicated machine executes GameplayCue.BeamSplash locally, because a cue's parameters hold one location and sentinel positions only exist on the server.
+> - UGCN_BeamSplash (GC_BeamSplash) spawns a local AMyBeamSplashSphere zone at the cue Location with radius RawMagnitude: ZoneOpacity 0.15, grow 0.12 s, hold 0.25 s, fade 0.5 s. It spawns one NS_BeamSplashArc per ArcTarget, Beam Start given relative to the system (0,0,0) and Beam End in world space (bArcStartIsRelative true, bArcEndIsRelative false), started one after another over ArcSpreadTime 0.12 s and deactivated after ArcLifetime 0.5 s.
+> - Charge preview (bShowChargePreview): StartChargePreview keeps a local following AMyBeamSplashSphere (ChargePreviewOpacity 0.08, colour 0.35/0.75/1) on the first sentinel along the beam line (authority: the swarm collision hash; clients: an FMassEntityQuery over the replicated sentinel transforms), else at the crosshair hit from AMyPlayerController2::HitResultLineTrace. It ticks in TG_PostUpdateWork and is destroyed on release or EndAbility. Only the shooter sees it.
+> - NS_BeamSplashArc is a copy of NS_ElectricBeam: user parameters Beam Start and Beam End, 5 CPU emitters in world space (BlueElectricBeam, BlackElectricBeam, WhiteElectricBeam, Sparks, Sparks001), loops forever until the cue deactivates it. M_BeamSplashZone is a translucent, unlit, two-sided material with Color and Opacity parameters, a fresnel rim and depth fade.
+> - Tuning lives in GA_BeamBP class defaults under Beam|Damage and Beam|Charge; `log LogBeam Verbose` prints 'splash of N cm: X character(s) and Y sentinel(s)' per shot. The beam's input is IA_RMB (InputTag Input.RMB).
+> - Later, the airship PR B work (1853bc6, another thread) added a team check to the splash library: in a match, teammates, their ship and its turrets are skipped unless friendly fire is allowed (UMyTeamLibrary::IsFriendlyFireBlocked).
+
+> [!example]- Decisions and problems
+> - Talal pointed to the 'sentinel swarm waves' thread as the source of the Mass swarm; the splash reuses its sentinel damage path in MechSwarm/ (UMechSentinelCombatLibrary, ExecCalc_SentinelDamage).
+> - The damage hook is in C++ on the server, so GA_BeamBP was not edited; before this the beam dealt no damage, only knockback on players.
+> - First review (2026-11-24): the server now checks the client's reported hit, and sentinels behind the caster no longer count.
+> - Second review (c952bb1): lag slack uses the velocity at the hit point (a turning airship hull, or a character plus its movement base via GetMoveVelocityAt); skeletal meshes whose bones the server does not refresh (the Burrower's curving body) are checked against their bounds sphere; IsAimPathClear stops hits through walls.
+> - 58c99c0 reverted letting other pawns block the wall trace, because a moving airship's server hull blocked honest shots from its deck and at its passengers; the bounds-sphere fallback was limited to characters; GetMovementBase is deprecated in UE 5.8 and was replaced by GetMovementBaseObject.
+> - On 2026-11-27 the coordinator paused the thread because Talal wanted threads run one at a time; the effect work was planned then and started on 2026-11-29 from redo3 493e584.
+> - Decision card: show the sphere only at the hit (recommended) or also as a preview while charging. Talal chose 'Also a preview while charging'.
+> - Assumptions stated and kept: only the radius scales with the hold, and the hold is measured in C++ from activation to release.
+> - C++ review before the build found that a sphere with no material showed as a solid opaque ball (now no sphere is spawned without its material, hard default M_BeamSplashZone) and a Windows-only name clash from a shadowed Instigator.
+> - bs_01_assets.py crashed on a second run (Assertion !IsRooted in UMaterialEditingLibrary::DeleteAllMaterialExpressions, because AMyBeamSplashSphere hard-loads M_BeamSplashZone at startup); the script now builds the material only when it is missing.
+> - After PR #24 Talal reported the lightning did not run from the first target: NS_ElectricBeam takes Beam Start relative to the system (GC_Beam passes 0,0,0) but the cue passed a world position. Fixed with bArcStartIsRelative; the follow-up PIE measured both arc ends within 0.5 cm and the sky-backed preview within 38 cm of the sentinel.
+> - UE 5.8 dropped GetNiagaraParticlePositions_DebugOnly, so the PIE harness read arc particle positions through a sim cache capture; Talal asked each time to merge and update his local tree, which was done with a backup folder per PR (_AuraRedo3_backup_..._pr18, _pr24, _pr25).
+
+> [!abstract]- Commits (16)
+> - `d416ce8` Beam: damage the hit enemy and every enemy around it, sentinels included · [[Redo3 Beam Splash]], [[Redo3 Beam and Gun FX]]
+> - `c952bb1` Beam hit check: keep honest hits on moving and long targets, close wall gaps · [[Redo3 Beam Splash]], [[Redo3 Beam and Gun FX]]
+> - `58c99c0` Beam hit check: pawns stay looked past, stale-pose fallback for characters only · [[Redo3 Beam Splash]], [[Redo3 Beam and Gun FX]]
+> - `930c54f` Merge pull request #18 from talal-jpg/claude/project-thread-3mmyku
+> - `f95690a` Beam splash: charge-scaled radius, splash cue (arcs + zone sphere) through a relay, charging preview · [[Redo3 Beam Splash]]
+> - `8ed9ef3` Beam splash review fixes: no sphere without its material (hard default), no shadowed Instigator, inspectable relay and sphere · [[Redo3 Beam Splash]]
+> - `9f6cb3a` Beam splash assets: NS_BeamSplashArc, M_BeamSplashZone, GC_BeamSplash; bs_01 re-run fix · [[Redo3 Beam Splash]]
+> - `b06b7e9` Beam splash PIE test: harness, results (all checks pass), screenshots · [[Redo3 Beam Splash]]
+> - `7afd3a3` Merge pull request #24 from talal-jpg/claude/project-thread-3mmyku
+> - `a378f06` Beam splash: arcs from the first target, charge preview on sentinels against the sky · [[Redo3 Beam Splash]]
+> - `ff6d075` Beam splash: drop a Python cache file committed by mistake · [[Redo3 Beam Splash]]
+> - `ad79aa3` Beam splash report: unmatched arcs fail instead of crashing; a fallback shot must still test arcs · [[Redo3 Beam Splash]]
+> - `34c1bf8` Beam splash PIE harness: arc particles through a sim cache (UE 5.8), preview frames with the aim off a sentinel · [[Redo3 Beam Splash]]
+> - `a1f1cc2` Merge branch 'claude/project-thread-3mmyku' into claude/project-thread-3mmyku · [[Redo3 Beam Splash]]
+> - `7098715` Beam splash follow-up fix PIE: arcs from the first hit to each target, preview on sentinels against the sky (all pass) · [[Redo3 Beam Splash]]
+> - `9085161` Merge pull request #25 from talal-jpg/claude/project-thread-3mmyku
+
+**Left open.**
+
+- Not tested under network lag (all PIE runs were one-process with no latency).
+- Where the host's arcs land in a listen session was not measured: no second sentinel stayed in range on those shots.
+- On the shooter's own screen the beam's cast impact flash covers the start of the zone sphere; other players see it clearly. Talal did not ask for a change.
+- No play-test by Talal is recorded in the thread after PR #25.
+
+## Open airship PR A for review
+
+Started 2026-11-28
+
+Pages: [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]]
+
+**Asked for.** Opened by the coordinator: open airship round 2 part A as a pull request from claude/project-thread-0emzt1 into redo3, using the body committed on the branch, and assign Talal for review. Then, on Talal's relayed approval from the airship thread, merge it with a merge commit and keep the head branch, because it was still in use.
+
+**What it did.** At 07:16 on 2026-11-28 the thread opened PR #19, ready for review, titled "Airship round 2: turrets, gunner stations, crew and swarm damage, walkable deck". It merges claude/project-thread-0emzt1 at 1a1379e into redo3 with 12 commits and 130 files, and GitHub reported no conflicts. The description is Docs/Airship/round2/PR_A_BODY.md word for word; the GitHub tool changed its last line on creation, so the thread put it back and checked the body matched the file. Talal was assigned; the review request was refused because he is the PR's author. At 07:20 the coordinator relayed Talal's approval and asked to keep the head branch. The thread checked that the PR was still mergeable at 1a1379e (no conflicts, no CI checks, no review comments) and merged it at 07:21 with merge commit 5d178bf. The head branch was not deleted and stayed at 1a1379e.
+
+**Where the work is.** claude/project-thread-0emzt1 @ 1a1379e into redo3, PR #19 (merged 2026-11-28 07:21 as 5d178bf; head branch kept)
+
+**Outcome.** Finished: PR #19 opened ready for review and merged into redo3 as 5d178bf; no reviews, comments or CI checks on it.
+
+> [!info]- How it works
+> - PR A body: two front machine-gun turrets (BP_AirshipTurret, C++ AAirshipTurret) do 4x the character gun per bullet (TurretGunDamageMultiplier), fire 10 rounds/s, overheat after about 3 s, have 400 health and a burning wreck that throws the gunner off; they never hit their own ship or crew.
+> - PR A body: cannonballs are 1 m across on a ballistic arc (70 m/s, gravity x 0.6, aim with lead, about 244 m range), 6 m splash and 30 health, so turrets or players can shoot them down.
+> - PR A body: any player mans a free cannon or turret with F and aims with their own camera; the pilot's broadside fires only unmanned cannons, and Fire within 50 deg of the bow drives the unmanned turrets.
+> - PR A body: the pilot and every gunner take a quarter of each hit on the ship. Sentinel bullets now hurt ships and turrets; the swarm targets a ship only while it is driven or a gun is manned, and one bullet in four aimed at a driven ship goes for a working turret.
+> - PR A body: leaving the helm while moving makes the ship drift at 2.5 m/s until blocked; leaving at rest holds the spot. F takes the helm only within 1.5 m of the wheel, and PA_Airship was rebuilt (35 bodies, 143 boxes) so players walk on the planks.
+> - PR A body: shared code touched outside Airship/: GA_GunShoot (crosshair hits damage cannonballs), MechSentinelSwarmSubsystem (Visibility trace for tagged ship parts, BulletTargetRedirect and BulletAimRedirect hooks, console command Aura.MechSentinel.TestBullet), MechSentinelCombatLibrary::GetMoveVelocityAt, and UMyCharacterMovementComponent (jumps from a simulating pawn's deck stay based on it).
+> - PR A body: try it in L_AirshipTest; board with Space, Space, Space then Shift + W, or the console command Aura.Airship.Board; other console commands include Aura.Airship.Mount, TurretFire, TurretDamage, Damage and Set Settings.<name>.
+
+> [!example]- Decisions and problems
+> - Tests in the PR A body (PIE in a separate clone, final build): as_59 standalone 55 PASS, 0 FAIL, 4 INFO, 13 SKIP; as_60 listen server + 1 client 43 PASS, 0 FAIL; as_62 real Mech Sentinel swarm 20 PASS, 0 FAIL; as_58 55 PASS; Control Rig eval 145/145; physics asset 11 PASS; hull ink 21 PASS.
+> - Regression in the body: v1 validation under Classic 24/25 (the known f2_boost_path crash bump); follow-up checks 7/9 because Fire looking ahead now drives the turrets on purpose (9/9 with Settings.DriverTurretArcDeg 0).
+> - Model changes listed: the wheel is 140 cm across, five marked deck pieces removed with hull ink repainted, wider cannon bore, new turret meshes, muzzle smoke gone 0.87 s after the shot.
+> - The coordinator asked that the head branch claude/project-thread-0emzt1 not be deleted on merge, since part B was still being built on it.
+> - GitHub's tool rewrote the body's last line on creation; the thread restored it so the body matches PR_A_BODY.md.
+
+> [!abstract]- Commits (13)
+> - `5d178bf` Merge pull request #19 from talal-jpg/claude/project-thread-0emzt1
+> - `d670ae1` Airship round 2: turrets, gunner stations, crew damage, swarm hits, ballistic cannonballs, drift · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]]
+> - `3d5126a` Airship model round 2: smaller wheel, 5 deck pieces removed, turret meshes · [[Redo3 Airship Model and Rig]]
+> - `cce5fc1` Airship round 2 editor scripts and PIE harness (as_51-as_59) · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]]
+> - `af2a9e0` Airship round 2 docs: spec, part notes, renders, C++ notes, how to fly · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]]
+> - `8c7e599` Merge redo3 (PR #18 beam splash) into the airship round 2 branch · [[Redo3 Airship Turrets and Crew]]
+> - `ea3b3a1` Airship round 2 editor stage: assets, PA_Airship rebuild, turret FX/BP, hull ink fix, test harnesses · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Model and Rig]]
+> - `0157ae5` WIP (not built): drive only at the wheel, exit in place, walkable deck; gunner dismount prediction reset · [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]]
+> - `fe154ac` Airship: drive only at the wheel, leave the helm in place, walk on the deck planks · [[Redo3 Airship Flight and Controls]]
+> - `7e082ba` Airship round 2: deck collision rebuild, hull ink, deck jumps, passenger and swarm-aim fixes; tests pass · [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Model and Rig]]
+> - `3a8c89e` Airship round 2: review fixes (gunner dismount clock, deck seams and prop boxes, helm on a hull deck, tests) · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]]
+> - `58ff237` Airship round 2 docs: results, how to fly, media · [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]]
+> - `1a1379e` Airship round 2: PR description (Docs/Airship/round2/PR_A_BODY.md) · [[Redo3 Airship Turrets and Crew]]
+
+**Left open.**
+
+- PR A known limits: boarding is by hover + boost or from a platform at deck height; no climb and the grapple does not hook the ship; the turret deck is 4.2 m above the main deck with no stairs (added in round 3).
+- PR A known limits: rails have no collision; the open truss under the forward deck has no hit box; cannon smoke amount differs between editor sessions (cause not found).
+- PR A known limits: with Talal's local GE_GunShootDamage of 1000 a turret bullet does 4000 and destroys a ship; his empty local PA_Airship conflicts with the rebuilt one.
+- Not tested per the body: a client's air jump on a flying deck, a gunner on a driven ship under the real swarm, anything played on StartupMap; balance numbers (crew share 0.25, swarm turret aim 0.25, ball health 30, turret 4x) are first guesses.
+
+## Open airship PR B for review
+
+Started 2026-11-28
+
+Pages: [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]], [[Redo3 Airship Flight and Controls]]
+
+**Asked for.** Opened by the coordinator: open airship round 2 part B (lanes, teams, ship lives, in-level lobby) as a pull request from claude/project-thread-0emzt1 into redo3 using the committed body, assign Talal and tell the airship thread. Then, on Talal's relayed request to merge, merge it with a regular merge commit like #19 and report the sha.
+
+**What it did.** At 19:53 on 2026-11-28 the thread opened PR #20, "Airship round 2 part B: lanes, teams, ship lives, in-level lobby", from claude/project-thread-0emzt1 at ac46de3 into redo3. The branch was 8 commits ahead and 0 behind (159 files), with no conflicts. The description is Docs/Airship/round2/PR_B_BODY.md word for word; the creating tool swapped the last Claude Code line for its own footer, so the thread edited it back. Talal was assigned; GitHub refused the review request as on #19. The thread could not send the link to the airship thread, which does not take messages from other threads. At 20:09 the coordinator relayed Talal's request to merge; the thread checked the PR was still clean and unchanged and merged it with a regular merge commit, 88ce97f (parents 5d178bf and ac46de3), at 20:09. The PR also carried commit 8b4fa29 (round 3 zone 1 detail sample: docs and Blender scripts only).
+
+**Where the work is.** claude/project-thread-0emzt1 @ ac46de3 into redo3, PR #20 (merged 2026-11-28 20:09 as 88ce97f)
+
+**Outcome.** Finished: PR #20 opened and merged into redo3 as 88ce97f; no reviews, comments or CI checks on it.
+
+> [!info]- How it works
+> - PR B body: each team has one ship on its own lane just outside the platforms; with nobody at the helm it cruises at 6 m/s, up to 28 m/s to catch up with its team, never past the built path. Taking the helm keeps LANE AUTO until a drive key is pressed; leaving the helm in the lane below 8 m/s resumes cruising; elsewhere the ship drifts and holds and after 20 s flies itself back to its lane.
+> - PR B body: ship lives are 3 per team by default (1 to 9); a lost ship returns in its lane 10 s later, protected until boarded or for 15 s; a team with no ships left loses; solo practice never runs out.
+> - PR B body: teams by player count (1 practice, 2 is 1v1, 3 is 2v1 with one more ship life for the smaller team, 4 is 2v2); the host sets teams, ship lives, swarm difficulty (Easy to Nightmare, scaling sentinel waves and Burrowers), time limit (15 min with tie-break), friendly fire, ship hook and lane assist.
+> - PR B body: with friendly fire off, gun, beam, splash, cannons, machine guns and fireballs do not hurt teammates, their ship or its guns; nobody can drive or man the other team's ship; swarms attack a ship only while it is driven.
+> - PR B body: Host Game opens a walkable lobby in StartupMap with a panel (WBP_Lobby3, WBP_LobbyPlayerRow3) showing teams, ready flags, rules and START; a 5 s countdown puts everyone aboard their ship in the same level, and after the match a seamless return brings everyone back with teams and rules kept. Play Solo skips the lobby.
+> - PR B body: the grapple reels a player onto their own ship from up to 120 m; the match HUD shows lives, both hulls, clock, ship markers, team name tags, an under-attack alert and the end screen; ship damage in a match is fixed (gun 5, machine-gun round 4).
+> - PR B body: editor test with the CVar Aura.Lobby.Enable 1 in StartupMap; console commands Aura.Lobby.Start, Aura.Lobby.Cancel, Aura.Lobby.Return, Aura.Match.Rules Teams=1v1 ShipLives=5 Swarm=3, Aura.Match.KillShip <team>, Aura.Match.End <team>, Aura.Lane.Debug 1.
+
+> [!example]- Decisions and problems
+> - Tests in the body: as_80 multiplayer (listen server, 2 players) PASS 22, FAIL 2, SKIP 3; both FAILs were LM1.13 (PIE seamless return) and were harness problems; after fixes LM1.13_third_start passed and LM1.13_seamless met every condition, its last FAIL being the harness reading IMC_AirshipBoard's priority 0 as unmapped (bool(0) is False).
+> - Tests in the body: lanes as_74 T2.1 PASS (peak 28.05 m/s, staged at u 350 m because u 200 m was too short for the 2.5 m/s^2 ramp), T2.7, T2.4 and T2.10 PASS; solo as_79 17 PASS + 1 SKIP; asset scripts as_72 OK, as_77 OK, as_78 36 PASS, as_73 30 PASS.
+> - Editor-stage C++ fixes listed: lobby panel drawn above the HUD overlay (MyHUD.cpp); relative ServerTravel in MyGameModeLobby.cpp (the client froze because the next map listened on 7777 instead of the session port); crash guard in MechSentinelClientBubble on seamless return; StationAims start at zero (AirshipPawn.cpp); countdown and DEFEAT text (MyMatchHUDWidget.cpp).
+> - Defaults chosen for Q-L1 to Q-L4: the lobby floor and platform stay during the match (tag LobbyOnly to hide them); without the floor the lobby moves to the path's first platform; Play Solo skips the lobby; ready flags are shown, not required.
+> - The GitHub tool replaced the body footer; the thread restored it to match PR_B_BODY.md. Review request refused (Talal is the author).
+
+> [!abstract]- Commits (9)
+> - `88ce97f` Merge pull request #20 from talal-jpg/claude/project-thread-0emzt1
+> - `1853bc6` WIP PR B: match, teams, lives, lanes + recall, friendly fire, swarm difficulty, ship hook, menu, harnesses; lobby spec draft · [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]], [[Redo3 Grapple Swing]]
+> - `a8f2409` PR B: fixes from the three reviews (fix pass finished, built); lobby spec critique in progress · [[Redo3 Matches and Lobby]]
+> - `8b4fa29` Airship round 3: zone 1 detail sample (port flank + front-left pod), generators, rig check, renders · [[Redo3 Airship Model and Rig]]
+> - `e9636cc` Merge redo3 (PR #19, round 2 part A) into PR B: team check kept with the helm-reach rule · [[Redo3 Matches and Lobby]]
+> - `53d7a06` PR B: in-level lobby (seamless return travel, ready/teams/rules panel, lobby gating), review fixes; builds clean, not yet run in PIE · [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]]
+> - `e5ba6a5` Merge PR B (lanes, teams, ship lives, in-level lobby) into the thread branch for the editor stage · [[Redo3 Matches and Lobby]]
+> - `4ff6078` PR B editor stage: lobby widgets + menu lives row, HUD layer fix, relative lobby travel (keeps the listen port), Mass client bubble guard on seamless travel, harness fixes, results · [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]]
+> - `ac46de3` PR B final runs: harness input routing per PIE world (host gun fix), seamless-return waits, IMC read, T2.1 restaged; results and PR body · [[Redo3 Matches and Lobby]]
+
+**Left open.**
+
+- Needs Talal: two packaged Steam machines for the seamless return, the main menu end to end, host leave and host crash, Play Solo then Open Lobby then back.
+- Built but not run in PIE: 2v1 and real 2v2 matches, team 1's lane beyond its spawn, the ship hook, the time limit and tie-break, spawn protection, friendly fire on a free ship, beam knockback on a teammate, as_76 and as_75.
+- One short listen run of LM1.13 with the fixed IMC read was still to be done.
+- Seen in PIE: a PCG ensure in the bridge/PCG teardown when a client's hex bridge is destroyed (possibly PR B's match bridge culling), client "GiveAbility ... not allowed" errors at every spawn, grey read-only rules on the client, SHIPS LOST bar touching its title in practice.
+
+## Build real-time VFX showreel
+
+Started 2026-11-29
+
+Pages: [[Redo3 Beam and Gun FX]]
+
+**Asked for.** Talal asked for a "game dev / tech art / realtime vfx showreel" made from 4 named videos in /home/talal/VidsForTechArtShowreel on his PC, because he is applying to real-time jobs with only an animation/offline VFX reel and recruiters were turning him down (he shared his old reel link and a screenshot of a reply). Later he asked to add his death and respawn FX from the Mech FX Reels page without the HUD, then to cut the respawn, and to add his own gameplay recording from about 10 s to 2:20 with the airship-to-islands part named "Character traversal".
+
+**What it did.** No game code changed: the thread worked through a remote session on Talal's PC (~/Downloads) with ffmpeg and wrote all reels into the VidsForTechArtShowreel folder without touching the source clips. v1 (70 s, TalalQazi_RealtimeVFX_TechArt_Showreel_2026.mp4) had a title card (name, 'Real-time VFX - Technical Art - Gameplay', project MechMania), then captioned sections: Charged beam ability with a 0.25x impact-frames replay, Replicated ability FX (listen server and client side by side), Sentinel swarm combat, Death and respawn, Airship to sky islands, Procedural hex archipelago, Hex ice look and Gameplay framework, built solo, then an end card; editor panels, debug text and the player name were cropped out. v2 (49 s) was a tighter cut that added the cube-kick death ('Death: Disintegrate', HUD removed) and respawn v10 ('Cube respawn', only Talal's half of the comparison, captioned as rebuilt in Niagara after a Codi VFX reference) from the Mech FX Reels artifact, put Talal's email on the end card and corrected captions to match the code (arcs fan out to each enemy, not a chain). v3 (45 s) removed the whole respawn shot at about 15-16 s, as Talal asked through the coordinator. v4 (2 min 44 s) plays about 30 s of highlights, then Talal's gameplay recording from 10 s to 2:20 uncut (grapple swings and debug included, at his request), then the end card, with captions over the run: Playing MechMania, Pilotable airship, Character traversal (at the leap and again on the swing), The burrower, Breakable hex platforms, Burrower vs. the path, Waves along the endless path. The 45 s cut was kept as ..._Short45s.mp4 with the same caption fix. Previews and frame sheets of each version were put in the shared folder.
+
+**Where the work is.** none (video files only, no repo changes)
+
+**Outcome.** Finished: v4 (2 min 44 s) and the 45 s short cut are in Talal's VidsForTechArtShowreel folder with previews in the shared folder; Talal sent no further changes.
+
+> [!info]- How it works
+> - Reels were cut and captioned with ffmpeg on Talal's PC from his 4 source clips, the Mech FX Reels videos and his gameplay recording; output files are new, source clips untouched.
+> - Each section has a numbered caption bar (for example '01 / Niagara - HLSL post process - GAS') with a title and one line on the technique, plus a 'Real-time - Unreal Engine 5' tag in the corner.
+> - The 1080p master stays on Talal's PC; the shared folder holds 720p (v1 to v3) and 540p (v4) previews so they fit on a phone.
+
+> [!example]- Decisions and problems
+> - Talal asked that the GAS and gameplay framework be credited as his solo work; the reel captions it 'Gameplay framework, built solo', backed by the git history (ASC, attribute set, execution calcs, cost and cooldown, XP and level-up, spell menu, Feb to Oct).
+> - Talal will not send the GitHub link to recruiters, so no repo link appears anywhere; the end card got only his name, role line and, after he supplied it, his email address.
+> - The agent warned that the attribute globes and spell menu look like the Aura GAS course, so Talal should be ready to say what he built beyond it.
+> - The respawn caption credits the Codi VFX reference so the design is not passed off as original; Talal then had the whole respawn shot removed in v3.
+> - Talal renamed 'Airship to sky islands' to 'Character traversal' (swing, flight, roll) and said the grapple swing is part of traversal, so there is no separate 'Grapple swing' heading.
+> - Talal said not to trim the debug-heavy swing shots because he will present it as a quickly assembled reel from personal projects.
+> - Talal's uploaded clip was the same file as the one on his PC, so the PC copy was used.
+> - All four source recordings have silent audio, so every version is silent; Talal's disk was 99% full (under 1 GB, later about 800 MB free) with the 1080p v4 at 305 MB.
+
+**Artifacts.**
+
+- [[Redo3 Artifact - Mech FX Reels]]
+
+**Files in the shared folder.**
+
+- [[Redo3 Files - VFX Showreel]]: 9 files
+
+**Left open.**
+
+- No music: the reel is silent until Talal drops a music track in the folder.
+- Talal's disk was nearly full (about 800 MB free), which can break Unreal builds.
+- The 1080p masters exist only on Talal's PC, not in the shared folder.
+
+## Open airship round 3 PR
+
+Started 2026-11-29
+
+Pages: [[Redo3 Airship Model and Rig]]
+
+**Asked for.** Opened by the coordinator: open the airship round 3 pull request from claude/project-thread-0emzt1 into redo3 using the body committed on the branch, and assign Talal for review. Later the coordinator relayed that "Talal asked for PR 22 to be merged".
+
+**What it did.** At 04:41 on 2026-11-29 the thread opened PR #22, "Airship round 3: detailed yellow-and-rust ship, stairs, open fan backs", from the airship branch at 5ef99b3 into redo3: 3 commits, 627 files, mergeable with no conflicts. The body is Docs/Airship/round3/PR_R3_BODY.md as written on the branch. The thread warned that the PR adds about 196 MB of new Git LFS objects and asked Talal to check the LFS quota before merging. Talal was assigned; the review request was refused because he is the PR's author. At 07:31 the coordinator relayed Talal's request to merge, and the thread merged PR #22 with a merge commit at 07:32: redo3 moved to 493e584 (parents f25622e and 5ef99b3). The thread could not reach the airship thread, which runs on Talal's machine, and asked the coordinator to tell it to update the local AuraRedo3 project from redo3.
+
+**Where the work is.** claude/project-thread-0emzt1 @ 5ef99b3 into redo3, PR #22 (merged 2026-11-29 07:32 as 493e584). The zone 1 sample commit 8b4fa29 had already gone in with PR #20.
+
+**Outcome.** Finished: PR #22 opened and merged into redo3 as 493e584; no reviews, comments or CI checks on it.
+
+> [!info]- How it works
+> - PR #22 body: the ship keeps its shape but gets Burrower-level detail (plates, bays, hatches, pipes, rivet dots, thin navy plate lines): 238,430 skinned triangles in SK_Airship (round 2: 104,730) plus 258,238 in SM_AirshipR3_HullDetail, a Nanite mesh on a new HullDetail component of BP_AirshipPawn; 3 LODs switching at 30 m and 80 m.
+> - PR #22 body: yellow-and-rust look (golden yellow hull, brick rust, beige deck, charcoal metal, orange fan housings) driven by live parameters on MI_AirshipR3_Look (LitMix 0.35, ShadeLift 0.95, LiftSat 1.4, LiftLock 1) and 24 palette slots Pal_00_paint_yellow to Pal_23_spare_23; comic ink off (HasComic, ComicAmount 0 on MI_AirshipR3_Hull).
+> - PR #22 body: outlines use HasSilhouette (one switch), SilWidthPx 1.4, SilSkipMask 896 (steel, copper and brass slots get none), SilThinStart / SilThinEnd 0.35 / 0.6; plate lines InkPxNear 2.2 px, InkPxFar 1.2 px, InkColor #1C2230.
+> - PR #22 body: stairs (two flights and a landing) lead from the main deck to the turret deck, backed by 16 new stair boxes on the Hull body of PA_Airship; open fan backs show stator, hub and blades with unchanged fan collision. No C++, map or Config change.
+> - PR #22 body: to keep tuned values through a re-run of the import scripts, put them in as_90_r3_textures_material.py (AS90_PALETTE_TUNED, AS90_LOOK_DEFAULT, AS90_SIL_SKIP_SLOTS, AS90_SILHOUETTE); hull-detail distance fields are off via AS91B_AFFECT_DF.
+> - PR #22 body: see it in StartupMap with Aura.Airship.Board 0, or in L_AirshipTest; Aura.Airship.Spawn puts a ship in front of the player in any map.
+
+> [!example]- Decisions and problems
+> - Test results carried in the body: asset check as_93 PASS 52, FAIL 0, WARN 0; import scripts as_90, as_91, as_91b, as_91c, as_92 with no FAIL; solo as_95 38 PASS, 0 FAIL, 4 INFO; listen server as_96 20 PASS, 1 FAIL, 3 INFO.
+> - The one listen-server FAIL was a single 1.763 cm server movement correction walking down the stairs at 48 m/s against UE's 1.73 cm default limit; Talal accepted it with no change.
+> - Talal's answers "1. yes, 2. yes, 3. make them steel": the keel block is rust, the fan blades have a collar ring and tip caps, and the stair hand rails are light steel.
+> - Fixes after the first runs: a 10.9 cm lip at the stair top was removed (largest step per frame now 14.6 cm against 22.5); outlines skip thin hand rails and pipes where they came out dashed; 16 palette colours tuned in two rounds (average colour error 16.1 to 3.8 in StartupMap); hull details no longer write distance fields.
+> - Performance in the body: GPU frame time +2.9 % to +6.8 % in chase views, +11.2 % on deck with 1 ship and +16.7 % with 4 ships (mostly shadows); SK_Airship.uasset is 160 MB and every later re-save adds another 160 MB LFS object.
+> - The thread flagged the roughly 196 MB of new LFS objects so Talal could check the quota before merging.
+
+> [!abstract] Commits (4)
+> - `493e584` Merge pull request #22 from talal-jpg/claude/project-thread-0emzt1
+> - `79701e4` Airship round 3: full-ship detail pass (zones 2-7, open fan backs, stairs, Talal's answers), export prep (palette + ink bake, LODs, FBX), UE import scripts (not run yet) · [[Redo3 Airship Model and Rig]]
+> - `0f47178` Merge redo3 (PR #21, sentinel swarm) into the thread branch · [[Redo3 Airship Model and Rig]]
+> - `5ef99b3` Airship round 3 editor stage: detailed ship imported, stairs collision, yellow-and-rust look tuned, solo + listen PIE · [[Redo3 Airship Model and Rig]]
+
+**Left open.**
+
+- Not tested: shimmer and LOD pops in motion, far ships at 200-300 m, two players after the fixes or with 100 ms lag, the look with Lumen GI on, a packaged build, a side-by-side with the Burrower.
+- Frame time on the deck with 4 ships is over the 10 % line; options are listed in Docs/Airship/round3/RESULTS_R3.md section 5, none taken.
+- Colours still a little off (paint_yellow, brass, copper in StartupMap; rust a touch pink and ochre very saturated in daylight); a faint broken ink line on the rust stair stringers up close.
+- Questions left for Talal: keep outlines as they are or turn them off everywhere, and whether he plays with GI quality High (Lumen) so colours can be re-tuned.
 
 ## Related
 

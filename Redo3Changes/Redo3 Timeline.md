@@ -2,9 +2,9 @@
 
 # Timeline
 
-AuraRedo3 · 156 commits since `fc9a077` · `fc9a077`..`2c7d311` · 2026-10-03 to 2026-11-22 · times in UTC+8 (the PC's clock)
+AuraRedo3 · 234 commits since `fc9a077` · `fc9a077`..`9085161` · 2026-10-03 to 2026-11-29 · times in UTC+8 (the PC's clock)
 
-Every commit made since the baseline commit `fc9a077` "before start using claude." (2026-10-03 15:46), oldest first, with the page that explains it. All of them are on `redo3` now, with 22 merge commits between them; the last, `2c7d311`, merged the Burrower (PR #8) on 2026-11-22 06:48. How the branches and pull requests fit together is on [[Redo3 Branches and PRs]], and which thread did what is on [[Redo3 Threads]].
+Every commit made since the baseline commit `fc9a077` "before start using claude." (2026-10-03 15:46), oldest first, with the page that explains it. All of them except `059571e` are on `redo3`, with 39 merge commits between them; the last, `9085161`, merged the beam splash follow-up (PR #25) on 2026-11-29 15:55. How the branches and pull requests fit together is on [[Redo3 Branches and PRs]], and which thread did what is on [[Redo3 Threads]].
 
 > [!note] The 2026-11-15 batch
 > 31 commits are stamped 2026-11-15 14:18, and one more (`1e23b9d`, the glacier ice textures) 15:09. They hold work done on the PC between about 2026-10-18 and 2026-11-15 that had not been committed yet. The "Push local changes to GitHub" thread split it into one commit per topic on that day, so the commit time is when it was saved to git, not when the work happened. The topic pages give the real work dates from the threads.
@@ -36,7 +36,12 @@ timeline
     section Swarm and Burrower, 16 to 22 Nov
         16 Nov : Swarm crash fix, gun damage and tentacles, PR 6
         21 Nov : Segment waves, self buffs and platform avoidance, PR 7 : Burrower mesh and character code
-        22 Nov : Burrower imported, rigged and PIE tested : Burrower merged into redo3, PR 8
+        22 Nov : Burrower imported, rigged and PIE tested : Burrower merged into redo3, PR 8 : Sentinel damage numbers, gun damage, XP, orbit and bullets, PRs 9 to 12 : Double jump and hover, PR 13 : Burrower death motion, PR 14
+    section Airship, beam splash and matches, 23 to 29 Nov
+        23 Nov : Collapse behind the leader, PR 15 : Drivable airship with Point and Fly, PR 16 : Air jump back on a grapple swing, PR 17
+        25 Nov : Beam damages every enemy around the hit, PR 18
+        28 Nov : Airship turrets, gunners and walkable deck, PR 19 : Teams, ship lives, lanes and in-level lobby, PR 20 : Sentinel lanes skip segments, per-wave XP, PR 21
+        29 Nov : Detailed yellow and rust airship, PR 22 : Burrower circles players and ships, PR 23 : Beam splash arcs and zone, PRs 24 and 25
 ```
 
 ## Work streams over time
@@ -59,22 +64,31 @@ gantt
     Ink lines and ice look :2026-10-25, 2026-11-07
     Atmosphere optimisation :2026-10-30, 2026-11-02
     Glacier and snow materials :2026-10-31, 2026-11-06
+    Collapse order and build order :2026-11-22, 2026-11-23
     section Mech
     Grapple swing :2026-10-07, 2026-10-19
     CR_Mech swing animation :2026-10-10, 2026-10-12
     Beam and gun FX :2026-10-04, 2026-11-02
     Character, death and landing :2026-10-10, 2026-10-23
     Respawn :2026-11-15, 2026-11-16
+    Double jump and air jump :2026-11-22, 2026-11-24
+    Beam splash :2026-11-24, 2026-11-30
     section Front end
     Spell menu fixes :2026-10-03, 2026-10-04
     MainMenu2 graffiti :2026-10-04, 2026-10-11
     MainMenu3 :2026-10-30, 2026-10-31
     section Enemies and tools
-    Mech Sentinel swarm :2026-11-15, 2026-11-22
-    Burrower :2026-11-05, 2026-11-22
+    Mech Sentinel swarm :2026-11-15, 2026-11-29
+    Burrower :2026-11-05, 2026-11-30
     Profiling and Vulkan :2026-10-19, 2026-10-24
-    Airship in Blender :2026-10-30, 2026-11-01
+    VFX showreel :2026-11-29, 2026-11-30
     Push local work :2026-11-15, 2026-11-16
+    section Airship and matches
+    Airship in Blender :2026-10-30, 2026-11-01
+    Rig, pawn and control schemes :2026-11-22, 2026-11-24
+    Round 2 turrets, gunners and deck :2026-11-24, 2026-11-28
+    Teams, lanes, ship lives and lobby :2026-11-25, 2026-11-29
+    Round 3 detailed ship :2026-11-27, 2026-11-29
 ```
 
 ## Commits per page
@@ -83,19 +97,26 @@ gantt
 |---|---|---|---|
 | [[Redo3 Spell Menu Fixes]] | 4 | `aaaf14b` 2026-10-03 | `45f0aa8` 2026-10-03 |
 | [[Redo3 Hex Path and Ranking]] | 6 | `17605e3` 2026-10-03 | `b95b254` 2026-10-07 |
-| [[Redo3 Hex Platform PCG]] | 11 | `17605e3` 2026-10-03 | `cd6db8b` 2026-11-15 |
-| [[Redo3 Hex Bridges]] | 18 | `17605e3` 2026-10-03 | `08a123a` 2026-11-15 |
+| [[Redo3 Hex Platform PCG]] | 12 | `17605e3` 2026-10-03 | `231bf9f` 2026-11-22 |
+| [[Redo3 Hex Bridges]] | 20 | `17605e3` 2026-10-03 | `a864479` 2026-11-29 |
 | [[Redo3 Path Paving]] | 1 | `5ccdfef` 2026-11-15 | `5ccdfef` 2026-11-15 |
-| [[Redo3 Hex Tile Props]] | 11 | `379dc3b` 2026-10-16 | `3d05747` 2026-11-15 |
-| [[Redo3 Hex Pillars and Breaking]] | 11 | `fa6ad2f` 2026-10-18 | `1e23b9d` 2026-11-15 |
+| [[Redo3 Hex Tile Props]] | 13 | `379dc3b` 2026-10-16 | `2398005` 2026-11-22 |
+| [[Redo3 Hex Pillars and Breaking]] | 13 | `fa6ad2f` 2026-10-18 | `2398005` 2026-11-22 |
 | [[Redo3 Hex Look and Atmosphere]] | 9 | `808d60c` 2026-10-16 | `32a308e` 2026-11-15 |
 | [[Redo3 Hex Minimap]] | 3 | `a3513e0` 2026-10-10 | `0f9d516` 2026-10-10 |
-| [[Redo3 Grapple Swing]] | 20 | `157aa06` 2026-10-07 | `d334e10` 2026-11-15 |
+| [[Redo3 Grapple Swing]] | 22 | `157aa06` 2026-10-07 | `1853bc6` 2026-11-25 |
 | [[Redo3 Mech Swing Animation]] | 8 | `3a3b09f` 2026-10-10 | `808d60c` 2026-10-16 |
-| [[Redo3 Beam and Gun FX]] | 13 | `9c04634` 2026-10-04 | `57d2288` 2026-11-15 |
-| [[Redo3 Mech Character]] | 10 | `ab6e9c4` 2026-10-10 | `b3b02ac` 2026-11-15 |
-| [[Redo3 Menus and Settings]] | 9 | `9c04634` 2026-10-04 | `d11e55a` 2026-11-15 |
-| [[Redo3 Burrower]] | 6 | `7fa2585` 2026-11-21 | `dbdf818` 2026-11-22 |
+| [[Redo3 Double Jump and Hover]] | 4 | `a362a55` 2026-11-22 | `d935af6` 2026-11-23 |
+| [[Redo3 Beam and Gun FX]] | 17 | `9c04634` 2026-10-04 | `58c99c0` 2026-11-24 |
+| [[Redo3 Beam Splash]] | 13 | `d416ce8` 2026-11-24 | `7098715` 2026-11-29 |
+| [[Redo3 Mech Character]] | 11 | `ab6e9c4` 2026-10-10 | `fedfc4e` 2026-11-23 |
+| [[Redo3 Mech Sentinel Updates]] | 6 | `72e821e` 2026-11-22 | `6ddfaab` 2026-11-28 |
+| [[Redo3 Menus and Settings]] | 12 | `9c04634` 2026-10-04 | `4ff6078` 2026-11-28 |
+| [[Redo3 Airship Flight and Controls]] | 19 | `e4c98b7` 2026-11-23 | `58ff237` 2026-11-28 |
+| [[Redo3 Airship Turrets and Crew]] | 10 | `d670ae1` 2026-11-25 | `1a1379e` 2026-11-28 |
+| [[Redo3 Airship Model and Rig]] | 11 | `ec329ad` 2026-11-23 | `5ef99b3` 2026-11-29 |
+| [[Redo3 Matches and Lobby]] | 10 | `1853bc6` 2026-11-25 | `059571e` 2026-11-29 |
+| [[Redo3 Burrower]] | 22 | `7fa2585` 2026-11-21 | `059571e` 2026-11-29 |
 | [[Redo3 Engine Tools and Assets]] | 9 | `b9a224f` 2026-10-10 | `cd6db8b` 2026-11-15 |
 | [[MechSentinel Index]] | 32 | `8dce75b` 2026-11-15 | `99ab259` 2026-11-21 |
 
@@ -377,7 +398,7 @@ PR #7 merged the swarm's segment waves at 20:32. The two Burrower commits were m
 
 ### 2026-11-22 (Sun)
 
-The Burrower was imported, rigged and tested on Talal's PC in a separate copy of the project, then redo3 (with PR #7) was merged into its branch and PR #8 merged it into redo3 at 06:48. PR #9 (Mech Sentinel damage numbers) was opened at 07:32 and is not merged yet.
+The Burrower was imported, rigged and tested on Talal's PC in a separate copy of the project, then redo3 (with PR #7) was merged into its branch and PR #8 merged it into redo3 at 06:48. PRs #9 to #12 (Mech Sentinel damage numbers, gun damage, XP and the orbit with bullets) merged between 07:51 and 16:20, the double jump (PR #13) at 16:53 and the Burrower death motion (PR #14) at 18:11. The airship commits are stamped 2026-11-23 01:26 because they were pushed together.
 
 | Time | Commit | What changed | Page |
 |---|---|---|---|
@@ -387,6 +408,139 @@ The Burrower was imported, rigged and tested on Talal's PC in a separate copy of
 | 06:36 | `dacbbda` | *Merge:* Merge redo3 (PR #7) into the Burrower branch | [[Redo3 Branches and PRs]] |
 | 06:47 | `dbdf818` | Burrower harness: never leave stale inbox requests behind | [[Redo3 Burrower]] |
 | 06:48 | `2c7d311` | *Merge:* Merge pull request #8 from talal-jpg/claude/project-thread-78otz4 | [[Redo3 Branches and PRs]] |
+| 07:30 | `72e821e` | Mech Sentinel damage numbers through the Niagara damage-number data channel | [[Redo3 Mech Sentinel Updates]] |
+| 07:51 | `22f9a62` | *Merge:* Merge pull request #9 from talal-jpg/claude/project-thread-8slvix | [[Redo3 Branches and PRs]] |
+| 08:18 | `9cbedcf` | GA_GunShoot: sentinel hits take their damage from DamageEffectClass | [[Redo3 Mech Sentinel Updates]], [[Redo3 Beam and Gun FX]] |
+| 08:19 | `9d5367a` | *Merge:* Merge pull request #10 from talal-jpg/claude/project-thread-8slvix | [[Redo3 Branches and PRs]] |
+| 08:27 | `acc9404` | Mech Sentinels grant XP to the player who kills them | [[Redo3 Mech Sentinel Updates]] |
+| 08:29 | `96ce1fe` | *Merge:* Merge pull request #11 from talal-jpg/claude/project-thread-8slvix | [[Redo3 Branches and PRs]] |
+| 08:42 | `80bc769` | Mech Sentinels orbit their player at range and fire bullets (WIP) | [[Redo3 Mech Sentinel Updates]] |
+| 11:05 | `75039ee` | Sentinel bullets: review fixes (visible tracers, fair hits, linear orbit speed) | [[Redo3 Mech Sentinel Updates]] |
+| 15:42 | `bcaf45d` | Burrower: death keeps its travel velocity; body follows the head's path | [[Redo3 Burrower]] |
+| 15:51 | `f98d37d` | Hex collapse: start behind the lead's platform, same duration for every size, nearest props first | [[Redo3 Hex Pillars and Breaking]], [[Redo3 Hex Tile Props]] |
+| 15:58 | `a362a55` | GA_JumpHover: double jump with an air jump toward the input, hover on the third press | [[Redo3 Double Jump and Hover]] |
+| 16:12 | `4358489` | Air jump in replays: restore bWasJumping as it was before the move | [[Redo3 Double Jump and Hover]] |
+| 16:20 | `4c3b9ef` | *Merge:* Merge pull request #12 from talal-jpg/claude/project-thread-8slvix | [[Redo3 Branches and PRs]] |
+| 16:29 | `2398005` | Hex collapse review fixes: last chain at the end, one-tile platforms, start platform, props slots | [[Redo3 Hex Pillars and Breaking]], [[Redo3 Hex Tile Props]] |
+| 16:38 | `310e4b6` | Burrower: client death-motion fixes; mesh ragdoll blocks the hex tiles | [[Redo3 Burrower]] |
+| 16:38 | `efdf04b` | Burrower scripts: path follow + death kick in CR_Burrower, 19 ABP pins, PIE checks | [[Redo3 Burrower]] |
+| 16:51 | `3879095` | Merge redo3 (PR #12) into claude/project-thread-6ykoxm | [[Redo3 Double Jump and Hover]] |
+| 16:53 | `3e0a7ac` | *Merge:* Merge pull request #13 from talal-jpg/claude/project-thread-6ykoxm | [[Redo3 Branches and PRs]] |
+| 17:15 | `f28ec3c` | Burrower assets: CR_Burrower path follow + death kick, ABP 19 pins, BP rebuilt | [[Redo3 Burrower]] |
+| 17:34 | `53e004b` | Burrower PIE: landing run (kill at speed over intact tiles), ground-aware carry | [[Redo3 Burrower]] |
+| 17:35 | `229e9dd` | Merge redo3 (PRs #12, #13) into the Burrower branch | [[Redo3 Burrower]] |
+| 18:10 | `4c724ee` | Burrower harness: lock.sh (logged take/release, owner-checked release) | [[Redo3 Burrower]] |
+| 18:11 | `ff9d9b9` | *Merge:* Merge pull request #14 from talal-jpg/claude/project-thread-78otz4 | [[Redo3 Branches and PRs]] |
+| 19:20 | `231bf9f` | Hex path PCG: one top-platform spawn, nearest platforms spawn first | [[Redo3 Hex Platform PCG]] |
+
+### 2026-11-23 (Mon)
+
+PR #15 (collapse behind the leader) merged at 07:06, PR #16 (the drivable airship) at 12:35 and PR #17 (air jump on a grapple swing) at 14:14.
+
+| Time | Commit | What changed | Page |
+|---|---|---|---|
+| 01:26 | `ec329ad` | Airship: design research and the SK_Airship rig contract | [[Redo3 Airship Model and Rig]] |
+| 01:26 | `ae99560` | Airship: SK_Airship rig source (FBX, prop atlas, Blender scripts) | [[Redo3 Airship Model and Rig]] |
+| 01:26 | `e4c98b7` | Airship: drivable, possessable airship pawn (C++) | [[Redo3 Airship Flight and Controls]] |
+| 01:26 | `fedfc4e` | Guards for a player piloting a pawn that is not their character | [[Redo3 Airship Flight and Controls]], [[Redo3 Mech Character]] |
+| 01:26 | `90e164b` | Airship: Unreal assets, settings and L_AirshipTest | [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]] |
+| 01:26 | `8f01bca` | Airship: editor scripts, PIE harness, test reports and notes | [[Redo3 Airship Flight and Controls]] |
+| 07:06 | `7e9b39b` | *Merge:* Merge pull request #15 from talal-jpg/claude/project-thread-8j5n1r | [[Redo3 Branches and PRs]] |
+| 10:35 | `12fd70d` | Airship controls: three new control schemes, Point & Fly is the default | [[Redo3 Airship Flight and Controls]] |
+| 10:35 | `d91215e` | Airship controls: offline flight bench for the control schemes | [[Redo3 Airship Flight and Controls]] |
+| 10:35 | `cbd8e76` | Airship controls: PIE harness for the control schemes | [[Redo3 Airship Flight and Controls]] |
+| 10:35 | `421646d` | Airship controls: how to fly, results, judging and PIE reports | [[Redo3 Airship Flight and Controls]] |
+| 12:24 | `e3adeba` | Airship Point & Fly: Fire held arms the gun lock, a hit keeps the parked free look | [[Redo3 Airship Flight and Controls]] |
+| 12:24 | `e1dbf4a` | Airship PIE harness: as_43 without v1 wind sway, as_45 sets the scheme on both ships | [[Redo3 Airship Flight and Controls]] |
+| 12:24 | `637edda` | Airship docs: follow-up after the final review (F-A to F-E) | [[Redo3 Airship Flight and Controls]] |
+| 12:35 | `615ab3a` | *Merge:* Merge pull request #16 from talal-jpg/claude/project-thread-0emzt1 | [[Redo3 Branches and PRs]] |
+| 14:06 | `d935af6` | Air jump: comes back on a grapple swing, plays the AirJump montage | [[Redo3 Double Jump and Hover]], [[Redo3 Grapple Swing]] |
+| 14:14 | `53198d0` | *Merge:* Merge pull request #17 from talal-jpg/claude/project-thread-6ykoxm | [[Redo3 Branches and PRs]] |
+
+### 2026-11-24 (Tue)
+
+| Time | Commit | What changed | Page |
+|---|---|---|---|
+| 20:12 | `d416ce8` | Beam: damage the hit enemy and every enemy around it, sentinels included | [[Redo3 Beam Splash]], [[Redo3 Beam and Gun FX]] |
+| 20:56 | `c952bb1` | Beam hit check: keep honest hits on moving and long targets, close wall gaps | [[Redo3 Beam Splash]], [[Redo3 Beam and Gun FX]] |
+| 21:22 | `58c99c0` | Beam hit check: pawns stay looked past, stale-pose fallback for characters only | [[Redo3 Beam Splash]], [[Redo3 Beam and Gun FX]] |
+
+### 2026-11-25 (Wed)
+
+PR #18 (beam damage around the hit) merged at 00:14. The three commits at 13:39 are work-in-progress snapshots of the airship round 2 editor stage and part B.
+
+| Time | Commit | What changed | Page |
+|---|---|---|---|
+| 00:14 | `930c54f` | *Merge:* Merge pull request #18 from talal-jpg/claude/project-thread-3mmyku | [[Redo3 Branches and PRs]] |
+| 01:28 | `d670ae1` | Airship round 2: turrets, gunner stations, crew damage, swarm hits, ballistic cannonballs, drift | [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]] |
+| 01:28 | `3d5126a` | Airship model round 2: smaller wheel, 5 deck pieces removed, turret meshes | [[Redo3 Airship Model and Rig]] |
+| 01:28 | `cce5fc1` | Airship round 2 editor scripts and PIE harness (as_51-as_59) | [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]] |
+| 01:28 | `af2a9e0` | Airship round 2 docs: spec, part notes, renders, C++ notes, how to fly | [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Model and Rig]] |
+| 01:30 | `8c7e599` | Merge redo3 (PR #18 beam splash) into the airship round 2 branch | [[Redo3 Airship Turrets and Crew]] |
+| 13:39 | `ea3b3a1` | Airship round 2 editor stage: assets, PA_Airship rebuild, turret FX/BP, hull ink fix, test harnesses | [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Model and Rig]] |
+| 13:39 | `0157ae5` | WIP (not built): drive only at the wheel, exit in place, walkable deck; gunner dismount prediction reset | [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]] |
+| 13:39 | `1853bc6` | WIP PR B: match, teams, lives, lanes + recall, friendly fire, swarm difficulty, ship hook, menu, harnesses; lobby spec draft | [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]], [[Redo3 Grapple Swing]] |
+
+### 2026-11-27 (Fri)
+
+| Time | Commit | What changed | Page |
+|---|---|---|---|
+| 10:22 | `a8f2409` | PR B: fixes from the three reviews (fix pass finished, built); lobby spec critique in progress | [[Redo3 Matches and Lobby]] |
+| 18:53 | `fe154ac` | Airship: drive only at the wheel, leave the helm in place, walk on the deck planks | [[Redo3 Airship Flight and Controls]] |
+| 23:51 | `7e082ba` | Airship round 2: deck collision rebuild, hull ink, deck jumps, passenger and swarm-aim fixes; tests pass | [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Model and Rig]] |
+
+### 2026-11-28 (Sat)
+
+PR #19 (airship round 2: turrets, gunners, crew damage, walkable deck) merged at 07:21, PR #20 (part B: lanes, teams, ship lives, in-level lobby) at 20:09 and PR #21 (sentinel lanes and per-wave XP) at 23:35.
+
+| Time | Commit | What changed | Page |
+|---|---|---|---|
+| 06:36 | `3a8c89e` | Airship round 2: review fixes (gunner dismount clock, deck seams and prop boxes, helm on a hull deck, tests) | [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]] |
+| 07:14 | `58ff237` | Airship round 2 docs: results, how to fly, media | [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Flight and Controls]] |
+| 07:15 | `1a1379e` | Airship round 2: PR description (Docs/Airship/round2/PR_A_BODY.md) | [[Redo3 Airship Turrets and Crew]] |
+| 07:21 | `5d178bf` | *Merge:* Merge pull request #19 from talal-jpg/claude/project-thread-0emzt1 | [[Redo3 Branches and PRs]] |
+| 09:13 | `8b4fa29` | Airship round 3: zone 1 detail sample (port flank + front-left pod), generators, rig check, renders | [[Redo3 Airship Model and Rig]] |
+| 09:16 | `e9636cc` | Merge redo3 (PR #19, round 2 part A) into PR B: team check kept with the helm-reach rule | [[Redo3 Matches and Lobby]] |
+| 14:22 | `53d7a06` | PR B: in-level lobby (seamless return travel, ready/teams/rules panel, lobby gating), review fixes; builds clean, not yet run in PIE | [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]] |
+| 16:33 | `e5ba6a5` | Merge PR B (lanes, teams, ship lives, in-level lobby) into the thread branch for the editor stage | [[Redo3 Matches and Lobby]] |
+| 18:58 | `4ff6078` | PR B editor stage: lobby widgets + menu lives row, HUD layer fix, relative lobby travel (keeps the listen port), Mass client bubble guard on seamless travel, harness fixes, results | [[Redo3 Matches and Lobby]], [[Redo3 Menus and Settings]] |
+| 19:51 | `ac46de3` | PR B final runs: harness input routing per PIE world (host gun fix), seamless-return waits, IMC read, T2.1 restaged; results and PR body | [[Redo3 Matches and Lobby]] |
+| 20:09 | `88ce97f` | *Merge:* Merge pull request #20 from talal-jpg/claude/project-thread-0emzt1 | [[Redo3 Branches and PRs]] |
+| 23:21 | `6ddfaab` | Path lanes skip segments between sentinel waves; per-wave kill XP | [[Redo3 Mech Sentinel Updates]], [[Redo3 Matches and Lobby]] |
+| 23:27 | `79701e4` | Airship round 3: full-ship detail pass (zones 2-7, open fan backs, stairs, Talal's answers), export prep (palette + ink bake, LODs, FBX), UE import scripts (not run yet) | [[Redo3 Airship Model and Rig]] |
+| 23:35 | `f25622e` | *Merge:* Merge pull request #21 from talal-jpg/claude/project-thread-mwyd6w | [[Redo3 Branches and PRs]] |
+| 23:38 | `0f47178` | Merge redo3 (PR #21, sentinel swarm) into the thread branch | [[Redo3 Airship Model and Rig]] |
+
+### 2026-11-29 (Sun)
+
+PR #22 (round 3 detailed airship) merged at 07:32, PR #23 (Burrower orbit and bridge touch) at 11:49, and PRs #24 and #25 (beam splash) at 12:34 and 15:55. `059571e` at 11:51 is on the airship branch and is not merged.
+
+| Time | Commit | What changed | Page |
+|---|---|---|---|
+| 00:29 | `738e235` | Burrower circles its player or the airship; touching a bridge collapses it whole | [[Redo3 Burrower]], [[Redo3 Hex Bridges]] |
+| 00:29 | `ea04681` | Burrower PIE: orbit variant (player, leave, ship, bridges wooden + stone) | [[Redo3 Burrower]] |
+| 04:36 | `a864479` | Burrower orbit + bridge touch: review fixes | [[Redo3 Burrower]], [[Redo3 Hex Bridges]] |
+| 04:36 | `ab580f7` | Burrower PIE orbit variant: review fixes 6-11, match-switch notes | [[Redo3 Burrower]] |
+| 04:39 | `5ef99b3` | Airship round 3 editor stage: detailed ship imported, stairs collision, yellow-and-rust look tuned, solo + listen PIE | [[Redo3 Airship Model and Rig]] |
+| 04:58 | `ace3456` | Burrower orbit: log 'stops circling (target lost)' and '(orbit turned off)' like the other exits | [[Redo3 Burrower]] |
+| 07:32 | `493e584` | *Merge:* Merge pull request #22 from talal-jpg/claude/project-thread-0emzt1 | [[Redo3 Branches and PRs]] |
+| 08:21 | `78598a7` | Burrower re-review fixes + circle ships in matches | [[Redo3 Burrower]], [[Redo3 Matches and Lobby]] |
+| 09:52 | `67ba819` | Burrower review 2: robust circling pose refresh, spawn behind ships | [[Redo3 Burrower]] |
+| 10:27 | `b100b60` | Burrower PIE orbit re-run harness: diagnostics, steady q windows, circle pose, ship spawn, match case | [[Redo3 Burrower]] |
+| 10:44 | `f95690a` | Beam splash: charge-scaled radius, splash cue (arcs + zone sphere) through a relay, charging preview | [[Redo3 Beam Splash]] |
+| 11:19 | `8ed9ef3` | Beam splash review fixes: no sphere without its material (hard default), no shadowed Instigator, inspectable relay and sphere | [[Redo3 Beam Splash]] |
+| 11:49 | `efceb90` | *Merge:* Merge pull request #23 from talal-jpg/claude/project-thread-78otz4 | [[Redo3 Branches and PRs]] |
+| 11:51 | `059571e` | Airship harness + docs follow Burrower PR #23 (Burrowers target ship-borne players in matches by default) *(not merged)* | [[Redo3 Matches and Lobby]], [[Redo3 Burrower]] |
+| 12:00 | `9f6cb3a` | Beam splash assets: NS_BeamSplashArc, M_BeamSplashZone, GC_BeamSplash; bs_01 re-run fix | [[Redo3 Beam Splash]] |
+| 12:00 | `b06b7e9` | Beam splash PIE test: harness, results (all checks pass), screenshots | [[Redo3 Beam Splash]] |
+| 12:34 | `7afd3a3` | *Merge:* Merge pull request #24 from talal-jpg/claude/project-thread-3mmyku | [[Redo3 Branches and PRs]] |
+| 15:22 | `a378f06` | Beam splash: arcs from the first target, charge preview on sentinels against the sky | [[Redo3 Beam Splash]] |
+| 15:22 | `ff6d075` | Beam splash: drop a Python cache file committed by mistake | [[Redo3 Beam Splash]] |
+| 15:35 | `ad79aa3` | Beam splash report: unmatched arcs fail instead of crashing; a fallback shot must still test arcs | [[Redo3 Beam Splash]] |
+| 15:36 | `34c1bf8` | Beam splash PIE harness: arc particles through a sim cache (UE 5.8), preview frames with the aim off a sentinel | [[Redo3 Beam Splash]] |
+| 15:36 | `a1f1cc2` | Merge branch 'claude/project-thread-3mmyku' of https://github.com/talal-jpg/AuraRedo2 into claude/project-thread-3mmyku | [[Redo3 Beam Splash]] |
+| 15:54 | `7098715` | Beam splash follow-up fix PIE: arcs from the first hit to each target, preview on sentinels against the sky (all pass) | [[Redo3 Beam Splash]] |
+| 15:55 | `9085161` | *Merge:* Merge pull request #25 from talal-jpg/claude/project-thread-3mmyku | [[Redo3 Branches and PRs]] |
 
 ## Related
 

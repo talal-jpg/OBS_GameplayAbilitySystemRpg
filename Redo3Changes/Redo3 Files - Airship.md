@@ -1,4 +1,4 @@
-↑ [[Redo3 Artifacts - Models and Uploads]] · [[Redo3 Artifacts Index]]
+↑ [[Redo3 Artifacts - Airship and Matches]] · [[Redo3 Artifacts Index]]
 
 # Files: Airship
 
@@ -6,7 +6,13 @@ Shared project folder · 44 files · 82.3 MB · 2026-10-30 to 2026-10-31
 
 Files saved to the project's shared folder by [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]. They are working files: renders, comparison sheets, reports and source files that the threads made while building the feature, not files in the game repo.
 
-Explained on: [[Redo3 Engine Tools and Assets]].
+Explained on: [[Redo3 Airship Model and Rig]].
+
+## Sub-folders
+
+- [[Redo3 Files - Airship Rig and Round 2 Model]]: 5 files
+- [[Redo3 Files - Airship Round 3 Detail]]: 25 files
+- [[Redo3 Files - Airship Play Tests and Controls]]: 7 files
 
 ## Previews
 
@@ -70,5 +76,5 @@ Explained on: [[Redo3 Engine Tools and Assets]].
 
 ## Related
 
-- [[Redo3 Artifacts - Models and Uploads]]
-- [[Redo3 Engine Tools and Assets]]
+- [[Redo3 Artifacts - Airship and Matches]]
+- [[Redo3 Airship Model and Rig]]

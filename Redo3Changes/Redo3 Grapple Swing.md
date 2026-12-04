@@ -2,13 +2,15 @@
 
 # Grapple Swing
 
-AuraRedo3 · redo3 · 157aa06..d334e10 · 2026-10-07 to 2026-11-15
+AuraRedo3 · redo3 · 157aa06..1853bc6 · 2026-10-07 to 2026-11-25
 
 A Spider-Man style grapple swing for the mech, written as a Gameplay Ability. In the air, the player presses Shift: the ability finds an anchor above and ahead, fires a short hook flight and swings the mech on a rope that keeps its momentum. Letting go gives a vault that depends on where in the arc the player releases, and holding the button lets go at the end of each arc and fires the next web near the top. Talal's ask on 2026-10-07: "make a GameplayAbility similar to spiderman swing, momentum when shooting the grapling hook should be taken into account and swing should be able t control with movement input(not entirely). Largely should be controlled by the dir of the grappling hook pulling character towards itself and centrifugal force being applied. Keep all the logic for the ability inside the gameplayAbility. and account for multiplayer replication."
 
 There are two versions. `GA_GrappleSwing` (v1) was built first and is kept untouched. Talal then asked to "make it better than it already feels, leave this one as it is, make a GA_GrappleSwing2", and `UGA_GrappleSwing2` is the one the mech uses. It is Local Predicted: the swing runs inside the CharacterMovementComponent as a custom root motion source, so it is predicted, replayed and checked by the server like normal movement. The detailed reference is `Docs/GA_GrappleSwing2.md` in the repo (mind map, state machine, flows, full tuning list), also published as [[Redo3 Artifact - GA_GrappleSwing2]] and [[Redo3 Artifact - GA_GrappleSwing2 Map]]. This page summarises it and adds what changed after it was written.
 
-State now (origin/redo3): shipped and in use through the Blueprint child `GA_BPGrappleSwing2` on `Input.Shift`. It only starts while falling, and `GA_Boost` only starts on the ground, so one Shift press starts only one of them. Since `8743374` (2026-10-18) `FindAnchor` uses the mech's facing direction in place of its velocity. In the code that makes the fan of search rays always follow the camera and switches off two velocity-based parts of the search, which the docs still describe the old way (see [[#Search direction]]). The Blueprint now overrides the grapple range to 2000 and the aim assist cone to 339.5 degrees. The swing was never reported as play-tested in a real client and server session. How the mech is animated while swinging is on [[Redo3 Mech Swing Animation]].
+State now (origin/redo3): shipped and in use through the Blueprint child `GA_BPGrappleSwing2` on `Input.Shift`. It only starts while falling, and `GA_Boost` only starts on the ground, so one Shift press starts only one of them. Since `8743374` (2026-10-18) `FindAnchor` uses the mech's facing direction in place of its velocity. In the code that makes the fan of search rays always follow the camera and switches off two velocity-based parts of the search, which the docs still describe the old way (see [[#Search direction]]). The Blueprint now overrides the grapple range to 2000 and the aim assist cone to 339.5 degrees. How the mech is animated while swinging is on [[Redo3 Mech Swing Animation]].
+
+Two later changes came from other threads. Since PR #17 (`d935af6`, 2026-11-23) hanging on the rope gives the mech's air jump back, so letting go always leaves one air jump ([[Redo3 Double Jump and Hover]]). Since PR #20 (`1853bc6`, merged 2026-11-28) the same press with the crosshair on an airship reels the player onto its deck in a match, through a second root motion source with a moving anchor ([[#Ship hook reel]]); it is built and compiled but has not run in PIE. The swing itself was never reported as play-tested in a real client and server session: the PR #17 tests grappled a test slab in listen server PIE, but only to check the jump count. A pull-in mode for targets below the feet was agreed on 2026-11-27 and not built.
 
 ## Mind map
 
@@ -48,13 +50,23 @@ mindmap
       Release as a source time
       ServerValidate
       SerializePackedVector and NetCore
+    Ship hook reel
+      FRootMotionSource_GrappleReel2
+      EvaluateShipHit
+      FindShipDeckTarget
+      Moving deck anchor
+      ServerValidateReel
+      NotifyIncomingReel
+      Match rule bGrappleShips
     Blueprint
       GA_BPGrappleSwing2
       Input Shift
       Range 2000
       Aim assist cone override
-    Companion change
+    Companion changes
       GA_Boost ground only
+      Air jump back on the rope
+      bAirJumpResetsOnSwing
     Readouts
       GetGrappleSwing2State
       GetGrappleSwing2Phase
@@ -67,15 +79,19 @@ flowchart TD
   IN["Input.Shift pressed or held"] --> CAN{"CanActivateAbility: falling and gate clear?"}
   CAN -- "on the ground" --> BOOST["GA_Boost takes the press instead"]
   CAN -- "in the air" --> ACT["ActivateAbility: State Searching, Poll every tick"]
-  ACT --> FIND["FindAnchor: crosshair ray, aim assist cone, fan rays"]
+  ACT --> SHIP{"Ship hook on and crosshair on a ship?"}
+  SHIP -- "EvaluateShipHit passes" --> TSA
+  SHIP -- "no" --> FIND["FindAnchor: crosshair ray, aim assist cone, fan rays"]
   FIND --> EVAL["EvaluateHit: object type, range, height, rope line of sight, surface, floor clearance"]
   EVAL -- "nothing valid" --> RETRY["retry every SearchInterval 0.05 s while held"]
   RETRY --> FIND
   EVAL -- "best scored anchor" --> TSA["TrySearchAndAttach: CommitCheck, target data, CommitAbility"]
-  TSA --> SS["StartSwing: apply FRootMotionSource_GrappleSwing2, add rope cue"]
+  TSA --> SS["StartSwing: apply the swing source or the reel source, add rope cue"]
   TSA -- "remote client" --> SRV["Server: OnServerHookData, ServerValidate, StartSwing"]
   SS --> TRAV["Travel phase: hook flies 0.06 to 0.16 s, normal falling runs"]
-  TRAV --> ATT["AttachRedirect: keep momentum, turn toward the view if shot against the motion"]
+  TRAV -- "ship reel" --> REEL["FRootMotionSource_GrappleReel2: reel onto the deck until Arrived, JumpReleased or Timeout"]
+  REEL --> FIN
+  TRAV -- "swing" --> ATT["AttachRedirect: keep momentum, turn toward the view if shot against the motion"]
   ATT --> SWING["Swing phase: pendulum substeps on every move"]
   SWING --> ENDS["EvaluateEnds: release, jump, timeout, too close, snapped, landed, auto release"]
   ENDS --> FIN["Finish: CMC keeps the end velocity"]
@@ -85,11 +101,12 @@ flowchart TD
 1. `UGA_GrappleSwing2::CanActivateAbility` refuses while `bBlockUntilRelease` is set (the re-fire gate) and, on the locally controlled machine only, while the `UCharacterMovementComponent` is missing or not `IsFalling()`. Hovering with `GA_JumpHover` is `MOVE_Flying`, so it does not count as falling. The server does not check, because it can still be one move behind the client's jump.
 2. `ActivateAbility` copies the `Swing` tuning into a shared read-only `SharedTuning` on the first activation, sets `State = Searching` and starts `Poll` on the next tick. On the server for a remote client it only binds the target data and `GameCustom1` release delegates and waits.
 3. On the owning client `TrySearchAndAttach` calls `FindAnchor`. If nothing is found and `bSearchWhileHeld` is true (default), it retries every `SearchInterval` (0.05 s).
-4. `FindAnchor` casts a crosshair ray, two rings of `AssistRaysPerRing` (6) aim assist rays and a fan of 3 yaws x 3 elevations on `GrappleTraceChannel` (Visibility), up to `MaxGrappleDistance` (C++ 4000, Blueprint 2000). `EvaluateHit` rejects and scores each hit, and the crosshair hit wins if it is within `CrosshairStickiness` (0.15) of the best score.
+4. When the ship hook is on, `FindAnchor` first casts one crosshair ray for an airship, and a valid ship wins at once ([[#Ship hook reel]]). Otherwise, or when the ship is refused, it casts a crosshair ray, two rings of `AssistRaysPerRing` (6) aim assist rays and a fan of 3 yaws x 3 elevations on `GrappleTraceChannel` (Visibility), up to `MaxGrappleDistance` (C++ 4000, Blueprint 2000). `EvaluateHit` rejects and scores each hit, and the crosshair hit wins if it is within `CrosshairStickiness` (0.15) of the best score.
 5. With an anchor, `CommitCheck` (cost and cooldown), then one `FGameplayAbilityTargetData_GrappleSwing2` goes to the server inside a scoped prediction window, `CommitAbility` runs predicted, and `StartSwing` applies the root motion source and adds the looping `GameplayCue.GrappleRope` cue.
 6. The source starts in the Travel phase and outputs nothing while the hook flies (`TravelTime` = distance / `HookSpeed` 15000, clamped to 0.06 to 0.16 s). On the attach move `AttachRedirect` reads the CMC velocity once and turns it into the start of the arc.
 7. In the Swing phase the source owns the velocity: gravity (x2 falling, x1.3 rising), drag, input pump, brake and steer, a rope that only pulls, reel-in through the bottom of the arc. `EvaluateEnds` checks once per move whether the swing is over.
 8. `Finish` outputs the end velocity on the last move, and the CMC removes the source with `MaintainLastRootMotionVelocity`, so the mech carries that speed into normal falling. After an auto release with Shift still held, the ability ends and the held button fires the next web.
+9. For a ship, `StartSwing` applies `FRootMotionSource_GrappleReel2` in place of steps 6 to 8: after the same hook flight it pulls the player toward a deck point that moves with the ship and drops them onto the deck. Letting go of Shift does not end a reel; jump does.
 
 ### Client and server
 
@@ -113,6 +130,7 @@ sequenceDiagram
 
 - Both machines build the source only from the target data plus the shared tuning, so the tuning is never sent.
 - The release is not "stop now" but "stop at source time T". The server clamps T between its own source time and `MaxReleaseLead` (1 s) after it and ignores a payload for another `SwingId`.
+- For a ship reel the same target data also carries `bShipReel`, `AnchorActor` (the ship, through the package map), `TargetHullLocal` and `AnchorVelocity`, and these extra fields are only serialized when `bShipReel` is set. After the usual start location check the server checks them in `ServerValidateReel` instead of the swing's anchor checks ([[#Networking]]).
 - Simulated proxies do not run the swing simulation; they see replicated movement and the cue. For animation they get the swing phase from the server through `ReplicatedSwingPhase` ([[Redo3 Mech Swing Animation#Other players' swings]]).
 
 ## Version 1: GA_GrappleSwing
@@ -142,12 +160,13 @@ sequenceDiagram
 |---|---|---|
 | `UGA_GrappleSwing2` | The ability: input, anchor search, network messages, starting and ending the swing, the rope cue. `InstancedPerActor`, `LocalPredicted`, `AbilityTag` `Ability.GrappleSwing2` | Owning client and server |
 | `FRootMotionSource_GrappleSwing2` | The swing simulation, run by the CMC each move. Phases `Travel`, `Swing`, `Done` | Inside the CMC on owning client and server |
-| `FGameplayAbilityTargetData_GrappleSwing2` | Everything both machines build the swing from, sent once per swing | Client to server |
+| `FRootMotionSource_GrappleReel2` | The ship hook reel (`1853bc6`): a moving deck anchor, the same three phases, `InstanceName` `GrappleReel2` | Inside the CMC on owning client and server |
+| `FGameplayAbilityTargetData_GrappleSwing2` | Everything both machines build the swing (or the reel) from, sent once per swing | Client to server |
 | `FGrappleSwing2Tuning` | Every number the simulation reads (the `Swing` property, category Grapple, Swing) | Both |
 | `EGS2AbilityState` | `Idle`, `Searching`, `Hooked`, `Releasing`, `Spent`, `Rejected` | Ability |
-| `EGS2EndReason` | `Released`, `Forced`, `JumpReleased`, `AutoReleased`, `Landed`, `Timeout`, `TooClose`, `Snapped` | Source |
+| `EGS2EndReason` | `Released`, `Forced`, `JumpReleased`, `AutoReleased`, `Landed`, `Timeout`, `TooClose`, `Snapped`, and `Arrived` (ship reel only, added in `1853bc6`) | Source |
 
-`Spent` and `Rejected` keep the ability alive with no rope, so a held button does not re-fire every frame after a landing, a jump release or a failed commit. The state machine and the per-reason follow-up are drawn in `Docs/GA_GrappleSwing2.md` sections 3 and 4.5.
+`Spent` and `Rejected` keep the ability alive with no rope, so a held button does not re-fire every frame after a landing, a jump release, a ship reel's arrival or a failed commit. The state machine and the per-reason follow-up are drawn in `Docs/GA_GrappleSwing2.md` sections 3 and 4.5.
 
 ## Activation: in the air only
 
@@ -156,6 +175,17 @@ sequenceDiagram
 ### GA_Boost on the ground only
 
 `GA_Boost` uses the same `Input.Shift` and could start mid-air. Talal added the opposite check to `UGA_Boost::CanActivateAbility` himself and asked the thread to check it ("ive added myself, just check if good to go"). His first version put the check after the `return`, and it then needed `#include "GameFramework/CharacterMovementComponent.h"`. It shipped as `ab6e9c4` (2026-10-10): on the locally controlled machine Boost refuses when the movement component is missing or `IsFalling()`. So on the ground Shift boosts, in the air it grapples.
+
+### The air jump comes back on the rope
+
+`d935af6` (PR #17, 2026-11-23), from the "Add double jump before hover mode" thread, after Talal asked for the new air jump to come back on a grapple swing too. The change is in `UMyCharacterMovementComponent`, not in the ability:
+
+- `IsOnGrappleRope()` is true while the character's root motion sources hold a `FRootMotionSource_GrappleSwing2` in the `Swing` phase (on the rope, not during the hook flight).
+- While it is true and `bAirJumpResetsOnSwing` is on (default true), `UpdateCharacterStateBeforeMovement` sets `JumpCurrentCount` and `JumpCurrentCountPreJump` to 0 on every move, like a landing. It runs inside the move, so the server and replays do the same.
+- `DoJump` does not jump while a root motion source overrides the velocity, so the space press that lets go of the rope (`bJumpReleases`) does not use the air jump. Letting go always leaves one.
+- The ship reel is a different source type, so it does not give the air jump back.
+
+PR #13 (`a362a55`) had already made `GA_JumpHover::ChooseAction` return a plain jump while any root motion source runs, so space during a swing lets go instead of starting the hover. The air jump montage and the rest of the jump are on [[Redo3 Double Jump and Hover]].
 
 ## Anchor search
 
@@ -249,6 +279,66 @@ What the ability does after each end, the chaining rules (`ChainWindow` 0.6 s) a
 - **SerializePackedVector and NetCore.** The source's `NetSerialize` packs `Anchor`, `SwingVelocity`, `LastStartLocation` and `ExpectedLocation` with `SerializePackedVector<100,30>`. That template calls `UE::Net::WriteQuantizedVector` and `ReadQuantizedVector`, which the modular editor build could not link; the monolithic game target linked without it. `12423b1` added `NetCore` to `PrivateDependencyModuleNames` in `Aura.Build.cs`.
 - **Rope cue.** `StartSwing` adds `GameplayCue.GrappleRope` with `Location` = anchor, `Normal` = anchor surface normal, `RawMagnitude` = hook flight time and `EffectCauser`/`Instigator` = the character, predicted on the owner. The cue replicates with the ASC's owner, the PlayerState, which updates rarely by default, so the server calls `ForceNetUpdate` on it when the cue is added and removed (`9d4ae99`).
 
+## Ship hook reel
+
+Added in `1853bc6` (2026-11-25) as part B7 of `Docs/Airship/round2/SPEC_B.md`, the team match work of PR #20 (merged 2026-11-28 20:09 as `88ce97f`). Lane ships fly 14 to 84 m beyond the nearest platform edge and keep moving, while swing anchors are fixed points on static geometry within the grapple range, so the swing cannot reach them. The ship hook is a separate reel with its own range and a moving anchor that both machines compute the same way. `Docs/GA_GrappleSwing2.md` section 10 is its reference. The matches, lanes and lobby are on [[Redo3 Matches and Lobby]], the ship itself on [[Redo3 Airship Flight and Controls]].
+
+```mermaid
+flowchart TD
+  AIM["Crosshair on a ship hull or a turret on it"] --> ON{"IsShipHookOn?"}
+  ON -- "no" --> NORMAL["Normal search: the ship is a pawn and is rejected"]
+  ON -- "yes" --> EV["EvaluateShipHit: alive, own team, slow enough, deck target, not under the hull, rope clear"]
+  EV -- "refused" --> NORMAL
+  EV -- "valid" --> TD["Target data: bShipReel, AnchorActor, TargetHullLocal, AnchorVelocity"]
+  TD --> SV["Server: ServerValidateReel, NotifyIncomingReel true"]
+  TD --> RL["Both machines: FRootMotionSource_GrappleReel2 after the hook flight"]
+  RL --> ENDS{"Each move"}
+  ENDS -- "near the target, on the ship or over its deck" --> ARR["Arrived: ship velocity plus a hop"]
+  ENDS -- "jump" --> JR["JumpReleased: keep the reel velocity"]
+  ENDS -- "5 s" --> TO["Timeout: same as Arrived"]
+  SV --> CHK["Server Poll: CheckReelOnServer, drift allowance"]
+  CHK -- "ship left the anchor line or died" --> DROP["DropReel: the player falls"]
+```
+
+**Who can hook what.**
+
+- `IsShipHookOn` needs `MaxShipHookDistance` above 0. In a match it reads the replicated rule `FMyMatchRules::bGrappleShips` (default true), which the host can switch in the lobby rules. With no match running it is off unless `UMyMatchSettings::bShipHookOutsideMatch` (default false) and `DefaultRules.bGrappleShips` are both on, so outside a match the grapple behaves exactly as before.
+- With `bShipHookOwnTeamOnly` (default true) only the own team's ships and free ships pass (`UMyTeamLibrary::CanUseShip`).
+- The match HUD shows "AIM + GRAPPLE" under the own ship's marker for a player on foot within `ShipHookDistance` (12000, the same as `MaxShipHookDistance`).
+
+**Search (owning client).** Before the normal search and before the auto-chain apex wait, `FindAnchor` casts one crosshair ray on `GrappleTraceChannel`, `max(MaxGrappleDistance, MaxShipHookDistance)` long. `ResolveShip` walks up to four attach parents from the hit actor to find an `AAirshipPawn`, so a turret hit counts. The aim assist cone and the fan never pick ships. `EvaluateShipHit` refuses a dead ship, the other team's ship, a ship faster than `ShipHookMaxShipSpeed` (3000 cm/s, above the lane's top speed of 2800), no deck under the aimed point, a deck target beyond `MaxShipHookDistance` or closer than `MinRopeLength + 100`, a hull straight above the player, and a rope line blocked by static geometry (`TraceStaticPastShip` ignores the ship and everything attached to it). With `bDrawDebug` the ship ray is cyan when taken and magenta when refused.
+
+**Deck target.** `FindShipDeckTarget` works in hull space from the hull body's own bounds: the aimed X is clamped `ShipReelDeckInset` (300) inside the bow and stern, Y within `ShipReelDeckHalfWidth` (300) of the centre line, then a trace on the hull only, straight down, needs an upward facing hit (the walkable lid). Where the hull is narrower than its box it tries nearer the centre line, then the middle. The target is that point plus `ShipReelTargetHeight` (150).
+
+**The reel.** `FRootMotionSource_GrappleReel2` follows the swing's pattern: Additive with no output during the hook flight, then Override, started on the server at the client's `ClientStartTime`. The anchor moves at a constant velocity, `A(t) = AnchorStart + AnchorVelocity x t` on the source clock, so client and server get the same point without seeing the ship at the same time. The velocity is `AnchorVelocity + ShipReelSpeed x direction to A(t)` lifted by `min(ShipReelLiftMax, ShipReelLiftFraction x distance)`, so the player comes over the gunwale instead of into the side. Each move, in order:
+
+| Order | End reason | When | Velocity out |
+|---|---|---|---|
+| a | `Forced` or `Released` | `EndTime` reached; only the ability ending sets it | The reel velocity |
+| b | `JumpReleased` | Jump pressed after `MinSwingTimeAfterAttach` | The reel velocity |
+| c | `Arrived` | Within `ShipReelArriveDistance` (250) of A(t), standing on the ship, or over the deck box with the hull just below (this machine's view of the ship) | `AnchorVelocity` plus `ShipReelLeaveUpSpeed` (200) up |
+| d | `Timeout` | `ShipReelMaxTime` (5 s) after the hook arrives | As c |
+
+Letting go of Shift only moves the ability to `Releasing`; the reel runs on and the ability ends with it. After `Arrived` with the button still held the ability goes to `Spent`, as after a landing.
+
+**Server.** `ServerValidateReel` checks the ship is alive and allowed, its speed under `ShipHookMaxShipSpeed + ShipHookMaxVelocityError`, `TargetHullLocal` inside the hull's box, the server's own hull point within `ShipHookMaxDrift` (600) plus ship speed x `ShipHookLatencyAllowance` (0.3 s) of the client's moving anchor, `AnchorVelocity` within `ShipHookMaxVelocityError` (500) of the ship's, the range and the rope line of sight. Each rejection logs one line to `LogGrappleSwing2`. On a valid reel the server calls `AAirshipPawn::NotifyIncomingReel(Character, true)`, and the lane holds the ship's speed and heading (lane state `Reel`) until the reel ends; a timer of `MaxHookTravelTime + ShipReelMaxTime + 1` s and the ship's own `IncomingReelSafetySeconds` (6) make sure the entry ends. Every `Poll` `CheckReelOnServer` applies the same drift allowance; a ship that turns, brakes or dies drops the reel (`DropReel`): a remote client gets the existing reject and falls, the listen server's own player gets a forced end and no re-fire while the button stays held.
+
+**Readouts.** During a reel `GetGrappleSwing2State` returns the moving anchor A(t), the distance to it and taut; `GetGrappleSwing2Phase` returns -1 for the whole reel. The rope cue's `Location` is still the start point, so on other clients the rope end can lag the ship.
+
+| Setting (category Grapple, ShipHook) | Default |
+|---|---|
+| `MaxShipHookDistance` (0 turns it off) | 12000 |
+| `bShipHookOwnTeamOnly` | true |
+| `ShipReelSpeed` | 3000 |
+| `ShipReelArriveDistance` / `ShipReelMaxTime` | 250 / 5 |
+| `ShipReelLiftFraction` / `ShipReelLiftMax` | 0.25 / 800 |
+| `ShipReelTargetHeight` / `ShipReelDeckHalfWidth` / `ShipReelDeckInset` / `ShipReelDeckBoxMargin` | 150 / 300 / 300 / 200 |
+| `ShipReelLeaveUpSpeed` | 200 |
+| `ShipHookMaxShipSpeed` | 3000 |
+| `ShipHookMaxDrift` / `ShipHookLatencyAllowance` / `ShipHookMaxVelocityError` | 600 / 0.3 / 500 |
+
+State: built, compiled and reviewed with the rest of PR B. `Docs/Airship/round2/RESULTS_B.md` lists the ship hook under "Built but not run in PIE".
+
 ## GA_BPGrappleSwing2
 
 The Blueprint child at `Content/Level/GAS/GameplayAbilities/GA_GrappleSwing/GA_BPGrappleSwing2`, added in `73aa727` (2026-10-10) together with updates to `DA_MyInputCofig`, `BP_MyCharMech`, `GA_BeamBP`, `GA_BoostBP`, `GA_Launch` and `GC_Beam`. It uses `InputTag` `Input.Shift` and is granted through `BP_MyCharMech` StartupAbilities. Talal's `808d60c` (2026-10-16) saved it again.
@@ -270,6 +360,7 @@ Both are static, `BlueprintPure`, category Grapple, and read the swing source in
 
 - `GetGrappleSwing2State(Character, OutAnchor, OutRopeLength, bOutTaut)`: true only once the hook has attached (Swing phase). Talal asked where the rope end is (2026-10-10); the answer was this node for Blueprints and the cue's `Location` for the rope visual. For a rope drawn from the hand socket the advice was to keep the physics on the capsule and only draw the visual from the socket, because animation is not predicted.
 - `GetGrappleSwing2Phase(Character, OutPhase)`: where the character is in the arc, -1 where the rope caught, 0 under the anchor, +1 where the auto release lets go. Added in `2a8abed` and rescaled in `c3cb456`; explained on [[Redo3 Mech Swing Animation#GetGrappleSwing2Phase]].
+- Since `1853bc6` both also read a ship reel's source: the moving deck anchor and taut for the state, -1 for the phase ([[#Ship hook reel]]).
 
 ## Key tuning
 
@@ -292,7 +383,7 @@ All in the Class Defaults of `GA_BPGrappleSwing2`. The full list is in the doc's
 | `Swing.RopeObjectTypes` | WorldStatic, WorldDynamic | What the rope can hook and collide with |
 | `bDrawDebug` | false | Search rays, reject reasons, rope |
 
-The ability copies `Swing` into `SharedTuning` on its first activation and reuses it, so changing the tuning at runtime on a live instance has no effect; Class Defaults edits are fine.
+The ship hook settings are listed in [[#Ship hook reel]]. The ability copies `Swing` into `SharedTuning` on its first activation and reuses it, so changing the tuning at runtime on a live instance has no effect; Class Defaults edits are fine.
 
 ## How it changed
 
@@ -318,10 +409,16 @@ The ability copies `Swing` into `SharedTuning` on its first activation and reuse
 - **2026-10-16 `808d60c`.** Talal's commit saved `GA_BPGrappleSwing2` again, added the replicated swing phase on `AMyCharPlayer`, and added two backup copies, `GA_GrappleSwing2 (copy).cpp.bakup` and `GA_GrappleSwing2 (copy).h.backup`. Its change to `GA_GrappleSwing2.cpp` is one trailing blank line.
 - **2026-10-18 11:59 `8743374`: facing direction.** Talal's local edit, committed by the "Unpushed commits count" thread as one of its topic commits: `FindAnchor` uses the actor forward vector instead of the velocity, with the side effects listed in [[#Search direction]].
 - **2026-11-15 14:18 `d334e10`: Blueprint range and cone.** `MaxGrappleDistance` 2000 and `AimAssistConeDeg` 339.5 on `GA_BPGrappleSwing2`, split out of Talal's local changes by the "Push local changes to GitHub" thread.
+- **2026-11-23 14:06 `d935af6`: the air jump comes back on the rope.** From the double jump work: `UMyCharacterMovementComponent` resets the jump count while the swing source is in its Swing phase (`bAirJumpResetsOnSwing`), and a new air jump plays the AirJump montage. Tested in PIE on Template_Default with a TEMP slab to grapple: standalone 24/24, listen server client with 60 ms lag 29/29, listen server host 24/24. Merged as PR #17 (`53198d0`, 14:14). No change to `GA_GrappleSwing2` itself.
+- **2026-11-25 13:39 `1853bc6`: ship hook reel.** The WIP commit of airship round 2 part B added `FRootMotionSource_GrappleReel2`, the ship search and deck target, `ServerValidateReel`, the server drift check and the ship registration to `GA_GrappleSwing2`, the `Arrived` end reason, and section 10 to `Docs/GA_GrappleSwing2.md`. It also moved the client time stamp alignment into a shared `AlignClientTime` helper. Merged with PR #20 on 2026-11-28 20:09 (`88ce97f`); no later commit changed the grapple files.
+- **2026-11-27: pull-in mode planned, not built.** Talal asked: "only when the target under the cursor is lower than the character, do a grapple and roll in (pulled to the surface under the cursor)", with a Blueprint switch. The thread planned it and Talal chose "Below feet" over "Same floor" on a decision card, but no code was written because the coordinator ran threads one at a time with the airship thread first.
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Spider-Man grapple swing ability|Spider-Man grapple swing ability]]: built v1 and v2, the fixes, airborne-only activation, the docs and both artifacts, and the look-direction attach; checked Talal's `GA_Boost` change; also the swing animation side.
+- [[Redo3 Threads#Spider-Man grapple swing ability|Spider-Man grapple swing ability]]: built v1 and v2, the fixes, airborne-only activation, the docs and both artifacts, and the look-direction attach; checked Talal's `GA_Boost` change; also the swing animation side. On 2026-11-27 it planned the pull-in mode for targets below the feet (not built).
+- [[Redo3 Threads#Add double jump before hover mode|Add double jump before hover mode]]: built the air jump reset on the rope and the AirJump montage (`d935af6`) and tested them with a grapple in PIE.
+- [[Redo3 Threads#Merge airship and air jump PRs|Merge airship and air jump PRs]]: opened and merged PR #17 with `d935af6`.
+- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: added the ship hook reel to `GA_GrappleSwing2` as part of airship round 2 part B (`1853bc6`, PR #20).
 - [[Redo3 Threads#Count PCG spline sample points|Count PCG spline sample points]]: gave chat-only C++ lines for searching along the hex path spline, and the warning that they would fail on remote clients.
 - [[Redo3 Threads#Unpushed commits count|Unpushed commits count]]: committed Talal's facing-direction search change as `8743374`.
 - [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: committed the `GA_BPGrappleSwing2` range and aim cone overrides as `d334e10` and flagged the 339.5 degree cone.
@@ -332,7 +429,7 @@ The ability copies `Swing` into `SharedTuning` on its first activation and reuse
 - [[Redo3 Artifact - GA_GrappleSwing2 Map]]: the same reference as one long sheet with sideways-scrolling diagram cards, plus file paths and a one-line description of the controls.
 - [[Redo3 Files - Grapple Swing]]: the design spec `GrappleSwing2_Spec.md` and the design candidates, the cloud-written header, source and patch, `airborne_only.patch`, `look-direction-fix.patch`, the corrected `GA_GrappleSwing2.md`, and the CR_Mech swing notes.
 
-Both artifacts and the doc predate `8743374` and `d334e10`.
+Both artifacts predate `8743374`, `d334e10` and the ship hook. `Docs/GA_GrappleSwing2.md` gained section 10 on the ship hook in `1853bc6` but still describes the velocity-based search.
 
 ## Where it lives
 
@@ -344,6 +441,9 @@ Both artifacts and the doc predate `8743374` and `d334e10`.
 | Blueprints | `/Game/Level/GAS/GameplayAbilities/GA_GrappleSwing/GA_BPGrappleSwing2`, `/Game/Level/GAS/GameplayAbilities/GA_GrappleSwing/GA_GrappleSwing` (v1) |
 | Granted by | `/Game/Level/MechChar/BP_MyCharMech` (StartupAbilities), input in `/Game/Level/PlayerInput/Data/DA_MyInputCofig` |
 | Ground-only boost | `Source/Aura/Public/AbilitySystem/Abilities/GA_Boost.h`, `Source/Aura/Private/AbilitySystem/Abilities/GA_Boost.cpp` |
+| Air jump reset on the rope | `Source/Aura/Public/Character/MyCharacterMovementComponent.h`, `Source/Aura/Private/Character/MyCharacterMovementComponent.cpp` (`IsOnGrappleRope`, `bAirJumpResetsOnSwing`) |
+| Ship hook: ship side and rules | `Source/Aura/Public/Airship/AirshipPawn.h` (`NotifyIncomingReel`, `IncomingReelSafetySeconds`), `Source/Aura/Public/Match/MyMatchTypes.h` (`FMyMatchRules::bGrappleShips`), `Source/Aura/Public/Match/MyMatchSettings.h` (`bShipHookOutsideMatch`), `Source/Aura/Private/Match/MyMatchHUDWidget.cpp` (AIM + GRAPPLE hint) |
+| Ship hook spec and results | `Docs/Airship/round2/SPEC_B.md` (B7), `Docs/Airship/round2/RESULTS_B.md` |
 | NetCore dependency | `Source/Aura/Aura.Build.cs` |
 | Compile fix include | `Source/Aura/Public/EOS/MultiplayerSessionsSubsystem.h` |
 | Reference doc | `Docs/GA_GrappleSwing2.md` |
@@ -356,14 +456,19 @@ Both artifacts and the doc predate `8743374` and `d334e10`.
 - `8743374` turned off the velocity lead of the predicted attach point and the auto-chain apex wait, and makes the fan always follow the camera. Whether that was wanted is not recorded, and `Docs/GA_GrappleSwing2.md` and both artifacts still describe the velocity-based search.
 - `AimAssistConeDeg` 339.5 on `GA_BPGrappleSwing2` (C++ 14) puts the inner aim assist ring almost straight behind the view and flattens the aim score.
 - `/Game/Level/GAS/GameplayCues`, the project's cue path, has no notify asset for `GameplayCue.GrappleRope`, so outside `bDrawDebug` the rope appears to have no visual yet. Talal's [[12-10-2026]] list has "Grapple NS" on it.
-- `GA_JumpHover` is not blocked or cancelled while swinging, as the class comment suggests.
+- No "grappling" tag blocks or cancels `GA_JumpHover` while swinging, as the class comment suggests. Since PR #13 its `ChooseAction` returns a plain jump while a root motion source runs, so space on the rope lets go instead of starting the hover.
 - AI-controlled characters never find an anchor: the search needs a PlayerController.
 - The two `GA_GrappleSwing2 (copy)` backup files from `808d60c` are still in the source folders.
+- Pull-in mode ("grapple and roll in") for surfaces at least 1 m below the feet, with a Blueprint on and off bool: planned on 2026-11-27 with Talal's "Below feet" choice (the ground he stands on still swings), not built. The plan: pull straight to the point under the cursor, stop just short and let go; releasing the button or jumping lets go early with the momentum kept. The thread needs a new device approval when its turn comes.
+- The ship hook has not run in PIE (built and compiled only). On machines that only see the rope cue, the rope end stays at the reel's start point while the ship moves on.
 
 ## Related
 
 - [[Redo3 Mech Swing Animation]]: `Event.Swing`, the CR_Mech swing section, `GetGrappleSwing2Phase` and the replicated swing phase.
 - [[Redo3 Mech Character]]: the mech's other abilities, including `GA_Boost` and `GA_JumpHover`.
+- [[Redo3 Double Jump and Hover]]: the air jump that comes back on the rope, and the AirJump montage.
+- [[Redo3 Matches and Lobby]]: the team matches, lanes and the `bGrappleShips` rule behind the ship hook.
+- [[Redo3 Airship Flight and Controls]]: the airship the ship hook reels onto.
 - [[Redo3 Hex Path and Ranking]]: the hex platforms the rope hooks onto, and when they collapse.
 - [[Redo3 Hex Platform PCG]]: the spline answers from the same thread as the path direction lines.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].

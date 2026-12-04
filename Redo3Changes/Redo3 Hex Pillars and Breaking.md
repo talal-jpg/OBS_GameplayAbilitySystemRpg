@@ -2,19 +2,26 @@
 
 # Hex Pillars and Breaking
 
-AuraRedo3 · redo3 · fa6ad2f..1e23b9d · 2026-10-18 to 2026-11-15
+AuraRedo3 · redo3 · fa6ad2f..2398005 · 2026-10-18 to 2026-11-22
 
 Every hex platform is one instanced static mesh of pillars, `HexPillarsISM` on `AMyHexPlatform`. Top-chain platforms use `HexPillar` with a height per tile; bottom-chain platforms (`BP_MyHexPlatformBottom`) use one tall rock pillar, `SM_HexRockPillar`, at one height for every tile. When a tile collapses, every machine removes its instance. Near the local player (50 m) the pillar is replaced by a Geometry Collection that `UMyHexPillarBreakSubsystem` spawns, crumbles and removes under one world-wide budget: one of three height-matched GCs on top platforms, `GC_HexRockPillar_H100` on bottom ones. Between 50 and 200 m a tile adds a baked far-break instance to a shared ISM instead (once a far-break mesh is set), and further out it just vanishes. Without a GC set, a tile still falls the old way, as a skeletal mesh playing a baked rigid body animation.
 
-In order: on 2026-10-18 Talal's own `M_Pillar1` changes, the pillar meshes and a second pillar material, `M_Pillar2`, were committed from his working copy. On 2026-10-20 he asked to "rotate each instance so that it faces the +X axis out and -X to the center of the platform", and that only tiles near the locally controlled player play their break. On 2026-10-24 he asked whether LODs or switching instances off was better, then for the bottom chain to use `HexPillarBottom`, LODs on all meshes and top pillars that break into Geometry Collections instead of the skeletal animation. On 2026-10-25 he asked for an ISM path for tiles further than 50 m that sends each instance's activation time and speed, so he can play a baked vertex animation. From 2026-10-31 he asked for a stylised cliff pillar from his reference, which became three small pillar meshes and then a 173 x 200 x 1000 hex rock pillar with an ice top, edge snow and glacier sides from an ArtStation material. On 2026-11-15: "make gcs and activate for the bottom pillars as well, for Hexplatforms".
+In order: on 2026-10-18 Talal's own `M_Pillar1` changes, the pillar meshes and a second pillar material, `M_Pillar2`, were committed from his working copy. On 2026-10-20 he asked to "rotate each instance so that it faces the +X axis out and -X to the center of the platform", and that only tiles near the locally controlled player play their break. On 2026-10-24 he asked whether LODs or switching instances off was better, then for the bottom chain to use `HexPillarBottom`, LODs on all meshes and top pillars that break into Geometry Collections instead of the skeletal animation. On 2026-10-25 he asked for an ISM path for tiles further than 50 m that sends each instance's activation time and speed, so he can play a baked vertex animation. From 2026-10-31 he asked for a stylised cliff pillar from his reference, which became three small pillar meshes and then a 173 x 200 x 1000 hex rock pillar with an ice top, edge snow and glacier sides from an ArtStation material. On 2026-11-15: "make gcs and activate for the bottom pillars as well, for Hexplatforms". On 2026-11-22 he asked for platforms to start collapsing behind the leader's platform, for all platforms at the same distance to start together and "finish all their tiles also at the same time", and for the collapse to speed up further back on an eased curve.
 
-State now (origin/redo3): all of it shipped. Most of the work was done on Talal's PC between 2026-10-20 and 2026-11-05 and reached git in the push thread's 2026-11-15 14:18 batch (`3d05747`, `613707b`, `b5ff0ef`, `fa0ee5e`, `7b295de`), so those commit dates are not the work dates. The bottom pillar GC came the same day as PR #5 (`005aca9`, `3e4c700`, `37fe470`, merged as `25efc1e`), and the glacier textures last (`1e23b9d`). Pillar breaks are local and cosmetic: only the collapse (`ActivatedTiles`) replicates, and a dedicated server spawns nothing. The far breaks still need Talal's baked meshes. Meshes, materials and GCs are binary, so their detail here comes from the commit messages and the thread notes.
+State now (origin/redo3): all of it shipped. Most of the work was done on Talal's PC between 2026-10-20 and 2026-11-05 and reached git in the push thread's 2026-11-15 14:18 batch (`3d05747`, `613707b`, `b5ff0ef`, `fa0ee5e`, `7b295de`), so those commit dates are not the work dates. The bottom pillar GC came the same day as PR #5 (`005aca9`, `3e4c700`, `37fe470`, merged as `25efc1e`), and the glacier textures last (`1e23b9d`). PR #15 (`f98d37d`, `2398005`, merged as `7e9b39b` on 2026-11-23) changed when the tiles fall: only platforms behind the lead's platform collapse, and each takes one duration whatever its size, 60 s right behind the lead easing to 20 s far behind ([[#Collapse order and timing]]). Pillar breaks are local and cosmetic: only the collapse (`ActivatedTiles`) replicates, and a dedicated server spawns nothing. The far breaks still need Talal's baked meshes. Meshes, materials and GCs are binary, so their detail here comes from the commit messages and the thread notes.
 
 ## Mind map
 
 ```mermaid
 mindmap
   root((Hex Pillars and Breaking))
+    Collapse order
+      CollapseStartBehindLead
+      UpdateCollapse
+      Same duration for every size
+      Sixty s near to twenty s far behind
+      Chain length from tile count
+      Start platform
     Pillar grid
       HexPillarsISM
       HexPillar top tiles
@@ -68,6 +75,33 @@ mindmap
 
 ## How it works
 
+### When the tiles fall
+
+```mermaid
+flowchart TD
+  RK["AMyGameState: UpdatePlayerRanking"] --> AP["ActivatePlatformsUpTo: lead platform distance minus CollapseStartBehindLead 1 cm"]
+  AP --> NL["NotifyLeadLanded on every platform behind it, LeadLandedTime stamped"]
+  SP["Start platform: players were on it, lead now on another platform"] --> NL
+  NL --> TRY{"TryStartCollapsing: bBridgesReady too?"}
+  BR["NotifyBridgesReady from the bridge planner"] --> TRY
+  TRY -- "yes" --> SC["StartCollapsing: CollapseTotalTiles, CollapseChainLength"]
+  SC --> UC["UpdateCollapse every 0.1 s, first chain 0.5 s after LeadLandedTime"]
+  UC --> DUR["GetCollapseDuration: 60 s near the lead, eased to 20 s far behind"]
+  DUR --> PROG["CollapseProgress grows by elapsed time over the duration, tile target"]
+  PROG --> RC["ActivateRandomChain while a whole chain fits under the target"]
+  RC --> AC["ActivateChain: tile i after i x CollapseTileStep 0.1 s"]
+  AC --> AH["ActivateHex: ActivatedTiles, ActivateHexLocal"]
+  UC -- "HexMap empty" --> STOP["Timer cleared"]
+```
+
+1. `AMyGameState::UpdatePlayerRanking` (server) ranks the players by the `SplineDistance` of the platform each last landed on ([[Redo3 Hex Path and Ranking#Player ranking]]) and calls `ActivatePlatformsUpTo(lead platform distance - CollapseStartBehindLead)`. With `CollapseStartBehindLead` at 1 cm every platform behind the lead's platform is activated, while the lead's own platform and the ring platforms that share its distance wait until he moves on. `ActivatedSplineDistance` never goes down.
+2. Every platform at or below that distance gets `NotifyLeadLanded` in the same moment: it latches `bLeadLanded`, stamps `LeadLandedTime` and freezes the bridge path. A platform that spawns later finds itself behind `GetActivatedSplineDistance()` in `TryStartCollapsing` and latches the same way.
+3. The start platform placed in the level has no `SplineDistance`. `UpdateLeadState` (every `LeadCheckInterval`, 0.1 s) sets `bPlayersVisited` once any player stands on it and calls `NotifyLeadLanded` once the lead stands on another `AMyHexPlatform`, so it never collapses under the lead.
+4. `TryStartCollapsing` calls `StartCollapsing` once `bBridgesReady` is set as well (or straight away with `bCollapseOnlyWhenLeadLands` off). The gate is on [[Redo3 Hex Path and Ranking#The collapse gate]].
+5. `StartCollapsing` counts the tiles into `CollapseTotalTiles`, works out `CollapseChainLength` and starts the looping `UpdateCollapse` timer (`CollapseUpdateInterval`, 0.1 s). The first chain is timed `FirstCollapseDelay` (0.5 s) after `LeadLandedTime`, not after the bridges, so a platform whose bridges were built late catches up with the others at its distance.
+6. Each `UpdateCollapse` re-reads `GetCollapseDuration()`, advances `CollapseProgress` by the elapsed time over it and starts chains with `ActivateRandomChain` while a whole chain still fits under the tile target ([[#Collapse order and timing]]).
+7. `ActivateChain` drops tile 0 at once and tile i after `i * CollapseTileStep` (0.1 s), each through `ActivateHex`, which adds it to the replicated `ActivatedTiles` and runs `ActivateHexLocal` (next section). The timer clears itself once `HexMap` is empty.
+
 ### One tile breaking
 
 ```mermaid
@@ -89,7 +123,7 @@ flowchart TD
   F --> FP["Far pool ISM: custom data time and speed, slot freed after Length over Speed"]
 ```
 
-1. The server collapses tiles in chains (`ActivateChain`, one tile every 0.1 s, see [[Redo3 Hex Path and Ranking#Collapse timing]]). `ActivateHex` adds the tile to the replicated `ActivatedTiles` and runs `ActivateHexLocal` itself; clients run it from `OnRep_ActivatedTiles`.
+1. The server collapses tiles in chains (`ActivateChain`, one tile every `CollapseTileStep` 0.1 s, see [[#When the tiles fall]]). `ActivateHex` adds the tile to the replicated `ActivatedTiles` and runs `ActivateHexLocal` itself; clients run it from `OnRep_ActivatedTiles`.
 2. `ActivateHexLocal(Coord, bPlayEffect)` reads the instance's world transform and copies its `NumCustomDataFloats` (5) custom data floats before `RemoveHexInstance` removes it. The tile joins `LocalActivatedTiles`.
 3. `GetLocalPlayerDistance2D` gives the horizontal distance from the tile to the first local player's pawn, or its camera without a pawn. In range means a local player within `BreakEffectsMaxDistance` (5000 cm); far means out of range but within `FarBreakMaxDistance` (20000 cm, 0 = no limit), with `bPlayEffect` set.
 4. A far tile plays `PlayFarBreak` with `FarBottomPillar` or `FarTopPillar` at `GetPillarAnimRate(ScaleZ)`, unless it is already past `PlatformMaxDrawDistance` ([[#Far breaks]]). This goes before the broadcast, so at the `FarBreakMaxActive` cap the pillar gets its slot before its props.
@@ -120,6 +154,54 @@ sequenceDiagram
 - `UMyHexPillarBreakSubsystem` is a `UTickableWorldSubsystem` that only exists in Game and PIE worlds and never on a dedicated server (`ShouldCreateSubsystem`). A listen server breaks its own tiles like any client.
 - Every machine makes its own pieces from its own copy of the collapse, so the pieces differ between machines. They are cosmetic: by default they do not block pawns or traces.
 - A client that receives a platform after tiles fell removes them in `BeginPlay` with `ApplyActivatedTiles(false)`: no pieces, no far breaks.
+
+## Collapse order and timing
+
+PR #15 (2026-11-22) replaced the chain-interval timing described in [[Redo3 Hex Path and Ranking#Collapse timing]]: a chain of 15 tiles every 5 s at the lead down to every 1.5 s far behind, and small platforms gone in one chain after 20 s. Now every platform takes one duration from its first chain to its last tile, whatever its size, so platforms activated together at the same `SplineDistance` start together and lose their last tile together; a small one just drops single tiles more slowly.
+
+### Settings
+
+All on `AMyHexPlatform` in the category "Hex Platform|Collapse" and used on the server only, except the first, which is on `AMyGameState` under "Player Ranking" (`EditDefaultsOnly`).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `CollapseStartBehindLead` | 1 cm | How far the lead's platform must be ahead of a platform's `SplineDistance` before that platform activates |
+| `CollapseDurationNearLead` | 60 s | Whole collapse while the platform is up to `CollapseEaseStartDistance` behind the lead's platform |
+| `CollapseDurationFarBehind` | 20 s | Whole collapse from `CollapseFarBehindDistance` back |
+| `CollapseEaseStartDistance` | 5000 | Layout cm (scaled by `HexRadius / 100`), about one centre platform spacing |
+| `CollapseFarBehindDistance` | 25000 | Layout cm, as above |
+| `CollapseEaseExponent` | 2 | Shape of the speed-up: 1 linear, 2 ease in, higher later and harder |
+| `CollapseSpeedCurve` | none | Optional `UCurveFloat` that replaces the exponent: X 0 to 1 between the two distances, Y 0 to 1 from the slowest to the fastest speed |
+| `CollapseChainsPerPlatform` | 12 | About how many chains a platform collapses in |
+| `CollapseMinChainLength`, `CollapseMaxChainLength` | 1, 15 | Clamp on the chain length |
+| `CollapseTileStep` | 0.1 s | Between the tiles of one chain |
+| `FirstCollapseDelay` | 0.5 s | From activation to the first chain, the same for every platform |
+| `CollapseUpdateInterval` | 0.1 s | How often `UpdateCollapse` runs |
+
+- Removed in `f98d37d`: `CollapseIntervalAtLead` (5 s), `CollapseIntervalFarBehind` (1.5 s), `CollapseFalloffDistance` (10000), `SmallPlatformMaxTiles` (15) and `SmallPlatformFirstCollapseDelay` (20 s). The thread found no Blueprint that overrode them.
+- `BP_MyHexPlatform` was last saved in `3e4c700` (2026-11-15), before these settings existed, so in git they run on the C++ defaults above.
+
+### Duration by distance
+
+- `GetCollapseSpeedAlpha` takes `Behind = max(lead distance - SplineDistance, 0) / (HexRadius / 100)`, in the same layout cm as the PCG, with the lead distance from `AMyGameState::GetLeadSplineDistance()` (the first-ranked player's platform). Without a lead distance or a `SplineDistance` it returns 0, the slowest.
+- The linear position `(Behind - CollapseEaseStartDistance) / (CollapseFarBehindDistance - CollapseEaseStartDistance)`, clamped to 0 to 1, is raised to `CollapseEaseExponent` or read through `CollapseSpeedCurve`.
+- `GetCollapseDuration` eases the speed, not the duration: `1 / Lerp(1 / 60, 1 / 20, alpha)`. Halfway between the two distances (15000 layout cm behind, 300 m at HexRadius 200) alpha is 0.25 and a platform takes 40 s.
+- The duration is re-read on every update, so a collapsing platform speeds up as the lead moves away.
+
+### The same finish for every size
+
+- **Chain length.** `GetCollapseChainLength` gives `round(tiles / CollapseChainsPerPlatform)` clamped to 1 to 15, and `StartCollapsing` caps it at half the tiles (for two tiles or more), so every platform has at least two chains. A 7-tile platform drops single tiles, a 37-tile one chains of 3, one of 180 tiles or more chains of 15.
+- **Target.** `UpdateCollapse` aims at `First + floor(CollapseProgress * (Total - First))` reserved tiles. `First` is the first chain (at most `Total - 1` tiles), which goes at once with the other platforms at this distance.
+- **Progress.** `CollapseProgress` grows by the elapsed time over a reserve time: the duration minus the last chain's own spread, `(CollapseChainLength - 1) * CollapseTileStep`, but at least half the duration. So the last tile still falls when the duration is up.
+- **Last chain at the end.** A chain is reserved only once the target covers all of it (`Reserved + min(CollapseChainLength, Free) <= Target`), so the last one, whatever is left, goes exactly at progress 1. A chain that comes out short (it ran into fallen tiles) brings the next one forward.
+- **One tile.** A one-tile platform has no first chain: its tile goes with the other platforms' last tiles.
+- **Tiles gone another way.** `UpdateCollapse` counts tiles taken by something else (the Burrower's rotor, [[#Other callers]]) as reserved, so the rest keeps to the schedule, and `ActivateHex` drops the reservation of a tile that already fell.
+- **Picking a chain.** `ActivateRandomChain(Length)` picks a random tile not in `PendingActivationTiles`, random-walks `GenerateChain` from it and reserves the whole chain at once; with `Length` free tiles or fewer it takes them all. It returns how many it reserved, and `CountFreeTiles` counts the rest. It replaced `GenerateAndActivateChainFromRandomSelectedGrid` and its `constexpr` chain length of 15.
+
+### Tests
+
+- An independent review of `f98d37d` found four bugs, all fixed in `2398005`: big platforms finished 3 to 5 s before small ones at the same distance, a one-tile platform lost its tile at once, the level start platform never collapsed, and the props scheduler could give one platform two slots ([[Redo3 Hex Tile Props#The tile props scheduler]]). After the fix all sizes finished within 0.4 s of each other in simulation.
+- A Play test that finished on 2026-11-23 01:51 passed: the leader's platform holds while he stands on it, platforms at the same distance lose their last tile within 0.5 s of each other, platforms further back go faster, the start platform collapses, and no new warnings appeared.
 
 ## The pillar grid
 
@@ -306,13 +388,13 @@ The "CPU profile during play" thread recorded a 207 s PIE (3,445 frames) on 2026
 
 ## Debug commands
 
-- `Aura.BreakTopPlatform [Chains=1] [X Y Z] [Bottom=0]` (not in shipping builds, run on the server): collapses `Chains` chains (0 = every tile at once) of the top platform, or with `Bottom` 1 the bottom platform, nearest the point or the local pawn, through the normal replicated path (`DebugBreakTiles`).
+- `Aura.BreakTopPlatform [Chains=1] [X Y Z] [Bottom=0]` (not in shipping builds, run on the server): collapses `Chains` chains of up to `CollapseMaxChainLength` (15) tiles each (0 = every tile at once, `ActivateRandomChain` since `f98d37d`) of the top platform, or with `Bottom` 1 the bottom platform, nearest the point or the local pawn, through the normal replicated path (`DebugBreakTiles`).
 - `Aura.PillarBreakStats`: the subsystem's counts.
 - `Aura.PillarBreak.Lumen -1, 0 or 1`: the Lumen override for new pieces.
 
 ## Other callers
 
-The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldBox(BoxToWorld, BoxExtent)` and `CouldWorldBoxTouchTiles`. On the server it collapses every standing tile whose pillar touches the box through `ActivateHex`, so the break, props, bridges and minimap follow; it does nothing until the bridges are built. The Burrower's rotor calls it ([[Redo3 Burrower]]).
+The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldBox(BoxToWorld, BoxExtent)` and `CouldWorldBoxTouchTiles`. On the server it collapses every standing tile whose pillar touches the box through `ActivateHex`, so the break, props, bridges and minimap follow; it does nothing until the bridges are built. The Burrower's rotor calls it ([[Redo3 Burrower]]). Since PR #15 the platform's own collapse counts the tiles the rotor took as reserved and keeps to its schedule. PR #23 (`738e235`) lets the Burrower collapse a whole bridge by touching it; its one change in `MyHexPlatform` keeps the walkway to such a bridge ([[Redo3 Burrower]]).
 
 ## Gotchas
 
@@ -323,6 +405,8 @@ The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldB
 - `bBreakingTileInEffectsRange` and `bBreakingTileFar` are only valid during the `OnHexTileActivated` broadcast.
 - The budget is read from each queued break, so the header asks to keep `TopPillarBreak`'s budget the same on every platform class.
 - The GC pieces are cosmetic and differ per machine; nothing may depend on where they land.
+- The lead's own platform does not collapse while he is on it: it is only activated once his platform distance is more than `CollapseStartBehindLead` ahead of it. Tiles vanishing under a player right after landing are the Burrower's rotor, not the collapse (the collapse thread's answer to Talal).
+- The collapse duration is per platform, not per tile: a small platform drops single tiles slowly and a big one chains of up to 15, and both finish together.
 
 ## How it changed
 
@@ -342,6 +426,9 @@ The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldB
 - **2026-11-15 14:30** `3e4c700`: `GC_HexRockPillar_H100`, its source, `M_SmallPillarLines_GC`, `MI_SmallPillar_HexRock_GC` and the Blueprint setting.
 - **2026-11-15 15:05** `37fe470`: the `ActivateHexLocal` comment. PR #5 merged as `25efc1e` at 19:45.
 - **2026-11-15 15:09** `1e23b9d`: the `T_GlacierIce_*` textures, once the licence question was answered.
+- **2026-11-22 15:51** `f98d37d`: after Talal's ask that day, `AMyGameState` activates only the platforms behind the lead's platform (`CollapseStartBehindLead`), every platform collapses in one duration eased by its distance behind the lead (`UpdateCollapse`, `GetCollapseDuration`, `GetCollapseSpeedAlpha`, `GetCollapseChainLength`, `ActivateRandomChain`, `CountFreeTiles`), and the start platform starts once the lead stands on another platform. The interval settings and the 20 s small-platform delay were removed. The same commit added the nearest-first tile props scheduler ([[Redo3 Hex Tile Props#The tile props scheduler]]) and rewrote the collapse table in `Docs/Burrower/hex_api.md`. Made on `claude/project-thread-8j5n1r`.
+- **2026-11-22 16:29** `2398005`: the review fixes. The last chain waits for the end of the schedule, every platform gets at least two chains, a one-tile platform loses its tile with the others' last tiles, the start platform remembers players stood on it (`bPlayersVisited`), and the props scheduler no longer gives one platform two slots.
+- **2026-11-23 07:06** `7e9b39b`: PR #15 merged into redo3 after the Play test passed, and Talal's AuraRedo3 was fast-forwarded with the other threads' local changes kept.
 
 ## Threads that worked on it
 
@@ -359,6 +446,7 @@ The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldB
 - [[Redo3 Threads#Rocks and ruins on hex tiles|Rocks and ruins on hex tiles]]: documented the tile collapse from `ActivateHexLocal` to the props, and left the pillar materials out of its merge.
 - [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]: added `ActivateTilesInWorldBox` for the rotor, merged in PR #8.
 - [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: merged the outward pillars as `69cdf95` and committed the batch from Talal's PC.
+- [[Redo3 Threads#Tune platform collapse and build order|Tune platform collapse and build order]]: reworked when and how fast platforms collapse (`f98d37d`, `2398005`, PR #15), had it reviewed and play-tested it.
 
 ## Artifacts and files
 
@@ -380,6 +468,9 @@ The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldB
 | What | Path |
 |---|---|
 | Platform side | `Source/Aura/Public/Actors/MyHexPlatform.h` ("Hex Platform\|Assets", "Hex Platform\|Optimization", "Hex Platform\|Far Break", `BreakEffectsMaxDistance`) and `Source/Aura/Private/Actors/MyHexPlatform.cpp` (`BuildHexGrid`, `ActivateHex`, `ActivateHexLocal`, `GetPillarAnimRate`, `GetTopPillarCollection`, `GetPillarCollection`, `GetPillarBreakSettings`, `GetTileMesh`, `PlayFarBreak`, `DebugBreakTiles`, `Aura.BreakTopPlatform`) |
+| Collapse timing | `MyHexPlatform.h` ("Hex Platform\|Collapse"), `MyHexPlatform.cpp` (`NotifyLeadLanded`, `TryStartCollapsing`, `StartCollapsing`, `UpdateCollapse`, `GetCollapseDuration`, `GetCollapseSpeedAlpha`, `GetCollapseChainLength`, `ActivateRandomChain`, `CountFreeTiles`, `ActivateChain`, `UpdateLeadState`) |
+| Activation behind the lead | `Source/Aura/Public/MyGameState.h` (`CollapseStartBehindLead`, `GetActivatedSplineDistance`), `Source/Aura/Private/MyGameState.cpp` (`UpdatePlayerRanking`, `ActivatePlatformsUpTo`, `GetLeadSplineDistance`) |
+| Collapse step table | `Docs/Burrower/hex_api.md` (section 1, with line numbers) |
 | Break subsystem | `Source/Aura/Public/Actors/MyHexPillarBreakSubsystem.h` (`FHexFarBreakMesh`, `FHexPillarGCVariant`, `FHexPillarBreakSettings`), `Source/Aura/Private/Actors/MyHexPillarBreakSubsystem.cpp` (`Aura.PillarBreak.Lumen`, `Aura.PillarBreakStats`, `LogHexPillarBreak`) |
 | Platform Blueprints | `/Game/Assets/MyPlatform/BP_MyHexPlatform`, `/Game/Assets/MyPlatform/BP_MyHexPlatformBottom` |
 | Pillar meshes | `/Game/Assets/MyPlatform/geo/SM/HexPillar`, `geo/SM/HexPillarBottom`, `geo/SmallPillars/SM_HexRockPillar` |
@@ -400,14 +491,16 @@ The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldB
 - The open-side bits are not rewritten when a neighbour falls, so standing pillars keep the edge look they were built with.
 - A `HexPillarBottomScaleZ` other than 1 stretches the bottom GC.
 - The profile's suggestions (shorter debris life, fewer collision bodies on the falling pillars) were not taken up as such.
+- The new collapse settings have only their C++ defaults in git (`BP_MyHexPlatform` has not been saved since they were added), and `CollapseSpeedCurve` is unset.
+- After the PR #15 merge another thread's staged, comment-only edit in `MyHexPlatform.h` was set aside and re-applied on Talal's PC; it is still uncommitted there.
 - A falling pillar GC piece under Nanite was not checked in a close-up, the top drift look still needs Talal's check, the GPU cost of the ice parallax was never measured, and the `IceDepth` 0.18 override on `MI_SmallPillar_Sculpt` no longer does anything.
 
 ## Related
 
-- [[Redo3 Hex Tile Props]]: the props that break with each tile, the tile infos and the tile to ISM map.
+- [[Redo3 Hex Tile Props]]: the props that break with each tile, the tile infos, the tile to ISM map and the nearest-first props scheduler.
 - [[Redo3 Hex Look and Atmosphere]]: the ice look, ink, snow, edge fog and fog fade on the pillar materials.
 - [[Redo3 Hex Platform PCG]]: how the lower and upper chains spawn the top and bottom platforms.
-- [[Redo3 Hex Path and Ranking]]: when platforms start collapsing and how the chains run.
+- [[Redo3 Hex Path and Ranking]]: the ranking that picks the lead, the collapse gate and the chain timing before PR #15.
 - [[Redo3 Hex Bridges]]: the bridges that fall when their end tiles break.
 - [[Redo3 Burrower]]: the creature whose rotor breaks tiles on its branch.
 - [[Redo3 Engine Tools and Assets]]: the profiling setup, the Vulkan workaround and the editor material commands.

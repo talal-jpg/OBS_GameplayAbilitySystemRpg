@@ -2,13 +2,13 @@
 
 # Engine Tools and Assets
 
-AuraRedo3 · redo3 · b9a224f..cd6db8b · 2026-10-10 to 2026-11-15
+AuraRedo3 · redo3 · b9a224f..e4c98b7 · 2026-10-10 to 2026-11-28
 
-This page holds everything in AuraRedo3 that is not one game system: the renderer and Vulkan settings in the project config, the profiling that led to them, the editor-only console commands that scripts use to edit materials, the plugins and modules the project now needs, the repo hygiene (ignored marketplace packs, StartupMap commits, stray copy files), the assets made outside Unreal in Blender and Houdini, and the housekeeping threads that pushed Talal's local work and kept his PC awake.
+This page holds everything in AuraRedo3 that is not one game system: the renderer and Vulkan settings in the project config, the profiling that led to them, the editor-only console commands that scripts use to edit materials, the plugins and modules the project now needs, the repo hygiene (ignored marketplace packs, StartupMap commits, stray copy files), the assets made outside Unreal in Blender and Houdini, the test harnesses and the shared Unreal lock that let several threads use one PC, and the housekeeping threads that pushed Talal's local work and kept his PC awake.
 
-Most of it came from questions Talal asked while other work was running: "where have I disabled nanite", why a second Play In Editor (PIE) session lags "even if I close and play again without restarting the editor", how many commits are not pushed, and "commit and push with proper comments all the work". The airship came from a direct ask to "set up mcp with blender on my PC" and "model a game ready asset". The editor commands were written by the beam and ink-line threads, because the UE 5.8 Python material API could not do what they needed.
+Most of it came from questions Talal asked while other work was running: "where have I disabled nanite", why a second Play In Editor (PIE) session lags "even if I close and play again without restarting the editor", how many commits are not pushed, and "commit and push with proper comments all the work". The airship came from a direct ask to "set up mcp with blender on my PC" and "model a game ready asset". The editor commands were written by the beam and ink-line threads, because the UE 5.8 Python material API could not do what they needed. The static airship from that Blender work became a rigged, flying ship from 2026-11-22; that part is on [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]].
 
-State now (origin/redo3): Nanite is on, dynamic GI is off and GI and reflection quality are pinned at 1; a `[SystemSettings]` block works around a Vulkan swapchain crash and a VRAM eviction slowdown on the 8 GB GPU; seven `Aura.*` material commands are built into the editor; `AllToolsets`, `ModelContextProtocol`, `MassGameplay` and `PCGNiagaraInterop` are enabled; the two Fab packs stay out of git; and `SM_Airship`, `AirExplo_ftc` and the Mech Sentinel source art are in the repo. Six of the nine commits here are part of the 2026-11-15 14:18 batch, which holds work done on Talal's PC from about 2026-10-18 to 2026-11-15. The real work dates are given below where the threads record them.
+State now (origin/redo3): Nanite is on, dynamic GI is off and GI and reflection quality are pinned at 1; a `[SystemSettings]` block works around a Vulkan swapchain crash and a VRAM eviction slowdown on the 8 GB GPU; seven `Aura.*` material commands are built into the editor; `AllToolsets`, `ModelContextProtocol`, `MassGameplay` and `PCGNiagaraInterop` are enabled, and `Aura.Build.cs` adds `AIModule` for the Burrower and `ControlRig`, `RigVM` and `PhysicsCore` for the airship; the two Fab packs stay out of git; `SM_Airship`, `AirExplo_ftc` and three `SourceArt` folders (Mech Sentinel, Burrower, Airship) are in the repo; and `Docs/Airship`, `Docs/Burrower` and `Docs/BeamSplash` hold the editor scripts and PIE harnesses the threads tested with. Six of the nine commits here are part of the 2026-11-15 14:18 batch, which holds work done on Talal's PC from about 2026-10-18 to 2026-11-15. The real work dates are given below where the threads record them.
 
 ## Mind map
 
@@ -45,6 +45,7 @@ mindmap
       MassGameplay
       PCGNiagaraInterop
       Build cs dependencies
+      ControlRig RigVM PhysicsCore for the airship
       DefaultMass ini
     Repo hygiene
       Fab packs ignored
@@ -53,12 +54,21 @@ mindmap
       Stray copy files
     Made outside Unreal
       SM_Airship from Blender MCP
+      Airship rig and detail
       AirExplo_ftc from Houdini
       Mech Sentinel source art
+      Burrower source art
+    Test harnesses
+      Shared Unreal lock
+      One editor at a time
+      Project clones
+      13 GB memory cap
+      PIE harness scripts in Docs
+      Offline flight bench
     Housekeeping on the PC
       Unpushed commit count
       Pushing local work
-      Keeping the PC awake
+      Keeping the PC awake four times
       Disk full from core dumps
 ```
 
@@ -72,6 +82,9 @@ flowchart TD
     ED --> MCP["ModelContextProtocol server on port 8000, shared by threads"]
     ED --> CMD["Aura.* console commands (WITH_EDITOR only)"]
     MCP --> PY["Thread scripts and editor tools"]
+    LOCK["Shared Unreal lock (.ue_lock)"] --> CLONE["Project clones: _BurrowerWork, _AirshipWork, _BeamSplashWork"]
+    CLONE --> HARN["PIE harnesses in Docs/*/scripts"]
+    HARN --> RES["Test results and screenshots in Docs"]
     PY --> CMD
     CMD --> MAT["Material or material function edited, then saved"]
     BL["Blender 4.5.3 + Blender MCP"] --> SHIP["SM_Airship.fbx and comic ink textures"]
@@ -80,17 +93,19 @@ flowchart TD
     SHIP --> IMP["Imported into /Game; airship and explosion placed in StartupMap"]
     EXPLO --> IMP
     SENT --> IMP
+    RES --> GIT
     IMP --> GIT["Topic commits on redo3 (Fab packs and backups left out)"]
     MAT --> GIT
 ```
 
-1. **Plugins.** `Aura.uproject` enables `AllToolsets` and `ModelContextProtocol` (Talal's `9c04634`, 2026-10-04). The threads that ran on Talal's PC drove the open editor through its Model Context Protocol (MCP) server. The server listened on port 8000 and was shared between threads, so restarts and PIE runs were scheduled through the coordinator. `MassGameplay` (`8dce75b`) brings the Mass modules for the Mech Sentinel swarm, and `PCGNiagaraInterop` (`cd6db8b`) is the engine's PCG and Niagara data exchange plugin.
+1. **Plugins.** `Aura.uproject` enables `AllToolsets` and `ModelContextProtocol` (Talal's `9c04634`, 2026-10-04). The threads that ran on Talal's PC drove the open editor through its Model Context Protocol (MCP) server. The server listened on port 8000 and was shared between threads, so restarts and PIE runs were scheduled through the coordinator. `MassGameplay` (`8dce75b`) brings the Mass modules for the Mech Sentinel swarm, and `PCGNiagaraInterop` (`cd6db8b`) is the engine's PCG and Niagara data exchange plugin. `Source/Aura/Aura.Build.cs` adds the private modules the new systems need: `AIModule` for the Burrower's AI controller (`a414ca9`, 2026-11-21) and `ControlRig`, `RigVM` and `PhysicsCore` for the airship's anim instance and hull physical material (`e4c98b7`, 2026-11-23).
 2. **Renderer settings.** `[/Script/Engine.RendererSettings]` in `Config/DefaultEngine.ini` turns Nanite on (`r.Nanite.ProjectEnabled=True`, line 52) and dynamic GI off (`r.DynamicGlobalIlluminationMethod=0`, line 47), keeps Lumen reflections (`r.ReflectionMethod=1`) and virtual shadow maps (`r.Shadow.Virtual.Enable=1`), and sets `r.Lumen.FinalGatherMethod=0`. A `[ConsoleVariables]` section pins `sg.GlobalIlluminationQuality` and `sg.ReflectionQuality` at 1 (`82f5399`).
 3. **Vulkan.** `[SystemSettings]` (lines 137 to 147) sets `r.Vulkan.KeepSwapChain=0` against the swapchain assert when i3 hides the editor window, `r.Vulkan.EvictionLimitPercentage=100` against the second-PIE slowdown, and smaller pools: `r.Streaming.PoolSize=500` and `r.RenderTargetPoolMin=100` (`e5d0fec`).
 4. **Mass.** `Config/DefaultMass.ini` unregisters the engine's `MassReplicationProcessor` and registers `MechSentinelReplicationProcessor` in its place (`6d1bd6b`), because UE 5.8.2 asserts "Query not found" once a client connects.
 5. **Editor commands.** Two editor-only files in `Source/Aura/Private/StaticLib/` register seven console commands with `FAutoConsoleCommand` inside `#if WITH_EDITOR`. Scripts call them by name to do what Python cannot: clear stale inline constants, add or resize comment boxes, link named reroutes, add a pin to a Set Material Attributes node and move the root node (`ce1125d`). The asset is then saved.
-6. **Assets from outside Unreal.** Blender (driven through Blender MCP on Talal's PC) made `SM_Airship` and its comic ink textures (`b895169`). Talal's Houdini scene `HexPillarSetup` made `AirExplo_ftc` (`02703a2`). A Blender script run in the cloud made the Mech Sentinel meshes in `SourceArt/MechSentinel` (`d1b8b03`). The meshes were imported into `/Game`, and StartupMap places the airship and the explosion.
+6. **Assets from outside Unreal.** Blender (driven through Blender MCP on Talal's PC) made `SM_Airship` and its comic ink textures (`b895169`). Talal's Houdini scene `HexPillarSetup` made `AirExplo_ftc` (`02703a2`). A Blender script run in the cloud made the Mech Sentinel meshes in `SourceArt/MechSentinel` (`d1b8b03`). The meshes were imported into `/Game`, and StartupMap places the airship and the explosion. From 2026-11-22 the airship was rigged and detailed in Blender with scripts in `SourceArt/Airship` (see [[Redo3 Airship Model and Rig]]).
 7. **Git.** The "Push local changes to GitHub" thread sorted Talal's working copy into topic commits. The Fab packs are in `.gitignore` (`cedd511`), and backup and test copies were left untracked.
+8. **Testing on one PC.** From 2026-11-21 the threads that needed Unreal took turns through a lock directory, worked in their own clones of the project, and ran Play In Editor (PIE) tests from harness scripts that are committed under `Docs/` with their results.
 
 ## Renderer settings: Nanite on, dynamic GI off
 
@@ -287,6 +302,8 @@ On 10-10 the minimap thread's merge into redo3 was blocked by untracked older `G
 
 ### SM_Airship from Blender, through Blender MCP
 
+This section covers the Blender MCP setup and the static ship of 2026-10-30 and 10-31. The rig, the deck props, the turrets and the round 3 detail that followed from 2026-11-22 are on [[Redo3 Airship Model and Rig]].
+
 Talal asked to "download everything needed to set up mcp with blender on my PC and set it up", then to "model a game ready asset" from Leo Li's yellow sky-pirate airship on Pinterest. He added "Don't make procedural material in blender, make textures that can be imported in unreal".
 
 **Setup (2026-10-30):**
@@ -314,7 +331,7 @@ Before each change the session saved a backup `.blend`.
 - `M_Airship`: lit, `T_Airship_ComicLines` in Base Color, roughness 0.9
 - `T_Airship_ComicLines` and `T_Airship_ComicMask` (mask settings)
 
-StartupMap places the ship as a test placement.
+StartupMap places the ship as a test placement. On 2026-11-23 the drivable ship replaced it: `BP_AirshipPawn` uses this `SM_Airship` as its simulated hull and `SK_Airship` as its visual ([[Redo3 Airship Flight and Controls]]).
 
 ### AirExplo_ftc from Houdini
 
@@ -322,7 +339,7 @@ StartupMap places the ship as a test placement.
 
 ### Mech Sentinel source art
 
-`SourceArt/MechSentinel/` (from `d1b8b03`, 2026-11-15 14:27, with scripts added up to 2026-11-21) is the only `SourceArt` folder on redo3. It contains:
+`SourceArt/MechSentinel/` (from `d1b8b03`, 2026-11-15 14:27, with scripts added up to 2026-11-21) was the first `SourceArt` folder on redo3. It contains:
 
 - `build_mech_sentinel.py` with `mech_sentinel_common.py`, `mech_sentinel_head.py` and `mech_sentinel_tentacle.py`. They build every mesh procedurally in Blender, export one FBX per asset to `Export/`, check them, save `MechSentinel.blend` and render `Previews/`.
 - `Export/SM_MechSentinel_Head`, `_Far`, `_Tentacle` and `_TentacleTip` FBX files.
@@ -330,6 +347,31 @@ StartupMap places the ship as a test placement.
 - Editor scripts: `ue_import_mech_sentinel.py`, `ue_setup_mech_sentinel_demo.py`, `ue_setup_mech_sentinel_startup.py` and `ue_update_mech_sentinel_buff_visuals.py`.
 
 The model is described on [[MechSentinel Representation and Visuals#The sentinel model]] and the scripts on [[MechSentinel Setup and Debugging]].
+
+### The other SourceArt folders
+
+| Folder | First commit | Files | What | Page |
+|---|---|---|---|---|
+| `SourceArt/Burrower/` | `7fa2585`, 2026-11-21 08:45 | 3 | `Burrower_UE.fbx`, `Burrower_rig_info.json` and a `.gitattributes` | [[Redo3 Burrower]] |
+| `SourceArt/Airship/` | `ae99560`, 2026-11-23 01:26 | 135 | `SK_Airship.fbx` and a test animation, the turret meshes, the round 3 meshes and LODs in `r3/`, and the headless Blender scripts that rebuild and check the rig and the detail | [[Redo3 Airship Model and Rig]] |
+
+## Test harnesses and the shared Unreal lock
+
+From 2026-11-21 several threads needed Unreal on Talal's PC at the same time: the sentinel swarm, the Burrower, the double jump, the airship and the small-platform destruction threads. One editor uses most of the PC's memory, so they shared it with a few rules.
+
+- **The lock.** A thread takes the lock directory `/mnt/new_partition/UnrealProjects/.ue_lock` (owner file inside) before it starts an editor, and writes takes and releases to `.ue_lock_log`. On 2026-11-22 Talal asked to "make all the working threads coordinate with the editor and in general", and the coordinator told the working threads to run one Unreal editor at a time through the lock. After the coordinator saw release lines with no matching take, the Burrower thread added `Docs/Burrower/scripts/harness/lock.sh` (`4c724ee`), which logs both and releases only a lock that it owns.
+- **Clones.** Talal's `AuraRedo3` had uncommitted edits, so the Burrower thread worked in `/mnt/new_partition/UnrealProjects/_BurrowerWork` (LFS objects hard-linked from AuraRedo3), the airship and matches work ran in `_AirshipWork`, and beam splash rounds 2 and 3 in `_BeamSplashWork`. Talal's own copy was only updated when a PR merged, after a backup.
+- **Memory cap.** The Niagara editing calls leak about 25 MB each, and the turret effects script crashed the test editor twice on 2026-11-25. Since then the airship harness runs the test editor under a 13 GB memory cap (`launch.sh`).
+- **PIE harnesses.** Each feature thread committed its editor scripts and the harness that drives PIE, with the results:
+
+| Folder | Harness | Results | Page |
+|---|---|---|---|
+| `Docs/Burrower/scripts` | `pie/bw_pie_test.py` (turns, landing, orbit, orbit_player), `harness/lock.sh`, `quit_and_release.sh` | `EDITOR_SESSION.md` | [[Redo3 Burrower]] |
+| `Docs/Airship/scripts/ue`, `Docs/Airship/scripts/harness` | `as_00` to `as_96`; `as_50` for the control schemes; `as_70` to `as_80` for matches and the lobby | `Docs/Airship/reports`, `round2`, `round3` | [[Redo3 Airship Flight and Controls]], [[Redo3 Matches and Lobby]] |
+| `Docs/Airship/controls/sims` | the offline flight bench (`d91215e`), a Python copy of the flight model calibrated against PIE | `controls/RESULTS.md` | [[Redo3 Airship Flight and Controls]] |
+| `Docs/BeamSplash/scripts` | `pie/bs_pie.py`, with the harness shell scripts copied from the airship harness | `PIE_RESULTS.md`, `media` | [[Redo3 Beam Splash]] |
+
+Two harness problems looked like game bugs at first: "the host's gun hits nothing" was the harness sending both players' clicks to one window, and the test players who kept dying in the Burrower orbit runs were being killed by the sentinel swarm, so that harness keeps them alive.
 
 ## Housekeeping on Talal's PC
 
@@ -349,6 +391,14 @@ See [[Redo3 Branches and PRs]].
 - **First block.** Talal asked to "block sleep until tasks done" while the swarm and Burrower threads worked. One thread started a `systemd-inhibit` block for sleep and idle, listed as "Claude (MechMania)", PID 33142. No permanent power settings were changed.
 - **After the reboot.** The PC rebooted at about 11:47 UTC, which ended the block. A second thread started a new one, PID 14859, that blocks suspend, idle sleep and the lid switch. `kill 14859` releases it.
 - **The screen still blanks.** It blanks after 10 minutes, which does not stop running work.
+
+**Keeping the PC awake, 3rd and 4th times (2026-11-22 to 11-28).**
+
+- **After the 11-22 restart.** At 15:38 Talal wrote "block sleep again and make all the working threads coordinate with the editor and in general". A Remote Control session started a `systemd-inhibit` block for sleep and idle as PID 22946 at 15:40. After another restart at 21:42 it started a new one, PID 11104.
+- **For the beam splash and airship work (11-24).** At 20:22 a new block, PID 27637, covered sleep, idle and the lid, with a 24 h safety ceiling.
+- **As a user service (11-25).** The block stopped when the Claude app restarted, so at 07:54 it was started again as a systemd user service, `claude-keepawake` (PID 114422), which survives app restarts. It was released at 13:39 because the airship work was paused for the usage limit.
+- **Until all threads were done (11-27 to 11-28).** PID 14768 started on 11-27 at 10:01 with a 48 h limit. After a PC restart on 11-28 at 16:52 it was started again as PID 36869, also with a 48 h limit, to stay on until the airship detailing and PR B tests finished.
+- **A restart ends every block.** That is why each thread had to start a new one.
 
 **Other fixes on the PC that the threads made or advised:**
 
@@ -385,7 +435,14 @@ See [[Redo3 Branches and PRs]].
 - **2026-11-15 14:27** `d1b8b03` (swarm, context): the Mech Sentinel source art in `SourceArt/MechSentinel`.
 - **2026-11-15 15:09** `1e23b9d` (context): the glacier textures, the push thread's last commit. redo3 on GitHub is fast-forwarded to it.
 - **2026-11-15 21:30** `6d1bd6b` (swarm, context): `Config/DefaultMass.ini`.
+- **2026-11-21 08:45** `a414ca9` (Burrower, context): `AIModule` in `Aura.Build.cs`. The swarm and Burrower threads start sharing Unreal through `.ue_lock`.
 - **2026-11-21**: the sleep blocks, PID 33142 and then PID 14859 after the reboot.
+- **2026-11-22 15:40**: a new sleep block, PID 22946, after the restart. The coordinator tells the working threads to run one editor at a time through the lock. After another restart at 21:42, PID 11104.
+- **2026-11-23 01:26** `e4c98b7` (airship, context): `ControlRig`, `RigVM` and `PhysicsCore` in `Aura.Build.cs`. `ae99560` adds `SourceArt/Airship`, and `90e164b` adds `[/Script/Aura.AirshipSettings]` and the `/Game/Assets/MyShip/Drivable` cook directory to `DefaultGame.ini`.
+- **2026-11-23 10:35** `d91215e` (airship, context): the offline flight bench in `Docs/Airship/controls/sims`.
+- **2026-11-24 20:22**: sleep block PID 27637 for the beam splash and airship work.
+- **2026-11-25**: the block moves into the `claude-keepawake` user service at 07:54 and is released at 13:39. The airship harness starts running the test editor under a 13 GB memory cap.
+- **2026-11-27 10:01 and 11-28 16:52**: sleep blocks PID 14768 and, after a restart, PID 36869, each with a 48 h limit.
 
 ## Threads that worked on it
 
@@ -397,12 +454,15 @@ See [[Redo3 Branches and PRs]].
 - [[Redo3 Threads#Fix and extend the hex ink lines|Fix and extend the hex ink lines]]: the six `Aura.Mat*` commands, and `pt_guard.py` against two crashing Python calls.
 - [[Redo3 Threads#Build material from ArtStation reference|Build material from ArtStation reference]]: turned Nanite on for the snow displacement, and added the i3 rule for Blender.
 - [[Redo3 Threads#Overlapping Geometry Collections|Overlapping Geometry Collections]]: raised the FrozenNorse materials problem and worked in the shared MCP editor.
-- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: Blender MCP setup and `SM_Airship`.
+- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: Blender MCP setup and `SM_Airship`, then the airship clone, the 13 GB memory cap, the `as_*` harnesses and the flight bench.
+- [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]: `AIModule`, `SourceArt/Burrower`, the `_BurrowerWork` clone and `lock.sh`.
 - [[Redo3 Threads#Unpushed commits count|Unpushed commits count]]: the 10-18 commit round, with `7a178e9` and `cedd511`.
 - [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: the 2026-11-15 batch, which holds six of this page's commits.
 - [[Redo3 Threads#Hex platform and bridge minimap|Hex platform and bridge minimap]]: committed `b9a224f` with Talal's local work on 10-10.
-- [[Redo3 Threads#Keep PC awake until tasks finish (1st)|Keep PC awake until tasks finish (1st)]] and [[Redo3 Threads#Keep PC awake until tasks finish (2nd)|Keep PC awake until tasks finish (2nd)]]: the two `systemd-inhibit` blocks.
-- [[Redo3 Threads#Spawn scaling waves on path segments|Spawn scaling waves on path segments]]: `MassGameplay`, the Mass modules, `DefaultMass.ini` and the Mech Sentinel source art.
+- [[Redo3 Threads#Keep PC awake until tasks finish (1st)|Keep PC awake until tasks finish (1st)]] and [[Redo3 Threads#Keep PC awake until tasks finish (2nd)|Keep PC awake until tasks finish (2nd)]]: the two `systemd-inhibit` blocks of 11-21.
+- [[Redo3 Threads#Keep PC awake until tasks finish (3rd)|Keep PC awake until tasks finish (3rd)]]: the blocks after the two restarts on 11-22, and Talal's ask to coordinate the editor.
+- [[Redo3 Threads#Keep PC awake until tasks finish (4th)|Keep PC awake until tasks finish (4th)]]: the blocks from 11-24 to 11-28, and the `claude-keepawake` user service.
+- [[Redo3 Threads#sentinel swarm waves|sentinel swarm waves]]: `MassGameplay`, the Mass modules, `DefaultMass.ini` and the Mech Sentinel source art.
 
 ## Artifacts and files
 
@@ -431,7 +491,8 @@ See [[Redo3 Branches and PRs]].
 | Asset preview profile | `Config/DefaultEditor.ini` (Epic Headquarters, `bShowEnvironment`) |
 | Mass processor swap | `Config/DefaultMass.ini` |
 | Plugins | `Aura.uproject` |
-| Module dependencies | `Source/Aura/Aura.Build.cs` |
+| Module dependencies | `Source/Aura/Aura.Build.cs` (`AIModule`; `ControlRig`, `RigVM`, `PhysicsCore`) |
+| Airship and Burrower settings, cook directories | `Config/DefaultGame.ini` (`[/Script/Aura.AirshipSettings]`, `[/Script/Aura.BurrowerSettings]`, `DirectoriesToAlwaysCook`) |
 | Material fix command | `Source/Aura/Private/StaticLib/AuraMaterialFixCommand.cpp` |
 | Material graph commands | `Source/Aura/Private/StaticLib/AuraMaterialGraphCommands.cpp` |
 | Ignored packs | `.gitignore` (`/Content/Assets/AncientTechCity/`, `/Content/FrozenNorseEnvironment/`) |
@@ -439,6 +500,10 @@ See [[Redo3 Branches and PRs]].
 | Airship | `Content/Assets/MyShip/` (`SM_Airship`, `M_Airship`, `T_Airship_ComicLines`, `T_Airship_ComicMask`) |
 | Air explosion | `Content/Assets/Effects/AirExplosion/` (`AirExplo_ftc`, `M_AirExplo`), `Content/VFXASandbox/VFX/01_FireExplosion/PS_Fire_Explosion_Niagara` |
 | Mech Sentinel source art | `SourceArt/MechSentinel/` |
+| Burrower and airship source art | `SourceArt/Burrower/`, `SourceArt/Airship/` |
+| Editor scripts and PIE harnesses | `Docs/Burrower/scripts/`, `Docs/Airship/scripts/`, `Docs/Airship/controls/sims/`, `Docs/BeamSplash/scripts/` |
+| Unreal lock | Talal's PC, `/mnt/new_partition/UnrealProjects/.ue_lock` and `.ue_lock_log` |
+| Project clones for tests | Talal's PC, `/mnt/new_partition/UnrealProjects/_BurrowerWork`, `_AirshipWork` and `_BeamSplashWork` |
 | Stray copies | `Source/Aura/Private/AbilitySystem/Abilities/`, `Source/Aura/Public/AbilitySystem/Abilities/`, `Source/Aura/Private/EOS/`, `Source/Aura/Public/EOS/` |
 | Profiling reports | the project's shared folder, not the repo ([[Redo3 Files - Profiling Reports]]) |
 | Insights traces | Talal's PC, `~/UnrealEngine/UnrealTrace/Store/001/` |
@@ -458,7 +523,8 @@ See [[Redo3 Branches and PRs]].
 - The two `DefaultMass.ini` sections should go once the engine's Mass replication processor is fixed.
 - Airship: the silhouette outlines need an outline post-process in Unreal, the comic lines get ragged up close (about 39 pixels per metre), and only about 46% of the 4K texture is used.
 - The comment boxes and named reroutes in `M_HexGroundFog` and `M_Mist_HexFog` still need tidying with `Aura.MatResizeComment` and `Aura.MatLinkReroutes`.
-- The sleep block PID 14859 stays until someone runs `kill 14859`.
+- No release is recorded for the last sleep blocks: PID 11104 (11-22) and PID 36869 (11-28, whose 48 h limit ends it about 11-30 16:52). A restart ends any of them.
+- The coordinator's read-only check of the lock owner, the lock log, the running Unreal processes and free memory (11-22 17:49) has no recorded answer.
 
 ## Related
 
@@ -470,6 +536,8 @@ See [[Redo3 Branches and PRs]].
 - [[Redo3 Menus and Settings]]: why the Options menu cannot change GI and reflection quality.
 - [[Redo3 Beam and Gun FX]] and [[Redo3 Mech Character]]: `M_MasterMechDissolve` and the death FX that needed `Aura.ClearConnectedRootConstants`.
 - [[Redo3 Burrower]]: the other tool-heavy page, with its editor scripts, the separate clone and the shared Unreal lock.
+- [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]]: what became of `SM_Airship`, the `SourceArt/Airship` scripts, the flight bench and the `as_*` harnesses.
+- [[Redo3 Matches and Lobby]] and [[Redo3 Beam Splash]]: the listen PIE harnesses that ran in the airship clone.
 - [[MechSentinel Representation and Visuals]], [[MechSentinel Setup and Debugging]] and [[MechSentinel Replication and Multiplayer]]: the swarm side of the source art, scripts and `DefaultMass.ini`.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]] and [[Redo3 Artifacts Index]].
 - Talal's notes: [[houdiniBase]] (Houdini, where `AirExplo_ftc` came from), [[MassEntity]] and [[MyMassEntityTest]] (the Mass plugin and the swarm prompts), [[TODOs6]] (swarm to-dos), [[GitLearning]] (git commands), [[Rider]] and [[HlslInRider]] (IDE setup).

@@ -2,13 +2,15 @@
 
 # Mech Character
 
-AuraRedo3 · redo3 · ab6e9c4..b3b02ac · 2026-10-10 to 2026-11-15
+AuraRedo3 · redo3 · ab6e9c4..fedfc4e · 2026-10-10 to 2026-11-23
 
 This page covers the player mech itself (`AMyCharPlayer`, `BP_MyCharMech`, its anim instance, control rig and physics asset) and what happens to it between a fatal hit and the next life. In order: boosting only from the ground, joint limits on the physics asset, a fall-to-roll montage on a hard landing after flying, two fixes in `AMyCharBase` (null startup abilities and the death flag on every machine), a full death (the mech is eaten away into glowing cubes while the control rig ragdolls it, and its input stops), a server side respawn on the platform just past the lead player, a rebuilt respawn effect, and a Houdini thruster mesh on the jetpack.
 
 Talal asked for these one at a time. His notes ([[CurrentTODOs]] lists "Respawn func" and "GA_Boost , Cd only comit when in air"; [[21-10-2026]] has "On death Assign new mat for all slots?? ... make cpp func to handle death") show the plan. He asked for the hard landing on 2026-10-22 ("Don't hook landing into it, make a new cpp function in parent") and for the respawn on 2026-11-15: dead players should come back on the platform just ahead of the leading player's, with respawn FX, after a fixed time for now. The death and respawn effects came out of the long "Beam and gunshot Niagara effects" thread, which also made the beam on [[Redo3 Beam and Gun FX]].
 
-State now (origin/redo3): everything is merged. A player who dies disintegrates on every machine, and 5 s after the death (or after falling out of the world, which destroys the pawn without a death) gets a fresh pawn on the nearest platform past the lead, with `NS_Claude_RespawnFX` playing there from 2 s. XP, level, spent points and abilities carry over because the ability system lives on the PlayerState. Still open: ability keys can fire while dead, the TEMP death test hook defaults to 3 s in C++, and the hard landing was never tested in PIE.
+State now (origin/redo3): everything is merged. A player who dies disintegrates on every machine, and 5 s after the death (or after falling out of the world, which destroys the pawn without a death) gets a fresh pawn on the nearest platform past the lead, with `NS_Claude_RespawnFX` playing there from 2 s. XP, level, spent points and abilities carry over because the ability system lives on the PlayerState. Still open: ability keys can fire while dead, the TEMP death test hook defaults to 3 s in C++, and the hard landing was never tested on purpose in PIE.
+
+Since PR #16 (`fedfc4e`, 2026-11-23) a player can leave the mech and pilot an airship, so the mech's ability task, XP handling, field of view tick and the gun's damage check guard against a controller whose pawn is not the character ([[#Non-character pilots]]). The jump changed too: since PR #13 `AMyCharPlayer` has a double jump with an air jump and the hover on the third press, through a new movement component, and since PR #17 the air jump comes back on a grapple rope; both are on [[Redo3 Double Jump and Hover]].
 
 ## Mind map
 
@@ -20,6 +22,7 @@ mindmap
       Hard landing roll
       AM_fallToRoll_Montage
       Jetpack thruster mesh
+      Double jump on its own page
     Body
       SKM_Mech_Physics
       Joint limits
@@ -46,6 +49,11 @@ mindmap
       GiveStartupAbilities null check
       bIsDead on all machines
       Boosting tag binding
+    Pilot guards
+      AT_SendMouseCursorData cancels
+      IncomingXP needs a PlayerState
+      FOV tick skipped on the ship
+      Gun hits any GAS actor
 ```
 
 ## How it works
@@ -295,11 +303,34 @@ The "ASC tag changed delegate" thread (2026-10-10) answered Talal's question "ta
 - Unbind with `RemoveAll(this)` or `Remove(Handle)` on the same call.
 - The project already used it in `MyAnimInstance.cpp` for `State_Shooting` and `MyCharPlayer.cpp` for `State_Boosting`. `RegisterToBoostingState` above is the same pattern; so is `Event.Swing` on [[Redo3 Mech Swing Animation]].
 
+## Non-character pilots
+
+With the drivable airship of PR #16 a player's controller can possess an `AAirshipPawn` while the mech stays in the world as its pilot, unpossessed. Shared code had assumed the controller's pawn is always the character. `fedfc4e` (2026-11-23 01:26, from the "Set up Blender MCP and model airship" thread, merged with PR #16 at 12:35 as `615ab3a`) only replaces null dereferences or adds an `AAirshipPawn` case:
+
+| Where | Before | Now |
+|---|---|---|
+| `UAT_SendMouseCursorData::Activate` | Read `GetAvatarActor()->GetInstigatorController()` without a check | No instigator controller (the mech while its player pilots): cancels the ability and ends the task instead of crashing, so the ability does not wait for target data forever |
+| `UMyAttributeSet::PostGameplayEffectExecute`, `IncomingXP` | Used `Props.SourceCharacter` and the avatar's PlayerState directly | Returns when there is no `SourceCharacter` or the avatar character has no PlayerState: XP that arrives while flying is dropped |
+| `AMyPlayerController2::TickFieldOfViewSetting` | Applied the Options FOV to the pawn's camera | Skipped while the pawn is an `AAirshipPawn`: the ship applies the setting to its own camera, and the character's camera stays the tracked one, so boarding and leaving do not add the offset again ([[Redo3 Menus and Settings]]) |
+| `UGA_GunShoot::MyFunc` | Only an `AMyCharBase` took the hit | Any actor whose ASC has `UMyAttributeSet`, so the gun damages airships ([[Redo3 Beam and Gun FX#Other GA_GunShoot changes]]) |
+
+How boarding, the helm and the ship's own damage work is on [[Redo3 Airship Flight and Controls]] and [[Redo3 Airship Turrets and Crew]].
+
+## Other changes since PR #8
+
+Changes to the mech that are explained on other pages:
+
+- **Jumping.** PR #13 (`a362a55`, `4358489`) made `UMyCharacterMovementComponent` the mech's movement component, set `JumpMaxCount` to 2 and rewrote `GA_JumpHover` (ground jump, one air jump toward the input, hover on the third press). Its `ChooseAction` also does nothing while the ASC has `State.Dead`. PR #17 (`d935af6`) gives the air jump back on a grapple rope and plays `AirJumpMontage` (`fallToRoll1_Montage`, section `AirJump`) on every new air jump. See [[Redo3 Double Jump and Hover]].
+- **Damage gates in matches.** `UMyAttributeSet::PostGameplayEffectExecute` now skips `IncomingDamage` for a target with the loose tag `Airship.State.SpawnProtected` (a new team ship and its turrets, `1853bc6`) and, since `53d7a06`, for everyone during the lobby and its countdown (`UMyTeamLibrary::IsDamageOff`, unless `UMyMatchSettings::bLobbyDamage`), so the mech takes no damage there. See [[Redo3 Matches and Lobby]].
+- **Respawn in a match.** Outside a match the respawn above is unchanged. In a team match `FindRespawnSpot` (PR #20) brings a lobby player back at a lobby spot, can respawn aboard the own ship with `bRespawnAboard` (off by default), and also works before anyone has landed ([[Redo3 Matches and Lobby]]).
+- **XP on the mech.** PR #11 (`acc9404`, 2026-11-22) added `GA_ListenForAttribEvents` to `BP_MyCharMech`'s `PassiveStartupAbilities`, like `BP_MyCharPlayer`. Without it the mech ignored every `Attribute.Meta.XP` event, also the XP from enemy character kills; with it a sentinel kill gives the killer the swarm rules' `KillXP` (10) ([[Redo3 Mech Sentinel Updates]]).
+
 ## Gotchas
 
 - `AMyCharPlayer::Die` does not call `Super::Die`, on purpose: no `AMyCharBase` ragdoll or dissolve for players. The ragdoll is `CR_Mech`'s death branch.
 - `State.Dead` lives on the PlayerState's ASC and outlives the pawn. Anything that checks it must expect it to be cleared only by `InitAbilitySystemAfterRespawn`.
-- Only `Move` and `Rotate` check `State.Dead`. Ability input still works while dead.
+- Only `Move`, `Rotate` and (since PR #13) `GA_JumpHover` check `State.Dead`. Other ability input still works while dead.
+- While the player pilots an airship the mech has no controller: anything that reads the character's controller or PlayerState must expect null (see [[#Non-character pilots]]).
 - `DebugDieAfterBeginPlaySeconds` is 3 in C++. A Blueprint child of `AMyCharPlayer` that does not store 0 kills its player 3 s after every `BeginPlay`, which with respawn becomes a die and respawn loop.
 - `M_MasterMechDissolve`'s sun direction is a fixed parameter. If StartupMap's sun moves, the dissolving body is lit from the old direction.
 - `WhiteBalanceFix` in `NS_Claude_RespawnFX` is tuned for StartupMap's 2755 K.
@@ -325,6 +356,9 @@ The "ASC tag changed delegate" thread (2026-10-10) answered Talal's question "ta
   - `5d3673b`: `GE_BoostCost` and `GE_HoverCost` resaved, no value changed.
 - **2026-11-15 14:51 `b3b02ac`: respawn.** `AMyGameMode` respawn, `AMyGameState::MulticastPlayRespawnFX`, `InitAbilitySystemAfterRespawn`, the boosting binding, `InitOverlay` and `Jump` fixes, on `claude/project-thread-dq7p8s`. Then `9f55fa9` (18:12) merged redo3 into it and PR #4 was merged as `098c3ca` (19:45).
 - **Later, another page.** The Mech Sentinels attack players and skip dead ones: `GatherPlayerTargets` leaves out pawns whose `IsDead` is true ([[MechSentinel Combat and GAS]]).
+- **2026-11-22 to 11-23: other pages.** PR #11 (`acc9404`) gave `BP_MyCharMech` `GA_ListenForAttribEvents` so it receives XP; PR #13 (`a362a55`, `4358489`, merged 16:53) the double jump and the new movement component ([[Redo3 Double Jump and Hover]]).
+- **2026-11-23 01:26 `fedfc4e`: guards for non-character pilots.** `UAT_SendMouseCursorData` cancels without an instigator controller, `IncomingXP` needs a source character and a PlayerState, the FOV tick skips an `AAirshipPawn`, and `GA_GunShoot::MyFunc` damages any actor with `UMyAttributeSet`. Part of the airship work; merged with PR #16 at 12:35 (`615ab3a`).
+- **Later, other pages.** PR #17 (`d935af6`, 2026-11-23) the air jump on the rope and the AirJump montage; PR #20 (`1853bc6`, `53d7a06`, merged 2026-11-28) the spawn protection and lobby damage gates in `UMyAttributeSet` and the match respawn spots ([[Redo3 Matches and Lobby]]).
 
 ## Threads that worked on it
 
@@ -338,6 +372,8 @@ The "ASC tag changed delegate" thread (2026-10-10) answered Talal's question "ta
 - [[Redo3 Threads#Spider-Man grapple swing ability|Spider-Man grapple swing ability]]: checked Talal's `GA_Boost` ground-only change, which shares `Input.Shift` with the grapple.
 - [[Redo3 Threads#Recent CR_Mech changes|Recent CR_Mech changes]]: found and undid an accidental `CR_Mech` save on 2026-10-10.
 - [[Redo3 Threads#ASC tag changed delegate|ASC tag changed delegate]]: explained `RegisterGameplayTagEvent`.
+- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: added the guards for a player piloting an airship (`fedfc4e`), and later the match damage gates and respawn spots.
+- [[Redo3 Threads#Add double jump before hover mode|Add double jump before hover mode]]: gave the mech `UMyCharacterMovementComponent`, the double jump and the AirJump montage (PRs #13 and #17).
 
 ## Artifacts and files
 
@@ -359,7 +395,8 @@ The three images above (`redo3_disintegrate_compare.jpg`, `redo3_mech_disintegra
 | Disintegrate code | `Source/Aura/Public/MyAnimInstance.h`, `Source/Aura/Private/MyAnimInstance.cpp` (`OnDeathCallback`, `StartDisintegrate`, `SwapToDisintegrateMaterial`) |
 | Respawn | `Source/Aura/Public/MyGameMode.h`, `Source/Aura/Private/MyGameMode.cpp`, `Source/Aura/Public/MyGameState.h`, `Source/Aura/Private/MyGameState.cpp` (`MulticastPlayRespawnFX`) |
 | `State.Dead` tag | `Source/Aura/Public/AbilitySystem/Data/MyGameplayTags.h`, `Source/Aura/Private/AbilitySystem/Data/MyGameplayTags.cpp` |
-| Input block, `Jump` check | `Source/Aura/Private/PlayerInput/MyPlayerController2.cpp` |
+| Input block, `Jump` check, FOV tick skip for a ship | `Source/Aura/Private/PlayerInput/MyPlayerController2.cpp` |
+| Pilot guards in shared code | `Source/Aura/Private/AbilitySystem/AbilityTasks/AT_SendMouseCursorData.cpp`, `Source/Aura/Private/AbilitySystem/MyAttributeSet.cpp` (`IncomingXP`, damage gates), `Source/Aura/Private/AbilitySystem/Abilities/GA_GunShoot.cpp` (`MyFunc`) |
 | HUD overlay kept | `Source/Aura/Private/UI/MyHUD.cpp` |
 | Boost | `Source/Aura/Public/AbilitySystem/Abilities/GA_Boost.h`, `Source/Aura/Private/AbilitySystem/Abilities/GA_Boost.cpp`, `/Game/Level/GAS/GameplayAbilities/GA_Boost/` (`GA_BoostBP`, `GE_BoostCost`), `/Game/Level/GAS/GameplayAbilities/GA_JumpHover/GE_HoverCost` |
 | Mech Blueprint and materials | `/Game/Level/MechChar/BP_MyCharMech`, `/Game/Level/MechChar/Mats/` (`M_MasterMech`, `M_MasterMechDissolve`, `M_MechDisintegrateBody`, `MF_MechDisintegrate`, `M_Outline`) |
@@ -370,10 +407,11 @@ The three images above (`redo3_disintegrate_compare.jpg`, `redo3_mech_disintegra
 
 ## Open items
 
-- Ability keys still fire while dead; only `Move` and `Rotate` check `State.Dead`.
+- Ability keys still fire while dead; only `Move`, `Rotate` and `GA_JumpHover` check `State.Dead`.
+- XP that arrives while the player pilots an airship is dropped (the `fedfc4e` guard), and the airship work lists no XP or damage numbers while flying as a known limit.
 - `DebugDieAfterBeginPlaySeconds` is still 3 in C++ (the TEMP hook). Only `BP_MyCharMech`'s 0 keeps it off.
 - In a listen server, the second player cannot spawn in StartupMap once platforms cover the PlayerStart (found later by the swarm thread).
-- The hard landing was compiled but never tested in PIE, and a Flying to Walking change without a fall does not trigger it.
+- The hard landing was never tested on purpose in PIE (it did fire once in the double jump thread's PIE runs, where the test's own 12 m drop triggered the roll), and a Flying to Walking change without a fall does not trigger it.
 - `LA_point_1`, `RA_point_1` and `root0` have no constraint, so they fall away in a ragdoll; the soft limits can be pushed past.
 - The `GA_Boost` ground check runs only on the locally controlled machine.
 - `BP_MyCharMech`'s `EdgeFogVolume` component has no mesh assigned yet.
@@ -385,6 +423,9 @@ The three images above (`redo3_disintegrate_compare.jpg`, `redo3_mech_disintegra
 - [[Redo3 Hex Path and Ranking]]: the player ranking and spline distances that `FindRespawnSpot` reads.
 - [[Redo3 Mech Swing Animation]]: `CR_Mech`, `ABP_MyCharMech` and the 2026-10-10 `CR_Mech` restore.
 - [[Redo3 Grapple Swing]]: the airborne grapple that shares `Input.Shift` with `GA_Boost`.
+- [[Redo3 Double Jump and Hover]]: the mech's movement component, double jump, air jump and hover.
+- [[Redo3 Airship Flight and Controls]]: boarding the airship and piloting it, the reason for the pilot guards.
+- [[Redo3 Matches and Lobby]]: the damage gates in `UMyAttributeSet` and the respawn spots in a team match.
 - [[Redo3 Beam and Gun FX]]: the beam and gun from the same thread and `NS_BeamClaude` folder.
 - [[Redo3 Menus and Settings]]: `AMyPlayerController2`'s settings and pause.
 - [[Redo3 Hex Minimap]]: the HUD that `InitOverlay` now keeps across respawns.
@@ -394,4 +435,4 @@ The three images above (`redo3_disintegrate_compare.jpg`, `redo3_mech_disintegra
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].
 - Talal's notes: [[Mechs]] (mech references), [[ControlRig]] (control rig notes), [[while BoostFlying Control rig]] (control rig plans while boost flying), [[Improve NS_boost]] and [[boost niagara System, make own]] (the thruster plan), [[21-10-2026]] (the death material note), [[CurrentTODOs]].
 
-[[Redo3 Beam and Gun FX]] ← → [[Redo3 Menus and Settings]]
+[[Redo3 Beam Splash]] ← → [[Redo3 Mech Sentinel Updates]]

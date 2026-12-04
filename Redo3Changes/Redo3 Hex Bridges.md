@@ -2,13 +2,13 @@
 
 # Hex Bridges
 
-AuraRedo3 · redo3 · 17605e3..08a123a · 2026-10-03 to 2026-11-15
+AuraRedo3 · redo3 · 17605e3..67ba819 · 2026-10-03 to 2026-11-29
 
-Neighbouring hex platforms on the endless path are joined by bridges. A server-only world subsystem, `UMyHexBridgeSubsystem`, collects the platforms as the segment PCG graph spawns them, plans which open tile sides to join, and spawns one replicated `AMyHexBridge` per bridge. Each bridge is a spline from one edge tile's open side to the other's plus a PCG component, which builds the bridge locally on every machine: a wooden bridge with end towers (`PCG_Bridge`) on the upper chain (and between the chains when cross-chain bridges are on), and a stone bridge (`PCG_Bridge2`) between two lower-chain platforms. A platform may only start collapsing once its bridges exist, and when an end tile breaks the bridge falls apart from that end, stone into Geometry Collections and wood into physics meshes.
+Neighbouring hex platforms on the endless path are joined by bridges. A server-only world subsystem, `UMyHexBridgeSubsystem`, collects the platforms as the segment PCG graph spawns them, plans which open tile sides to join, and spawns one replicated `AMyHexBridge` per bridge. Each bridge is a spline from one edge tile's open side to the other's plus a PCG component, which builds the bridge locally on every machine: a wooden bridge with end towers (`PCG_Bridge`) on the upper chain (and between the chains when cross-chain bridges are on), and a stone bridge (`PCG_Bridge2`) between two lower-chain platforms. A platform may only start collapsing once its bridges exist, and when an end tile breaks the bridge falls apart from that end, stone into Geometry Collections and wood into physics meshes. Since PR #23 a Burrower whose body touches any piece of a bridge brings the whole bridge down, from the touch point both ways, and the planner never builds a bridge on those two edges again.
 
-Talal's asks, in order: on 2026-10-05 "the placement of bridges does not seem natural at all, please fix it and can revise the logic also by which the platforms are paired" ("do rewriting with ultra effort"); on 2026-10-07 rails that follow the spline and "a scaling factor that scales the whole system of Hexplatform and bridge spawning"; on 2026-10-13 a wooden bridge from two reference images with supports only at the ends; on 2026-10-17 a stone bridge that looks natural, straight on the bottom chain, with the dip kept on top bridges; on 2026-10-22 stone bridges three times as wide that break into Geometry Collections "from the side whose tile broke first", and top bridges that do the same with simulated static meshes; on 2026-10-31 the stone bridge back at its narrow v1 width with torches at both ends; and on 2026-11-01 torches that keep their light but lose the fire.
+Talal's asks, in order: on 2026-10-05 "the placement of bridges does not seem natural at all, please fix it and can revise the logic also by which the platforms are paired" ("do rewriting with ultra effort"); on 2026-10-07 rails that follow the spline and "a scaling factor that scales the whole system of Hexplatform and bridge spawning"; on 2026-10-13 a wooden bridge from two reference images with supports only at the ends; on 2026-10-17 a stone bridge that looks natural, straight on the bottom chain, with the dip kept on top bridges; on 2026-10-22 stone bridges three times as wide that break into Geometry Collections "from the side whose tile broke first", and top bridges that do the same with simulated static meshes; on 2026-10-31 the stone bridge back at its narrow v1 width with torches at both ends; and on 2026-11-01 torches that keep their light but lose the fire. On 2026-11-27, in the Burrower thread, he asked that "as soon as burrower overlaps any part of the bridge the whole bridge should also collapse".
 
-State now (origin/redo3): all of it shipped. The planner is the path-flow rewrite of `e7a2588` with lengths scaled by `HexRadius`, the stone bridges are back at v1 width with their own GCs and end torches (`0cc1993`), the torches have no Niagara fire (`08a123a`), and the settings in `DefaultGame.ini` are Talal's tuning plus the 2026-11-15 hunk that turned debug drawing and cross-chain bridges off. `PCG_Bridge` and `PCG_Bridge2` are binary assets, so their node detail here comes from the commit messages and the thread notes.
+State now (origin/redo3): all of it shipped. The planner is the path-flow rewrite of `e7a2588` with lengths scaled by `HexRadius`, the stone bridges are back at v1 width with their own GCs and end torches (`0cc1993`), the torches have no Niagara fire (`08a123a`), and the settings in `DefaultGame.ini` are Talal's tuning plus the 2026-11-15 hunk that turned debug drawing and cross-chain bridges off. PR #23 (merged 2026-11-29 11:49) added `AMyHexBridge::CollapseWholeFrom`, a replicated whole-bridge collapse that reuses the end-tile collapse, an exact piece test the Burrower calls (`FindGeometricTouch`) and the planner's blocked edges ([[#Whole-bridge collapse on a Burrower touch]]). `PCG_Bridge` and `PCG_Bridge2` are binary assets, so their node detail here comes from the commit messages and the thread notes.
 
 ## Mind map
 
@@ -50,6 +50,14 @@ mindmap
       Debris near the player
       Debris limits
       Console test command
+    Whole collapse
+      Burrower touch
+      CollapseWholeFrom
+      Front from the touch point both ways
+      bWholeCollapse for late joiners
+      Blocked edges in the planner
+      Live bridge registry
+      FindGeometricTouch and MyHexGeometry
     Torches
       B_BridgeTorchFire
       Light kept
@@ -81,20 +89,25 @@ flowchart TD
   NBR --> GATE["Platform collapses once the lead has reached it"]
   GATE --> TILE["End tile collapses: OnHexTileActivated"]
   TILE --> COL["StartCollapse from that end, every machine"]
+  BUR["Burrower touches any piece, server"] --> WHOLE["CollapseWholeFrom: multicast and bWholeCollapse"]
+  WHOLE --> COLW["StartCollapse from the touch point both ways, every machine"]
+  WHOLE --> BLOCK["NotifyBridgeCollapsing: its two edges never bridged again"]
   COL --> DEST["Server destroys the bridge"]
+  COLW --> DEST
 ```
 
 1. The segment graph spawns the platforms on the server ([[Redo3 Hex Platform PCG]]). In `AMyHexPlatform::BeginPlay`, on the authority, each platform measures its `FootprintRadius` from the full grid and calls `UMyHexBridgeSubsystem::RegisterPlatform`. If there is no subsystem, or `bWaitForBridgesBeforeCollapsing` (default true) is off, it calls `NotifyBridgesReady` itself.
 2. `RegisterPlatform` adds the platform to `PendingPlatforms` and restarts one timer: `BuildDelay` after the latest registration (0.1 s in C++, 0.01 s in `DefaultGame.ini`), but never later than `MaxBuildDelay` (0.5 s) after the first one, with a 0.01 s floor. Everything PCG spawns for one segment is normally one batch.
-3. `ProcessPendingPlatforms` starts a new burst when the last batch is more than `BurstQuietTime` (1 s) old or the burst is longer than `BurstMaxDuration` (8 s), and clears the trace cache with it. It prunes platforms that are gone and bridges that are gone, dying (a life span set), lost an end platform or have a collapsed end tile.
+3. `ProcessPendingPlatforms` starts a new burst when the last batch is more than `BurstQuietTime` (1 s) old or the burst is longer than `BurstMaxDuration` (8 s), and clears the trace cache with it. It prunes platforms that are gone and bridges that are gone, dying (a life span set), lost an end platform, have a collapsed end tile or, since `738e235`, are collapsing (`IsCollapsingOrCollapsed`, which a whole collapse sets with both end tiles intact).
 4. `InitPlatformEntry` records each new platform: a registration `Serial` (the only ordering key, never pointer order), its burst, grid size, `bIslet` (GridSize 2 or less), footprint, `SplineDistance`, the six hexagon corners, its kind (`Centre` for GridSize 6 or more within `CentreMaxOffset` 1500 cm x HexRadius / 100 of the path, `Side` further out, `Ring` below GridSize 6) and its chain from the PCG tags `HexLower` (0) or `HexUpper` (1). Its open edges come from the cached `EdgeInstances`, stored by tile coordinate because instance indices move once tiles collapse, and every pillar's top and bottom come from the real mesh bounds. `LengthScale` rises to the largest `HexRadius / 100` seen.
 5. `FPlanner::Run` builds the batch's view of all platforms in `Serial` order, splits the existing bridges (this burst's bridges become tentative and are planned again, fixed bridges that a new platform clips are dropped, and a bridge a player is on or near is never touched), forms the pairs and their options without any trace, and runs the nine passes. The passes only plan; nothing is spawned until the plan is final.
 6. `Finish` keeps the actor of any tentative bridge whose pair and edges came out the same, destroys the others and the dropped ones, and spawns the rest with `SpawnBridge`. The bridge starts on the platform registered later (a deck planned the other way round has its tangents swapped and negated). It is a bottom bridge when both ends are on chain 0.
 7. `SpawnBridge` loads `BottomBridgeClass` for a bottom bridge, otherwise (or when that is unset) `BridgeClass`, otherwise the native `AMyHexBridge`. It spawns deferred at the start edge's midpoint with `AlwaysSpawn`, calls `InitBridge(Start, End, StartTangent, EndTangent, bBottom)` and `FinishSpawning`.
 8. Every new platform of the batch then gets `NotifyBridgesReady()`. Bridges are therefore always built from untouched edges; the platform still waits for the lead player before it collapses (see [[Redo3 Hex Path and Ranking#The collapse gate]]).
 9. The batch writes one `LogHexBridgeSubsystem` line: platforms, burst, pairs, candidates, bridges planned per pass, kept, spawned, destroyed (re-plan and revalidation), curved, traces and cache hits, route cuts left and the time in ms.
-10. On every machine, `AMyHexBridge::BeginPlay` puts the spline on the two ends (`ApplyEnds`), binds to both platforms (`BindToPlatforms`) and runs `PCGComponent->GenerateLocal(true)`. PCG output is not replicated, so each machine builds the same bridge from the same spline.
+10. On every machine, `AMyHexBridge::BeginPlay` registers the bridge in the subsystem's bridge actor list (`RegisterBridgeActor`, since `a864479`), puts the spline on the two ends (`ApplyEnds`), binds to both platforms (`BindToPlatforms`) and runs `PCGComponent->GenerateLocal(true)`. PCG output is not replicated, so each machine builds the same bridge from the same spline. When the graph has generated, `OnGraphGenerated` caches the bridge's pieces for the Burrower's touch test.
 11. When either end tile collapses, the bridge runs its collapse from that end and the server destroys it once the front is through ([[#The collapse]]).
+12. When a Burrower touches any piece of the bridge, the server calls `CollapseWholeFrom(touch point)`: the same collapse runs on every machine with the front starting at the touch point and spreading both ways, and the planner blocks the bridge's two end edges for good ([[#Whole-bridge collapse on a Burrower touch]]).
 
 ### Server and client
 
@@ -108,6 +121,10 @@ sequenceDiagram
   SV->>CL: platform ActivatedTiles replicate, a bridge tile collapses
   SV->>SV: OnHexTileActivated, StartCollapse, FinishCollapse, Destroy
   CL->>CL: OnHexTileActivated, StartCollapse with local debris
+  Note over SV,CL: or a Burrower touch on the server
+  SV->>CL: MulticastCollapseWholeFrom, reliable, and bWholeCollapse with WholeCollapseOrigin
+  SV->>SV: RunWholeCollapse, StartCollapse from the touch point, FinishCollapse, Destroy
+  CL->>CL: RunWholeCollapse once, StartCollapse from the touch point
   SV->>CL: bridge actor destroyed
 ```
 
@@ -115,11 +132,12 @@ sequenceDiagram
 2. `Ends` (`FMyHexBridgeEnds`: start and end platform, hex tile coordinate and world location, plus `StartTangent` and `EndTangent`) and `bIsBottomBridge` replicate `COND_InitialOnly`. Both are set before `FinishSpawning`, so a client has them in `BeginPlay`.
 3. `OnRep_Ends` runs `ApplyEnds` and `BindToPlatforms` again, because on a client a platform reference can resolve after the bridge arrives.
 4. The collapse runs on every machine from the platform's own `OnHexTileActivated`, which `ActivateHexLocal` broadcasts on the server and on clients. Only the server destroys the bridge; that destroys it on every client.
-5. A late joiner whose end tile has already collapsed (`IsTileCollapsed` reads `LocalActivatedTiles` and the replicated `ActivatedTiles`) never generates the bridge and spawns no debris.
+5. A late joiner whose end tile has already collapsed (`IsTileCollapsed` reads `LocalActivatedTiles` and the replicated `ActivatedTiles`) never generates the bridge and spawns no debris. The same holds for a bridge a Burrower brought down: `bWholeCollapse` arrives before `BeginPlay`, `OnRep_WholeCollapse` marks the bridge collapsed, and `BeginPlay` skips the PCG.
+6. `bWholeCollapse` and `WholeCollapseOrigin` replicate with no condition (not InitialOnly), because they are set during play; a client that missed the multicast runs the collapse from the OnRep instead.
 
 ## UMyHexBridgeSubsystem
 
-A `UWorldSubsystem` for Game and PIE worlds. Everything in it runs on the server; only `OnWorldBeginPlay` does work on clients too: it async-loads `BridgeClass` and `BottomBridgeClass` through the asset manager's streamable manager, so the first stone bridge does not block the game thread to load its Blueprint and graph.
+A `UWorldSubsystem` for Game and PIE worlds. Everything in it runs on the server, with two exceptions on clients too: `OnWorldBeginPlay` async-loads `BridgeClass` and `BottomBridgeClass` through the asset manager's streamable manager, so the first stone bridge does not block the game thread to load its Blueprint and graph; and since `a864479` the list of bridge actors (`RegisterBridgeActor`, `UnregisterBridgeActor`, `GetBridgeActors`, weak pointers kept by each bridge's `BeginPlay` and `EndPlay`), which `AMyHexBridge::GetLiveBridges` reads without an actor iterator.
 
 ### Pairs and options
 
@@ -157,7 +175,9 @@ With `bDrawDebug` on, each spawned deck is drawn 30 cm above the bridge for 10 s
 
 ### Other jobs
 
-The subsystem is also the per-world home of the lead pawn (`GetLeadPawn`, `SelectLeadPawn` returns the first living pawn among `AMyGameState::GetLeadingPlayerStates()`), the lead's distance along the registered path spline (`GetLeadPathDistance`, both cached per frame), the path spline itself (`RegisterPathSpline`, last one wins) and a cull budget of 4 platforms per frame (`TryConsumeCullBudget`). These serve collapse and culling and are described on [[Redo3 Hex Path and Ranking#The lead pawn]].
+The subsystem is also the per-world home of the lead pawn (`GetLeadPawn`, `SelectLeadPawn` returns the first living pawn among `AMyGameState::GetLeadingPlayerStates()`), the lead's distance along the registered path spline (`GetLeadPathDistance`, both cached per frame), the path spline itself (`RegisterPathSpline`, last one wins) and a cull budget of 4 platforms per frame (`TryConsumeCullBudget`). These serve collapse and culling and are described on [[Redo3 Hex Path and Ranking#The lead pawn]]. Since PR #20, during a team match `SelectLeadPawn` skips a leader aboard an airship, and with no lead pawn `GetLeadPathDistance` falls back to the leader's last platform distance ([[Redo3 Matches and Lobby]]).
+
+It also keeps, per platform entry, the `CollapsedEdges` that `NotifyBridgeCollapsing` fills when a bridge starts collapsing ([[#The planner never rebuilds a collapsed bridge]]).
 
 ## UMyHexBridgeSettings
 
@@ -206,25 +226,27 @@ The ini history: `17605e3` set `BridgeClass`, `NeighborRadiusMultiplier=5` and `
 
 - `BindToPlatforms` binds `OnPlatformTileActivated` to both platforms' `OnHexTileActivated`. On the server it also binds `HandleEndPlatformEndPlay` to their `OnEndPlay` (a culled or streamed-out platform takes its bridges with it), adds itself to the platform's `Bridges` list (`RegisterBridge`, used to keep a platform alive while a player is within `BridgeKeepDistance` 300 cm of one of its bridges) and to `PathBridges` (`RegisterPathBridge`), whose end tiles become the replicated `PathStartTiles` that the tile paths and the paving start from ([[Redo3 Path Paving]]).
 - If an end tile has already collapsed when it binds, it treats that like seeing the collapse, with `bEndTileCollapseSeen` false so no debris spawns.
-- `NotifyEndTileCollapsed` only counts the first end, records whether it was the start (`bCollapseFromStart`), runs the `HandleEndTileCollapsed` BlueprintNativeEvent and broadcasts `OnEndTileCollapsed(Bridge, Platform, Tile)`.
-- `EndPlay` unbinds from both platforms, unregisters from their bridge and path lists and from the minimap.
+- `NotifyEndTileCollapsed` only counts the first end, marks the bridge collapsed (`MarkCollapsed`, since `738e235`: it sets `bEndTileCollapsed` and, on the server, tells the planner through `NotifyBridgeCollapsing`), records whether it was the start (`bCollapseFromStart`), runs the `HandleEndTileCollapsed` BlueprintNativeEvent and broadcasts `OnEndTileCollapsed(Bridge, Platform, Tile)`.
+- `EndPlay` unbinds from both platforms, unregisters from their bridge and path lists, from the minimap and from the subsystem's bridge actor list. `AMyHexPlatform::UnregisterPathBridge` keeps the walkway when the bridge `IsCollapsingOrCollapsed` (before `738e235` it tested `HasEndTileCollapsed`), so the walkway to a bridge that came down is not rebuilt.
 
 ### The collapse
 
 ```mermaid
 flowchart LR
   T["Platform OnHexTileActivated"] --> Q{"Is it one of the two end tiles?"}
-  Q -- "first one" --> N["NotifyEndTileCollapsed: bCollapseFromStart"]
+  Q -- "first one" --> N["NotifyEndTileCollapsed: MarkCollapsed, bCollapseFromStart"]
   N --> H["HandleEndTileCollapsed"]
-  H -- "CollapseMode None" --> D0["Server destroys after DestroyDelay"]
-  H -- "GeometryCollections or PhysicsMeshes" --> S["StartCollapse: time per piece from the broken end"]
+  W["RunWholeCollapse: MarkCollapsed, bCollapseFromPoint"] --> CD
+  H --> CD["CollapseOrDestroy"]
+  CD -- "CollapseMode None" --> D0["Server destroys after DestroyDelay"]
+  CD -- "GeometryCollections or PhysicsMeshes" --> S["StartCollapse: time per piece from the front distance"]
   S --> A["AdvanceCollapse each tick: RemoveInstances, destroy torches"]
   A -- "visible piece near the local player" --> DB["Debris: GC actor or physics mesh"]
   A --> F["FinishCollapse: server Destroy"]
 ```
 
-1. `HandleEndTileCollapsed_Implementation` calls `StartCollapse(bWithDebris)` on every machine when `CollapseMode` is not `None`, with debris only if the collapse was seen and `IsNearLocalPlayer()` (the first local player's pawn, or its camera, within `DebrisMaxDistance` 5000 cm of the spline, horizontally). With `None` the server destroys the bridge (after `DestroyDelay` when `bDestroyWhenEndTileCollapses`).
-2. `StartCollapse` cancels a generation still in progress, then makes one piece per instance of every ISM on the actor and one per attached non-replicated actor (the torches). Each piece's time is its distance along the spline from the broken end divided by `CollapseSpeed` (1500 cm/s) plus a random 0 to `CollapseJitter` (0.15 s), from a stream seeded with the two end locations, so the walk colliders go at about the same time everywhere.
+1. `HandleEndTileCollapsed_Implementation` calls `CollapseOrDestroy(bWithDebris)` (split out in `738e235`, so the whole collapse can share it), with debris only if the collapse was seen and `IsNearLocalPlayer()` (the first local player's pawn, or its camera, within `DebrisMaxDistance` 5000 cm of the spline, horizontally). `CollapseOrDestroy` calls `StartCollapse(bWithDebris)` on every machine when `CollapseMode` is not `None`; with `None` the server destroys the bridge (after `DestroyDelay` when `bDestroyWhenEndTileCollapses`).
+2. `StartCollapse` cancels a generation still in progress, then makes one piece per instance of every ISM on the actor and one per piece actor (`GetPieceActors`: attached, valid, not replicated, so the torches). The front starts at `FrontDistance` along the spline: 0 or the spline length for the broken end, or for a whole collapse the deck point nearest the touch point (`bCollapseFromPoint`). Each piece's time is the absolute distance along the spline from there divided by `CollapseSpeed` (1500 cm/s) plus a random 0 to `CollapseJitter` (0.15 s), from a stream seeded with the two end locations, so the walk colliders go at about the same time everywhere. For the end-tile path these are the same times as before.
 3. Invisible ISMs (the walk colliders) never spawn debris. With `GeometryCollections`, each visible mesh looks up its GC in `BreakableMeshes`.
 4. `AdvanceCollapse` runs from `Tick`, removes all reached instances of each ISM in one `RemoveInstances` call (high to low, with `SetRemoveSwap` bookkeeping) and destroys reached torches. A player on the deck falls when the colliders under them go.
 5. Debris: a Geometry Collection becomes a non-replicated `AGeometryCollectionActor`, `Chaos_Object_Dynamic`, with a user-defined initial velocity of `DebrisVelocity` (0, 0, -100) plus a random sideways spread of up to half the piece size per axis (at most 100 cm/s), ignoring Pawn and Camera, life span `DebrisLifeSpan` (8 s), and `CrumbleActiveClusters` after `CrumbleDelay` (0.25 s). A physics mesh (and a GC-mode mesh without a GC) becomes a `UStaticMeshComponent` on a holder actor that outlives the bridge, `PhysicsActor` profile, ignoring Pawn and Camera, spinning at up to `DebrisMaxSpin` (90 deg/s). A mesh without simple collision just vanishes.
@@ -249,7 +271,51 @@ The Blueprint values are not readable from the repo. The 2026-10-24 optimisation
 
 ### Testing in Simulate
 
-`Aura.CollapseBridges X Y Z Radius` (not in shipping builds) collapses every bridge whose spline passes within Radius of the point, on this machine only, with debris, from the end nearer the point (`DebugCollapse`). It works in Simulate, where no tile ever breaks.
+`Aura.CollapseBridges X Y Z Radius` (not in shipping builds) collapses every bridge whose spline passes within Radius of the point, on this machine only, with debris, from the end nearer the point (`DebugCollapse`). It works in Simulate, where no tile ever breaks. Since `738e235` it marks the bridge through `MarkCollapsed` like the other triggers, so on a server the planner also blocks that bridge's edges. It stays local and end-based; it does not call `CollapseWholeFrom`.
+
+## Whole-bridge collapse on a Burrower touch
+
+Talal's ask of 2026-11-27, in the Burrower thread: "as soon as burrower overlaps any part of the bridge the whole bridge should also collapse". The Burrower decides what a touch is (its physics asset capsules and its swept rotor box, every 0.1 s on the server, see [[Redo3 Burrower#Bridge touch collapses the whole bridge]]) and calls the bridge. The bridge side came in `738e235`, got the piece test in `a864479`, and attached actors as pieces in `78598a7`; `hex_api.md` sections 8 and 9 in `Docs/Burrower/` describe it.
+
+```mermaid
+flowchart TD
+  B["Burrower CheckBridgeTouch, server"] --> L["GetLiveBridges and GetPiecesBounds near the body"]
+  L --> G["FindGeometricTouch: every ISM instance and attached part as an oriented box"]
+  B --> O["Engine overlap on WorldStatic: deck cubes, walk colliders"]
+  G --> C["CollapseWholeFrom touch point, server"]
+  O --> C
+  C --> R["bWholeCollapse and WholeCollapseOrigin replicated, ForceNetUpdate"]
+  C --> M["MulticastCollapseWholeFrom, reliable"]
+  M --> RW["RunWholeCollapse once per machine"]
+  R -- "OnRep_WholeCollapse" --> RW
+  RW --> MC["MarkCollapsed: server tells NotifyBridgeCollapsing"]
+  RW --> CO["CollapseOrDestroy: StartCollapse from the touch point both ways"]
+  CO --> FIN["FinishCollapse: server destroys"]
+```
+
+### CollapseWholeFrom and its replication
+
+- **`CollapseWholeFrom(FVector WorldPoint)`** (BlueprintCallable, BlueprintAuthorityOnly). Server only; it does nothing while the bridge is being destroyed or once any collapse has started, so the Burrower may call it every check while it touches. It rounds the point to whole centimetres (what `FVector_NetQuantize` sends, so every machine starts the front at the same point), sets `bWholeCollapse` and `WholeCollapseOrigin`, calls `ForceNetUpdate`, then `MulticastCollapseWholeFrom` (NetMulticast, Reliable).
+- **`RunWholeCollapse(Origin)`** runs once per machine (`bWholeCollapseRun`), from the multicast (the server's own call runs it first) or from `OnRep_WholeCollapse` (a client that missed the multicast, or a late joiner). It does nothing on a machine where an end tile already brought the bridge down. Otherwise it calls `MarkCollapsed`, sets `bCollapseFromPoint` and `CollapseFrontPoint`, and runs `CollapseOrDestroy(IsNearLocalPlayer())`, the same path as an end tile: the collapse with debris near the local player, or with `CollapseMode` None the server's destroy. A client that gets the bridge with the flag already set (before `BeginPlay`) only marks it and returns; `BeginPlay` then skips the PCG.
+- **`IsCollapsingOrCollapsed()`** (BlueprintPure) is `bEndTileCollapsed || bWholeCollapse || bCollapsing`: true once an end tile fell or a whole collapse started, also after it finished. `HasEndTileCollapsed()` now also returns true after a whole collapse (both set `bEndTileCollapsed`).
+- `HandleEndTileCollapsed` and `OnEndTileCollapsed` fire only for an end tile, never for a whole collapse.
+
+### The planner never rebuilds a collapsed bridge
+
+A whole collapse leaves both end tiles intact, so the planner would see those tile sides as free and bridge them again. `MarkCollapsed` (both triggers and `DebugCollapse`) calls `UMyHexBridgeSubsystem::NotifyBridgeCollapsing(Bridge)` on the server: it finds the bridge's record and adds its two end edges (tile plus missing neighbour) to each platform entry's `CollapsedEdges`. The planner's edge pass skips those edges in every later batch, and the next batch prunes the record because the bridge `IsCollapsingOrCollapsed`. The planner can still link the same two platforms on other edges (near the generation front, or Route and Rescue repairing a split). In the PIE runs, wooden and stone bridges (stone also from below) collapsed whole on server and client and a forced planner batch did not rebuild them.
+
+### Live bridges and the piece test
+
+The engine overlap only sees pieces with collision: the wooden deck cubes and the stone bridge's invisible walk colliders. The stone bridge's visible spans, edge stones, snow and about 17 m of rock layers have none, so `a864479` added a geometric test on the bridge:
+
+- **`GetLiveBridges(World, Out)`** (static, any machine): every registered bridge that is valid, not being destroyed and not `IsCollapsingOrCollapsed`.
+- **`GetPiecesBounds()`**: the world box of all pieces, colliding or not: `GetComponentsBoundingBox(true)` plus every ISM's instance boxes plus the attached actors' parts. `CachePieces` fills it from `OnGraphGenerated` (now bound whenever there is a PCG component, not only when `BeginPlay` generates); it is invalid before generation, after a cancelled one and on a late joiner that skipped the PCG.
+- **`FindGeometricTouch(CapsuleStart, CapsuleEnd, CapsuleRadius, BoxToWorld, BoxHalfExtent, OutTouchPoint)`**: capsules as world segments with radii (padding added by the caller) and one box (transform scale ignored, half extent in world cm, as `AMyHexPlatform::ActivateTilesInWorldBox` takes it). Every instance of every ISM the graph spawned, visible or not, is its static mesh's bounds box through the instance and component matrices, an oriented box. It rejects by `PiecesBounds`, then each ISM's cached box, then per instance with the `GetInstancesOverlappingBox` test done inline, then tests exactly: segment to box distance against the radius, and box against box by separating axes. It returns the first touch and the point of that piece nearest the capsule's axis (or the box centre). No heap allocation up to 16 capsules.
+- **Attached actors** (`78598a7`): `GetPieceActors` (the actors attached to the bridge that are valid and not replicated, the same rule `StartCollapse` now uses) adds each one's mesh components drawn in game and any primitive with physics collision, an instanced one per instance, any other as one oriented box. Triggers, hidden helpers, effects, splines, lights and sounds do not count, so today's `B_BridgeTorchFire` (a point light and a flicker timeline) adds nothing; the torch stick is already an ISM of the graph. `RefreshPiecesIfAttachChanged` caches again when the number of components attached to the root changes, so an actor a Blueprint attaches after the graph finished counts too.
+- The cache assumes the bridge and its attached parts are static (`67ba819` documents this): a part that moves after the cache is only tested while the query also meets its cached box.
+- **`MyHexGeometry.h`** (new, header only, namespace `MyHexGeometry`): `FObb`, `MakeObb`, `GetBounds`, `ClosestPointOnObb`, `PointSegmentDistanceSquared`, `SegmentObbDistanceSquared` and `ObbsOverlap` (15-axis separating axis test). `hex_api.md` records an offline test of these against brute-force references and a bench of 0.06 to 22.6 microseconds per bridge on a 40 m wooden-bridge-like ISM of 498 cubes.
+
+The instance counts the docs give for scale: a wooden bridge has about 290 pieces at 20 m and 540 at 40 m; a stone bridge about 100 at 20 m and 350 at 72 m.
 
 ## The bridge PCG graphs
 
@@ -345,6 +411,8 @@ On 2026-10-07 Talal reported that bigger platforms overlapped and then got no br
 - Edit spline points only through the `USplineComponent` API: a mismatched point count crashed the editor while `PCG_Bridge2` was being built.
 - The swarm readme says other geometry, bridges included, is only avoided by sentinels when its Blueprint has a `UMechSentinelObstacleComponent`; no thread records adding one to the bridges ([[MechSentinel Movement and Avoidance]]).
 - Closing a GC editor tab before quitting avoids an engine assert in the Dataflow editor teardown, which crashed the editor on 2026-10-23 with `GC_Bridge2_Span_01_W` open.
+- A whole collapse does not fire `HandleEndTileCollapsed` or `OnEndTileCollapsed`; Blueprint code that listens for a bridge going down should check `IsCollapsingOrCollapsed` too.
+- The bridge touch reads the bridge's pieces from a cache made when the graph generated; a bridge whose generation was cancelled has no pieces and cannot be touched geometrically (only its collision, if any, through the overlap pass). PCG GPU or procedural instancing (`UPCGProceduralISMComponent`, not an ISM) would be invisible to both the touch and the collapse.
 
 ## How it changed
 
@@ -369,6 +437,11 @@ On 2026-10-07 Talal reported that bigger platforms overlapped and then got no br
 - **2026-10-31** (committed 2026-11-15 in `0cc1993`): stone bridges back at v1 width, their own GCs, torches at both ends.
 - **2026-11-01** (committed 2026-11-15 in `08a123a`): `B_BridgeTorchFire` loses its fire Niagara.
 - **2026-11-15**: the "Push local changes to GitHub" thread split Talal's working copy into topic commits, among them `3d05747`, `ac1b069`, `0cc1993`, `08a123a` and `5d2fd5b`, whose ini hunk turned `bDrawDebug` and `bAllowCrossChain` off and set `MaxBridgeLength=9000`.
+- **2026-11-25** (in PR #20, merged 2026-11-28 20:09): in a team match `SelectLeadPawn` skips leaders aboard a ship and `GetLeadPathDistance` falls back to the leader's last platform ([[Redo3 Matches and Lobby]]).
+- **2026-11-27**: Talal asks the Burrower thread that a bridge the Burrower overlaps anywhere collapses whole.
+- **2026-11-29 00:29** `738e235`: `CollapseWholeFrom`, `MulticastCollapseWholeFrom`, `RunWholeCollapse`, the replicated `bWholeCollapse` and `WholeCollapseOrigin`, `IsCollapsingOrCollapsed`, `MarkCollapsed` and `CollapseOrDestroy` (the end-tile path split so both triggers share it), the front from a point both ways in `StartCollapse`; `NotifyBridgeCollapsing` and `CollapsedEdges` in the planner, which also prunes collapsing bridges; `UnregisterPathBridge` keeps the walkway of any collapsed bridge. At first the Burrower's touch only used the engine overlap on the bridges' collision.
+- **2026-11-29 04:36** `a864479`: review fixes. The review found the stone bridge's rock layers had no collision, so the overlap missed them: `GetLiveBridges` with the subsystem's bridge actor list on every machine, `GetPiecesBounds` and `FindGeometricTouch` over every ISM instance, the cache in `OnGraphGenerated` (bound whenever there is a PCG component), and the new `MyHexGeometry.h`. The docs got the known limits (client divergence under packet loss, the walkway lead-out of a re-bridged start tile).
+- **2026-11-29 08:21** `78598a7`: actors attached to the bridge count as pieces (`GetPieceActors`, also used by `StartCollapse`), and the piece cache rebuilds when the root's attach children change (`RefreshPiecesIfAttachChanged`). `67ba819` (09:52) only documents that the cache assumes static parts. PR #23 merged at 11:49 (`efceb90`).
 
 ## Threads that worked on it
 
@@ -388,6 +461,7 @@ On 2026-10-07 Talal reported that bigger platforms overlapped and then got no br
 - [[Redo3 Threads#Pave bridge paths with stone patterns|Pave bridge paths with stone patterns]]: paves the tile paths that start at the bridge ends (see [[Redo3 Path Paving]]).
 - [[Redo3 Threads#Bring pinned artifacts into project|Bring pinned artifacts into project]]: added the pinned Hex Path and Bridges and Hex Path Setup Steps artifacts to the project Library.
 - [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: committed the October and November bridge work as `3d05747`, `0cc1993`, `08a123a` and the ini hunk.
+- [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]: in PR #23 added the whole-bridge collapse on a Burrower touch, the piece test and the planner's blocked edges, and tested wooden and stone bridges in listen-server PIE.
 
 ## Artifacts and files
 
@@ -405,7 +479,10 @@ On 2026-10-07 Talal reported that bigger platforms overlapped and then got no br
 |---|---|
 | Bridge subsystem | `Source/Aura/Public/Actors/MyHexBridgeSubsystem.h`, `Source/Aura/Private/Actors/MyHexBridgeSubsystem.cpp` (`HexBridgePlan` constants, `FPlanner`) |
 | Settings | `Source/Aura/Public/Actors/MyHexBridgeSettings.h`; `Config/DefaultGame.ini` `[/Script/Aura.MyHexBridgeSettings]`; Project Settings > Game > Hex Bridges |
-| Bridge actor | `Source/Aura/Public/Actors/MyHexBridge.h`, `Source/Aura/Private/Actors/MyHexBridge.cpp` (`Aura.CollapseBridges` at the end) |
+| Bridge actor | `Source/Aura/Public/Actors/MyHexBridge.h`, `Source/Aura/Private/Actors/MyHexBridge.cpp` (the whole-bridge collapse and the piece test in their own sections; `Aura.CollapseBridges` at the end) |
+| Piece test maths | `Source/Aura/Public/Actors/MyHexGeometry.h` (header only, namespace `MyHexGeometry`) |
+| The caller | `ABurrowerCharacter::CheckBridgeTouch` in `Source/Aura/Private/Burrower/BurrowerCharacter.cpp` ([[Redo3 Burrower]]) |
+| Whole-collapse API notes | `Docs/Burrower/hex_api.md` sections 8 and 9; known limits in `Docs/Burrower/cpp_notes.md` |
 | Platform side | `Source/Aura/Public/Actors/MyHexPlatform.h` and `.cpp`: `RegisterPlatform` call in `BeginPlay`, `NotifyBridgesReady`, `RegisterBridge`, `RegisterPathBridge`, `OnHexTileActivated`, `IsTileCollapsed`, `bWaitForBridgesBeforeCollapsing`, `BridgeKeepDistance` |
 | Older builder (not used by the path) | `Source/Aura/Public/Actors/MyHexBridgeBuilder.h`, `Source/Aura/Private/Actors/MyHexBridgeBuilder.cpp`, `/Game/Assets/MyPlatform/BP_MyHexBridgeBuilder` |
 | Bridge Blueprints | `/Game/Assets/MyPlatform/BP_MyHexBridge` (wooden, top), `/Game/Assets/MyPlatform/BP_MyHexBridge2` (stone, bottom) |
@@ -431,6 +508,9 @@ On 2026-10-07 Talal reported that bigger platforms overlapped and then got no br
 - The 2026-10-20 profile's suggestion to turn off collision on the wooden bridge cubes was not made in that thread, and no later thread records it.
 - Talal's unconnected Add node is still in `PCG_SplineISMs`, and the backup `PCG_SplineISMs_BeforeTangentOffset` is kept.
 - The `SelectLeadPawn` header comment is out of date (see Gotchas).
+- Under packet loss a client can get a touched bridge's end tile (cut by the Burrower flying on) before the whole-collapse multicast; it then runs that bridge's collapse from the end instead of the touch point. Cosmetic for a second or two, since the server's destroy still removes the bridge everywhere and the planner side is the same; not fixed.
+- A collapsed bridge's end tile stays in `RetainedPathStarts` with that bridge's side. If a later batch builds a new bridge on the same tile toward another neighbour, the walkway there keeps leading out toward the old bridge. `cpp_notes.md` suggests dropping a retained start when a live bridge registers on the same tile with another side.
+- The piece cache assumes static bridges and attached parts; a moving attachment would need its own re-cache trigger.
 
 ## Related
 
@@ -441,6 +521,8 @@ On 2026-10-07 Talal reported that bigger platforms overlapped and then got no br
 - [[Redo3 Hex Pillars and Breaking]]: how the end tiles break, which starts a bridge collapse.
 - [[Redo3 Hex Look and Atmosphere]]: the fog fade and ink on the stone bridges, and the clouds under them.
 - [[Redo3 Hex Minimap]]: draws every bridge deck.
+- [[Redo3 Burrower]]: the enemy whose touch collapses a bridge whole, and whose rotor cuts the end tiles that start the end collapse.
+- [[Redo3 Matches and Lobby]]: the team-match rule for the lead pawn.
 - [[Redo3 Engine Tools and Assets]]: the profiling and Vulkan findings.
 - [[MechSentinel Movement and Avoidance]]: what the swarm steers around.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].

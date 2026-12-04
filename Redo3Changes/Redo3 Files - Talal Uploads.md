@@ -1,4 +1,4 @@
-↑ [[Redo3 Artifacts - Models and Uploads]] · [[Redo3 Artifacts Index]]
+↑ [[Redo3 Artifacts - Talal Uploads]] · [[Redo3 Artifacts Index]]
 
 # Files: Talal Uploads
 
@@ -10,8 +10,8 @@ The images Talal attached to his messages in the project threads. The project ke
 
 | File | Size | Date | Thread | What it is |
 |---|---|---|---|---|
-| `uploads/hearth/ (76 images)` |  |  |  | Images Talal attached to his messages (73 PNG, 3 JPEG), stored by id without file extensions. |
+| `uploads/hearth/ (88 images)` |  |  |  | Images Talal attached to his messages (85 PNG, 3 JPEG), stored by id without file extensions. 12 of them were added since 2026-11-22. |
 
 ## Related
 
-- [[Redo3 Artifacts - Models and Uploads]]
+- [[Redo3 Artifacts - Talal Uploads]]

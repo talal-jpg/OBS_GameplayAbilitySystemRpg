@@ -245,4 +245,4 @@ No artifact was published for the swing animation.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]].
 - Talal's notes: [[ControlRig]] (Control Rig debugging and the mech rig strategy), [[AnimationBlueprints]] (his anim Blueprint index), [[while BoostFlying Control rig]] (the physics and procedural ideas for the boost-flying section of the same rig).
 
-[[Redo3 Grapple Swing]] ← → [[Redo3 Beam and Gun FX]]
+[[Redo3 Grapple Swing]] ← → [[Redo3 Double Jump and Hover]]

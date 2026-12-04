@@ -2,13 +2,15 @@
 
 # Beam and Gun FX
 
-AuraRedo3 · redo3 · 9c04634..57d2288 · 2026-10-04 to 2026-11-15
+AuraRedo3 · redo3 · 9c04634..58c99c0 · 2026-10-04 to 2026-11-24
 
 The mech fights with two abilities, `GA_Beam` (hold to charge an electric beam, release to fire it) and `GA_GunShoot` (a gun). This page is about how they look and feel: the beam's charge and release Niagara effects and their gameplay cues, the comic-style "impact frames" that play on the screen of the player the beam hits and on the caster's screen, the gun shot's muzzle, tracer and impact effect played once per shot through a Niagara Data Channel, the wispy muzzle smoke, and the damage numbers drawn by Niagara instead of widgets.
 
 Talal asked for each piece separately: a wispy smoke ribbon on the muzzle flash (2026-10-04), damage numbers "using niagara and data channels" from `MyAttributeSet` (2026-10-05), a function on `GA_Beam` that adds a post process "with time and duration", an FOV change and a camera shake to the hit player, then the same for the caster (2026-10-10 and 10-11), and on 2026-10-13 a beam and a gunshot matching a reference video (YouTube `HTPbHeqstT0`, the beam from 3 s, the gunshot from 7 s). The beam was rebuilt eight times against that video and ended as texture erosion inside the real gameplay cues.
 
-State now (origin/redo3): everything is committed. The v8 beam plays in `GC_BeamChargingLooping` and `GC_Beam` at 4x width, the gun shot plays per shot from `NDC_GunShootHit`, and `UGA_Beam` has two Blueprint callable impact functions with their materials, camera shakes and `GA_BeamBP` defaults. Not done: as of the impact thread `GA_BeamBP` did not call the two impact functions yet, and none of it is recorded as working in a multiplayer play test (Talal's one listen-server test, of the damage numbers, showed nothing before the fixes, and the fixed version was not confirmed). Since PR #6 (2026-11-16) `GA_GunShoot` also damages Mech Sentinels (see [[MechSentinel Combat and GAS]]).
+State now (origin/redo3, tip `9085161`): everything is committed. The v8 beam plays in `GC_BeamChargingLooping` and `GC_Beam` at 4x width, the gun shot plays per shot from `NDC_GunShootHit`, and `UGA_Beam` has two Blueprint callable impact functions with their materials, camera shakes and `GA_BeamBP` defaults. As of the impact thread `GA_BeamBP` did not call the two impact functions; the beam splash PIE runs of 2026-11-29 saw the caster's impact frames on the shooter's screen, so at least the cast impact plays now. The character damage numbers are still not confirmed in a multiplayer play test (Talal's one listen-server test showed nothing before the fixes). Since PR #6 (2026-11-16) `GA_GunShoot` also damages Mech Sentinels (see [[MechSentinel Combat and GAS]]), and since PR #10 (`9cbedcf`, 2026-11-22) those hits take their base damage from the same `GE_GunShootDamage` as characters.
+
+Until PR #18 the beam did no damage at all, only the knockback on players in the `GA_BeamBP` graph. Since `d416ce8` (2026-11-24) the server damages the enemy the beam hits and every enemy around it, sentinels included, and PRs #24 and #25 added a splash cue with lightning arcs and a zone sphere. That is on [[Redo3 Beam Splash]]; this page only says where it joins the beam (see [[#Beam damage on release]]). The gun's other changes since PR #8 (airships, crew and team matches) are listed in [[#Other GA_GunShoot changes]]. On 2026-11-29 the beam, its impact frames and the mech death effect went into Talal's real-time VFX showreel ([[#VFX showreel]]).
 
 ## Mind map
 
@@ -34,6 +36,10 @@ mindmap
       M_PP_CastFrames
       CS_BeamHit and CS_BeamCast
       Client gate
+    Beam damage
+      ApplyBeamDamage on release
+      HitDamage and SplashDamage
+      GC_BeamSplash on its own page
     Gun shot
       GA_GunShootBP
       GC_BurstActor_GunShoot
@@ -41,6 +47,8 @@ mindmap
       NDC_GunShootHit
       PS_06_Flipbook_Sprites_my
       Sentinel hits
+      Base damage from GE_GunShootDamage
+      Airship and team match guards
     Muzzle smoke
       NS_MuzzleFlash
       Smoke_Wisps ribbon
@@ -50,6 +58,10 @@ mindmap
       NDC_DamageNumbers
       NS_DamageNumbers
       Digit and label sprites
+    VFX showreel
+      Charged beam and impact frames
+      Death disintegrate
+      Gameplay run with captions
 ```
 
 ## How it works
@@ -62,8 +74,10 @@ flowchart TD
   GCC -- "spawned with the actor rotation" --> NSC["NS_beamChargeFx: glow, aim line, rings, light, local space"]
   BP -- "release cue" --> GCB["GC_Beam"]
   GCB -- "Beam Start, Beam End" --> NSB["NS_ElectricBeamMy: v8 burst, erodes away"]
+  BP -- "release aim, server" --> DMG["UGA_Beam: OnServerMouseCursorData, ApplyBeamDamage"]
+  DMG -- "hit enemy and splash, next tick" --> SPL["GameplayCue.BeamSplash, see Beam Splash"]
   BP -.->|"to be wired where the beam lands"| HIT["UGA_Beam: PlayBeamHitImpact on the hit character"]
-  BP -.->|"to be wired where the beam lands"| CAST["UGA_Beam: PlayBeamCastImpact on the caster"]
+  BP -.->|"plays on release in the 2026-11-29 PIE runs"| CAST["UGA_Beam: PlayBeamCastImpact on the caster"]
   HIT --> LOCAL{"Controller local here?"}
   CAST --> LOCAL
   LOCAL -- "yes" --> PLAY["PlayBeamHitImpactLocal or PlayBeamCastImpactLocal"]
@@ -77,10 +91,11 @@ flowchart TD
 
 1. While the player holds the beam, `GA_BeamBP` runs the looping cue `GC_BeamChargingLooping`, which spawns `NS_beamChargeFx` with the actor's rotation wired in. Its emitters `BeamCharge_Glow`, `BeamCharge_AimLine` (`User.AimLength` 2500), `BeamCharge_Rings` and `BeamCharge_Light` build up and hold at full charge until release. They run in local space so they ride with the mech, like Talal's own `Orb` and `Inner_Fuzzball` emitters in the same system.
 2. On release `GC_Beam` spawns `NS_ElectricBeamMy` with `Beam Start` (relative to the component) and `Beam End` (absolute). The system's own `User.BeamWidth` sets the width; the cue runs it at 4 (where the 4 is set is not recorded). Its v8 burst emitters dissolve the beam by texture erosion (see [[#The NS_Claude_Beam reference build]]).
-3. Where the beam lands, the ability is meant to call `PlayBeamHitImpact(HitCharacter)` and `PlayBeamCastImpact(Caster)`. Both are `BlueprintCallable` and work from the server or from the player's own machine. As of the impact thread (2026-10-11) the `GA_BeamBP` graph did not call them yet.
+3. Where the beam lands, the ability is meant to call `PlayBeamHitImpact(HitCharacter)` and `PlayBeamCastImpact(Caster)`. Both are `BlueprintCallable` and work from the server or from the player's own machine. As of the impact thread (2026-10-11) the `GA_BeamBP` graph did not call them yet. The beam splash PIE runs of 2026-11-29 recorded the caster's impact frames on release and turned them off for one screenshot through `CastImpactMinInterval` (`Docs/BeamSplash/PIE_RESULTS.md`), so the cast impact is called now; a call to the hit impact is not recorded.
 4. If the target player's controller is local on this machine (the listen-server host, or a client calling it for itself), the effect plays at once. Otherwise only the server can reach that player: it sends the reliable client RPC `AMyPlayerController2::Client_PlayBeamImpact(BeamClass, bCaster)`, which runs the `...Local` function on the beam class's default object, so the settings come from the class defaults of `GA_BeamBP`. This is the same route the damage numbers use.
 5. `StartHitImpact` puts a dynamic instance of the impact frames material on the pawn's camera with `ImpactTime` = now and `Duration`, turns on custom depth for the characters so the material can draw them, and kicks the FOV. The material plays its whole panel sequence from its own `Time` node.
 6. The camera shake (`CS_BeamHit` or `CS_BeamCast`) starts on the same machine through the player camera manager.
+7. Separately, on the server, the release's aim reaches `UGA_Beam::OnServerMouseCursorData` before the graph sees it, and `ApplyBeamDamage` damages the hit enemy and the enemies around it; the splash then plays `GameplayCue.BeamSplash` on every machine ([[#Beam damage on release]]).
 
 ### Gun shot and damage numbers
 
@@ -101,7 +116,7 @@ flowchart TD
 2. `NDC_GunShootHit` is a GameplayBurst data channel. It spawns `PS_06_Flipbook_Sprites_my` once per shot, and the 13 emitters aim from the muzzle to the hit.
 3. `NS_MuzzleFlash` is reset on every shot (Talal's description); its `Smoke_Wisps` emitter adds two smoke ribbons per shot.
 4. On the server, the damage effect on a character goes through `UMyAttributeSet::PostGameplayEffectExecute`, which calls `ShowDamageNumber_2` on the attacker's controller. The client writes one entry to `NDC_DamageNumbers`, which spawns `NS_DamageNumbers` on its own.
-5. Also on the server, `UGA_GunShoot::OnServerMouseCursorData` sweeps the shot against the Mech Sentinels' hit capsules (see [[#GA_GunShoot and the Mech Sentinels]]).
+5. Also on the server, `UGA_GunShoot::OnServerMouseCursorData` sweeps the shot against the Mech Sentinels' hit capsules, with a base damage read from `DamageEffectClass` (see [[#GA_GunShoot and the Mech Sentinels]]).
 
 ## Beam charge and release cues
 
@@ -240,6 +255,16 @@ The editor viewport capture skips post process, so the phases were rendered head
 
 `CS_BeamHit` (a 0.5 s hard jolt with roll and pitch) and `CS_BeamCast` (a 0.4 s forward and back recoil), both Perlin noise shakes in `/Game/Level/GAS/GameplayAbilities/GA_Beam/`, made by the thread on 2026-10-11 and committed in `808d60c`. Options > Accessibility > Screen Shake turns the camera shake modifier off for every shake (`TickScreenShakeSetting`).
 
+## Beam damage on release
+
+Talal's ask on 2026-11-24: "upgrade beam ability to deal damage to all enemies (specially the sentinel swarm) besides the one being hit in a certain radius". It shipped as PR #18 (`d416ce8`, `c952bb1`, `58c99c0`, merged 2026-11-25 00:14 as `930c54f`), all in C++, so `GA_BeamBP` needed no edit. The full design, the charge-scaled radius and the splash effect are on [[Redo3 Beam Splash]]; what matters for this page:
+
+- **Where it joins the beam.** `AT_SendMouseCursorData` hands the release's crosshair hit to `UGA_Beam::OnServerMouseCursorData` on the server, which calls `ApplyBeamDamage` when `bApplyDamageOnRelease` is on (default true). The knockback, cues and impacts in the graph are unchanged.
+- **What it damages.** The first enemy along the server's beam line, a Mech Sentinel swept with `BeamSentinelRadius` (40 cm) or the character the client reported, up to `BeamRange` (20000 cm), takes `HitDamage` (150); every other enemy within `Splash.Radius` (600 cm) takes `SplashDamage` (75) through `UMySplashDamageLibrary`. The damage lands on the next tick, outside the Mass phases. The crosshair shot segment the gun used moved into `UMechSentinelCombatLibrary::GetAimShotSegment` so the beam and the gun share it.
+- **Server hit check.** `c952bb1` made the lag slack follow how fast the hit point moves (an airship hull or a character on a moving base), checked characters whose bones the server does not refresh (the Burrower's curving body) against their bounds sphere, and stopped hits through walls (`IsAimPathClear`); it also let other pawns block the server's wall trace. `58c99c0` reverted that last part, because a moving airship's server hull blocked honest shots from its deck, kept the bounds sphere fallback for characters only, and replaced the deprecated `GetMovementBase` with `GetMovementBaseObject`.
+- **Its look.** The splash has its own cue, `GameplayCue.BeamSplash` (`GC_BeamSplash` with `NS_BeamSplashArc`, a copy of `NS_ElectricBeam`, and the `M_BeamSplashZone` sphere), added in PR #24 and fixed in PR #25. It does not touch `GC_Beam`, `GC_BeamChargingLooping` or the impact frames. On the shooter's screen the cast impact frames cover the start of the zone sphere.
+- **Damage numbers.** The beam's damage takes the same code paths as the gun's: character hits go through `UMyAttributeSet::PostGameplayEffectExecute` with the caster's ASC in the effect context, sentinel hits through `ApplyGameplayEffectSpecToSentinel`, which feeds the sentinel numbers of PR #9 ([[#Niagara damage numbers]]). No thread reports checking the beam's numbers on screen.
+
 ## Gun shot FX
 
 ### Per-shot impact through NDC_GunShootHit
@@ -277,6 +302,17 @@ Because the system resets on every shot, fire rates faster than about 0.7 s cut 
 
 Sentinels are Mass entities with no engine collision, so the crosshair trace passes through them. Since PR #6 (2026-11-16), `UGA_GunShoot::OnServerMouseCursorData` damages them on the server by sweeping each shot against their hit capsules, stopping at the first wall it traces itself. Settings on `UGA_GunShoot`: `bDamageSentinels` (true), `SentinelDamage` (40), `SentinelDamageEffect` (empty: the swarm rules' default), `SentinelShotRadius` (15 cm), `SentinelShotRange` (20000 cm), `SentinelMaxTargets` (1; 0 pierces). The full path is on [[MechSentinel Combat and GAS]]. The visual effects above are unchanged by it.
 
+**Base damage from DamageEffectClass (`9cbedcf`, PR #10, 2026-11-22).** On 2026-11-22 Talal asked why `GE_GunShootDamage` did not change the damage on sentinels: their hits used `SentinelDamage` (40) and never read `DamageEffectClass`, so his local value of 1000 still showed 32. With `bSentinelDamageFromDamageEffect` (new, default true) the base damage is `GetSentinelBaseDamage(Level)` (Blueprint pure): the sum of `DamageEffectClass`'s additive modifiers on `MyAttributeSet.IncomingDamage` at the ability level, with `SetDamageByCaller` set to 1 as in `MyFunc`, passed to the sentinel damage effect as SetByCaller. The shooter's `AttackDamage` and the sentinel's armor and shield still apply (`ExecCalc_SentinelDamage`), so 1000 lands as about 806. `SentinelDamage` stays as the fallback when the flag is off or the damage cannot be read (no class, an execution calculation, a magnitude that needs the target). `log LogGunShoot Verbose` prints the base damage and its source per shot. `GE_GunShootDamage` is still 1 in git (Talal's 1000 is a local change), so the committed gun does about 1 damage. More on [[Redo3 Mech Sentinel Updates]].
+
+### Other GA_GunShoot changes
+
+Changes since PR #8 that belong to other pages, one line each:
+
+- `fedfc4e` (PR #16, 2026-11-23): `MyFunc` damages any GAS actor whose ASC has `UMyAttributeSet` (was `AMyCharBase` only), so the gun damages airships ([[Redo3 Mech Character#Non-character pilots]]).
+- `d416ce8` (PR #18, 2026-11-24): the crosshair shot segment moved to `UMechSentinelCombatLibrary::GetAimShotSegment`, shared with the beam ([[#Beam damage on release]]).
+- `d670ae1` (PR #19, 2026-11-25): cannonballs take `CannonballShotUnits` (1) per hit, a hull hit over the forward deck passes to the turret behind it (`GetShotDirection`, `FindTurretBehindHullHit`), and nothing riding the shooter's own ship is damaged ([[Redo3 Airship Turrets and Crew]]).
+- `1853bc6` (PR #20, 2026-11-25): in a match, no damage to teammates, their ship or its turrets unless friendly fire is on (`UMyTeamLibrary::IsFriendlyFireBlocked`), and a team ship or turret takes a fixed `ShipDamageGunHit` (5) per hit instead of the effect's value ([[Redo3 Matches and Lobby]]).
+
 ## Niagara damage numbers
 
 Built on 2026-10-05 by the "Niagara damage numbers" thread, from Talal's to-do [[05-10-2026]] ("Damage numbers with NS data channel"). Committed in `e7a2588`.
@@ -299,6 +335,8 @@ Built on 2026-10-05 by the "Niagara damage numbers" thread, from Talal's to-do [
 
 `NDC_DamageNumbers` is loaded in both controllers' constructors with `ConstructorHelpers` from `/Game/Level/UI/FloatingText/NiagaraDamageNumbers/NDC_DamageNumbers`. On `AMyPlayerController2`, Options > Gameplay > Show Damage Numbers can turn both damage number paths off (added later by the menu work).
 
+Since PR #9 (`72e821e`, 2026-11-22) the body of `ShowDamageNumber_2` lives in a helper, `WriteDamageNumber`, which hits on Mech Sentinels use too: the server batches them once per frame into the unreliable `Client_ShowSentinelDamageNumbers`, and a shielded sentinel shows as blocked. That path is on [[Redo3 Mech Sentinel Updates]].
+
 ### NS_DamageNumbers
 
 The data channel spawns `NS_DamageNumbers` by itself; nothing is placed in the level. Both were copied from the footsteps data channel example, because the editor tools could not build a data channel reader from scratch; the `ReadFromNDC` scratch module in Particle Spawn reads the six values.
@@ -318,6 +356,19 @@ What it took: Talal renamed the channel variables himself and fixed the reader; 
 | `DamageNumberSize` | 1 |
 | `CritDamageScale` | 1.5 |
 | `DamageNumberHeightOffset` | 20 |
+
+## VFX showreel
+
+On 2026-11-29 Talal asked for a "game dev / tech art / realtime vfx showreel" for real-time job applications, made from four of his clips in `/home/talal/VidsForTechArtShowreel`. The "Build real-time VFX showreel" thread cut it with ffmpeg in a remote session on his PC; no game code or asset changed. Each section has a numbered caption bar naming the technique and a "Real-time - Unreal Engine 5" tag.
+
+| Version | Length | What it shows |
+|---|---|---|
+| v1 | 70 s | Title card, Charged beam ability with a 0.25x replay of the impact frames, Replicated ability FX (listen server and client side by side), Sentinel swarm combat, Death and respawn, Airship to sky islands, Procedural hex archipelago, Hex ice look, Gameplay framework built solo, end card |
+| v2 | 49 s | A tighter cut that adds the cube-kick death ("Death: Disintegrate", HUD removed) and respawn v10 ("Cube respawn") from the Mech FX Reels page; the HLSL ink panels of the impact frames get their own caption, and the splash caption was corrected to arcs that fan out to each enemy, not a chain |
+| v3 | 45 s | v2 without the respawn shot, at Talal's request (kept as the 45 s short cut) |
+| v4 | 2 min 44 s | About 30 s of highlights, then Talal's own gameplay recording from 10 s to 2:20 uncut, captioned Playing MechMania, Pilotable airship, Character traversal (the swing is part of it), The burrower, Breakable hex platforms, Burrower vs. the path, Waves along the endless path |
+
+The effects from this page in it are the charged beam, the impact frames (which of the two materials is not recorded) and the replicated ability FX; the death and respawn effects are on [[Redo3 Mech Character]]. The reel is silent (the source clips have no audio), the 1080p masters stay on Talal's PC, and the shared folder holds 720p and 540p previews ([[Redo3 Files - VFX Showreel]]).
 
 ## Gotchas
 
@@ -349,6 +400,14 @@ What it took: Talal renamed the channel variables himself and fixed the reader; 
 - **2026-11-15 14:18 `450006c`: Beam FX v8** (the 10-21 to 10-22 work, committed by the "Push local changes to GitHub" thread): `M_Claude_Erode`, the three erode instances, the six `T_Claude_*` textures, `NS_Claude_Beam`, `NS_ElectricBeamMy`, `NS_beamChargeFx`, `GC_BeamChargingLooping`; `GA_BeamBP` and `M_ElectricRibbon_AddMy` only resaved.
 - **2026-11-15 14:18 `57d2288`: gun cues.** The shot start socket in `GC_BurstActor_GunShoot`, the hit offset in `GC_GunShootLooping`, `GA_GunShootBP` resaved. Work done on Talal's PC between 2026-10-18 and 11-15; the exact day is not recorded.
 - **Later, another page.** PR #6 (merged 2026-11-16 as `21ba7cc`) made `GA_GunShoot` damage Mech Sentinels ([[MechSentinel Combat and GAS]]).
+- **2026-11-22 07:30 `72e821e` (PR #9, another page).** Sentinel hits show damage numbers through `NDC_DamageNumbers`; `ShowDamageNumber_2`'s body became `WriteDamageNumber` ([[Redo3 Mech Sentinel Updates]]).
+- **2026-11-22 08:18 `9cbedcf`: gun base damage on sentinels.** `bSentinelDamageFromDamageEffect` and `GetSentinelBaseDamage`, so `GE_GunShootDamage` sets the gun's damage for characters and sentinels alike. Made by the "sentinel swarm waves" thread after Talal's question; merged as PR #10 at 08:19 (`9d5367a`).
+- **2026-11-23 to 11-25: gun guards for airships and matches (other pages).** `fedfc4e` (any GAS actor with `UMyAttributeSet` takes the hit), `d670ae1` (cannonballs, turrets behind the hull, no damage to the own ship's riders) and `1853bc6` (friendly fire and fixed ship damage in matches); see [[#Other GA_GunShoot changes]].
+- **2026-11-24 20:12 `d416ce8`: the beam deals damage.** `ApplyBeamDamage` on release: `HitDamage` 150 to the first enemy on the server's beam line, `SplashDamage` 75 to every enemy within 600 cm, sentinels included, through the new `UMySplashDamageLibrary`; the shot segment moved out of `GA_GunShoot`.
+- **20:56 `c952bb1`: beam hit check, review round 2.** Lag slack from the hit point's velocity, the bounds sphere for meshes the server does not pose, no hits through walls, and other pawns blocking the wall trace.
+- **21:22 `58c99c0`: beam hit check, round 3.** Pawns are looked past again (a moving airship's server hull blocked honest shots), the bounds sphere only for characters, `GetMovementBaseObject`. PR #18 merged at 2026-11-25 00:14 (`930c54f`).
+- **2026-11-29: splash cue (other page).** PR #24 (`7afd3a3`, 12:34) and PR #25 (`9085161`, 15:55) added the charge-scaled radius, `GC_BeamSplash` and the charge preview ([[Redo3 Beam Splash]]).
+- **2026-11-29: VFX showreel.** v1 to v4 cut from Talal's clips, the Mech FX Reels videos and his gameplay recording; no repo change.
 
 ## Threads that worked on it
 
@@ -359,12 +418,15 @@ What it took: Talal renamed the channel variables himself and fixed the reader; 
 - [[Redo3 Threads#Commit and push current state|Commit and push current state]]: committed the damage numbers and the muzzle smoke in `e7a2588`.
 - [[Redo3 Threads#Unpushed commits count|Unpushed commits count]]: committed the 10-18 gun and beam state as `2ffcb38` and `3f71d59`.
 - [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: committed beam v8 (`450006c`) and the gun cues (`57d2288`) from Talal's working copy.
-- [[Redo3 Threads#Spawn scaling waves on path segments|Spawn scaling waves on path segments]]: made `GA_GunShoot` damage Mech Sentinels (PR #6).
+- [[Redo3 Threads#sentinel swarm waves|sentinel swarm waves]]: made `GA_GunShoot` damage Mech Sentinels (PR #6), then made those hits read `GE_GunShootDamage` (`9cbedcf`, PR #10) and added the sentinel damage numbers (PR #9).
+- [[Redo3 Threads#Add beam splash damage and effects|Add beam splash damage and effects]]: gave the beam its server damage and splash (`d416ce8`, `c952bb1`, `58c99c0`, PR #18), then the splash cue and charge preview (PRs #24 and #25); its PIE runs recorded the cast impact frames on release.
+- [[Redo3 Threads#Build real-time VFX showreel|Build real-time VFX showreel]]: cut the 2026-11-29 showreel (v1 to v4) that shows the beam, its impact frames and the mech death effect.
 
 ## Artifacts and files
 
 - [[Redo3 Artifact - Mech FX Reels]]: video gallery, first published as "NS_Claude_Beam v8 video": the v8 beam eroding away (10.7 s, real time, 4x slow and close-up), the charge and burst cues, and `GC_Beam` at `BeamWidth` 4 against the reference frames. Its disintegrate and respawn reels belong to [[Redo3 Mech Character]].
 - [[Redo3 Files - Beam and Gun FX]]: the working files: early beam captures, the v8 comparison, close-up and texture sheets, the cue sheet, the 50 m and width tests, the v8 and cue videos, `final_hit.png` and `final_cast.png`, and the first gun impact capture.
+- [[Redo3 Files - VFX Showreel]]: the showreel previews (v1 to v3 at 720p, v4 at 540p), the contact sheets of v1 and v2, the v4 run sheet with its captions, and Talal's gameplay recording.
 
 The images above are `redo3_beam_v8_compare.jpg`, `redo3_final_hit.jpg` and `redo3_final_cast.jpg` from that folder; the first gun impact capture, the cue sheet and the erosion textures are on the files note.
 
@@ -372,11 +434,13 @@ The images above are `redo3_beam_v8_compare.jpg`, `redo3_final_hit.jpg` and `red
 
 | What | Path |
 |---|---|
-| Beam impacts (C++) | `Source/Aura/Public/AbilitySystem/Abilities/GA_Beam.h`, `Source/Aura/Private/AbilitySystem/Abilities/GA_Beam.cpp` |
+| Beam impacts and damage on release (C++) | `Source/Aura/Public/AbilitySystem/Abilities/GA_Beam.h`, `Source/Aura/Private/AbilitySystem/Abilities/GA_Beam.cpp` (`ApplyBeamDamage`, `OnServerMouseCursorData`) |
+| Splash damage and shared shot segment | `Source/Aura/Public/AbilitySystem/MySplashDamageLibrary.h`, `Source/Aura/Private/AbilitySystem/MySplashDamageLibrary.cpp`, `Source/Aura/Private/MechSwarm/Combat/MechSentinelCombatLibrary.cpp` (`GetAimShotSegment`) |
+| Beam splash tests | `Docs/BeamSplash/PIE_RESULTS.md`, `Docs/BeamSplash/media/` |
 | Impact playback, damage numbers (mech game) | `Source/Aura/Public/PlayerInput/MyPlayerController2.h`, `Source/Aura/Private/PlayerInput/MyPlayerController2.cpp` (`Client_PlayBeamImpact`, `StartHitImpact`, `TickHitImpact`, `StopHitImpact`, `ShowDamageNumber_2`) |
 | Damage numbers (Aura game) | `Source/Aura/Public/PlayerInput/MyPlayerController.h`, `Source/Aura/Private/PlayerInput/MyPlayerController.cpp` |
 | Damage number trigger | `Source/Aura/Private/AbilitySystem/MyAttributeSet.cpp` (`PostGameplayEffectExecute`) |
-| Gun shot sentinel hits | `Source/Aura/Public/AbilitySystem/Abilities/GA_GunShoot.h`, `Source/Aura/Private/AbilitySystem/Abilities/GA_GunShoot.cpp` |
+| Gun shot sentinel hits, airship and match guards | `Source/Aura/Public/AbilitySystem/Abilities/GA_GunShoot.h`, `Source/Aura/Private/AbilitySystem/Abilities/GA_GunShoot.cpp` (`GetSentinelBaseDamage`, `MyFunc`) |
 | Beam ability, impact materials, shakes | `/Game/Level/GAS/GameplayAbilities/GA_Beam/` (`GA_BeamBP`, `M_PP_ImpactFrames`, `M_PP_CastFrames`, `CS_BeamHit`, `CS_BeamCast`) |
 | Beam Niagara | `/Game/Level/GAS/GameplayAbilities/GA_Beam/Niagara/` (`NS_ElectricBeamMy`, `M_ElectricRibbon_AddMy`), `.../Niagara/NS_BeamClaude/` (`NS_Claude_Beam`, `M_Claude_Erode`, `MI_Claude_*`, `Textures/T_Claude_*`) |
 | Beam charge | `/Game/2dFxVfxAppreientice/VFX/BeamCharging/NS_BeamCharge/NS_beamChargeFx` |
@@ -388,8 +452,10 @@ The images above are `redo3_beam_v8_compare.jpg`, `redo3_final_hit.jpg` and `red
 
 ## Open items
 
-- As of 2026-10-11 the `GA_BeamBP` graph did not call Play Beam Hit Impact or Play Beam Cast Impact; the calls have to be added where the beam lands. Later saves of `GA_BeamBP` (`808d60c`, `450006c`) do not say they were added.
-- The impacts were never play-tested on a real beam hit in PIE.
+- As of 2026-10-11 the `GA_BeamBP` graph did not call Play Beam Hit Impact or Play Beam Cast Impact. The cast impact frames showed on release in the 2026-11-29 beam splash PIE runs; whether the hit impact is called where the beam lands is not recorded.
+- The hit impact was never play-tested on a real beam hit in PIE.
+- On the shooter's screen the cast impact frames cover the start of the beam splash zone sphere; `ZoneHoldTime` could be lengthened (not asked for).
+- `GE_GunShootDamage` is 1 in git; Talal's 1000 is a local change, so the committed gun does about 1 damage to characters and, since `9cbedcf`, to sentinels.
 - No in-play confirmation of the damage numbers after the final NaN fix; Talal's disabled Gnomon mesh renderer is still in `NS_DamageNumbers`.
 - A killing blow on another player shows no damage number (asked, not answered).
 - Muzzle smoke: no play feedback, cut short at fast fire rates, ignores Use Smoke.
@@ -404,7 +470,10 @@ The images above are `redo3_beam_v8_compare.jpg`, `redo3_final_hit.jpg` and `red
 - [[Redo3 Menus and Settings]]: the Screen Flashes, Screen Shake, Field of View and Show Damage Numbers options these effects obey.
 - [[Redo3 Mech Swing Animation]]: the other half of `808d60c`, and CR_Mech's beam-hit section.
 - [[MechSentinel Combat and GAS]]: how `GA_GunShoot` damages sentinels.
+- [[Redo3 Beam Splash]]: the beam's server damage, the charge-scaled splash, `GC_BeamSplash` and the charge preview.
+- [[Redo3 Mech Sentinel Updates]]: the sentinel damage numbers (PR #9) and the gun's base damage from `GE_GunShootDamage` (PR #10).
+- [[Redo3 Airship Turrets and Crew]] and [[Redo3 Matches and Lobby]]: the gun's cannonball, turret, crew and friendly fire rules.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].
 - Talal's notes: [[Beam]] and [[BeamAbility]] (his beam to-do lists), [[Spline Mesh Visual/Mat For Beam Visuals]] and [[Spline Mesh Visual/NS For Beam Visuals]] (empty beam visual notes linked from [[Beam]]), [[BeamImpactOnPlayer]], [[add the postprocess]], [[GettingHitPlayerFrames]], [[PP , CamShake for Beam Casting player]] and [[CastingPlayerFrames]] (the impact request and reference panels), [[GunShoot]] (gun to-do list), [[05-10-2026]] (the day's to-do list with the data channel damage numbers).
 
-[[Redo3 Mech Swing Animation]] ← → [[Redo3 Mech Character]]
+[[Redo3 Double Jump and Hover]] ← → [[Redo3 Beam Splash]]

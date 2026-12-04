@@ -2,13 +2,15 @@
 
 # Menus and Settings
 
-AuraRedo3 · redo3 · 9c04634..d11e55a · 2026-10-04 to 2026-11-15
+AuraRedo3 · redo3 · 9c04634..4ff6078 · 2026-10-04 to 2026-11-28
 
 The front end is everything around the game itself: the main menu map `MM_MainMenu` (the Game Default Map), where `BP_MM_MainMenu` puts a menu widget on screen; the online sessions it hosts, finds and joins through `UMultiplayerSessionsSubsystem` (Steam is the `DefaultPlatformService`; the EOS plugins are enabled too); the Esc menu in game; and the Options screen with its saved settings and rebindable keys.
 
-It changed in two rounds. In October 2026 the existing `UMainMenu2` got a graffiti look: a C++ hover effect on its buttons, graffiti button materials, a UI material library, the Bomr font, a halftone material and a mech splash image. Then on 2026-10-30 Talal asked for a complete menu system like the Far Far West main menu, with all its options, as a new `MainMenu3` class that keeps the widget-switcher convention and may improve the sessions subsystem. He then asked for mock-ups of every screen and finally for all widgets to be built and hooked up in the style of the Persona 5 menus, with yellow in place of red. The C++ came as PR #2 (`c4b51bd` to `477dba4`); the widgets, fonts, sound classes and input hook-up were built on Talal's PC the same day and committed in the 2026-11-15 batch (`5d2fd5b`, `d11e55a`).
+It changed in three rounds. In October 2026 the existing `UMainMenu2` got a graffiti look: a C++ hover effect on its buttons, graffiti button materials, a UI material library, the Bomr font, a halftone material and a mech splash image. Then on 2026-10-30 Talal asked for a complete menu system like the Far Far West main menu, with all its options, as a new `MainMenu3` class that keeps the widget-switcher convention and may improve the sessions subsystem. He then asked for mock-ups of every screen and finally for all widgets to be built and hooked up in the style of the Persona 5 menus, with yellow in place of red. The C++ came as PR #2 (`c4b51bd` to `477dba4`); the widgets, fonts, sound classes and input hook-up were built on Talal's PC the same day and committed in the 2026-11-15 batch (`5d2fd5b`, `d11e55a`).
 
-State now: `MM_MainMenu` opens `WBP_MainMenu3`, Esc opens `WBP_PauseMenu3` in game, and both share `WBP_SettingsMenu3`. The test pass found every screen working, with four small layout bugs and a Render Scale value showing 0%. The planned style pass (the extra UI materials and the ransom-letter headings) was never built, because Talal paused the thread ("Just wait for now stop testing"). `UMainMenu2` and `WBP_MainMenu2` are still in the project and still work.
+A third round came with the airship's team match: PR #20 ("Airship round 2 part B: lanes, teams, ship lives, in-level lobby", merged 2026-11-28 as `88ce97f`), written by the [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]] thread. Three of its commits, `1853bc6`, `53d7a06` and `4ff6078`, turned the Create Session Rules box into a team mode picker, added a Ship Lives box, and made hosting send the rules to the game as URL options and start it in the in-level lobby ([[Redo3 Matches and Lobby]]). The host's pause menu gained Start match and Restart match (or Back to lobby) buttons, built at runtime as copies of the Resume row. The sessions subsystem now ends and restarts the online session with each match and advertises whether the host is in the lobby or in a match, which the browse rows show as IN LOBBY or IN MATCH. See [[#Team match options]].
+
+State now: `MM_MainMenu` opens `WBP_MainMenu3`, Esc opens `WBP_PauseMenu3` in game, and both share `WBP_SettingsMenu3`. The test pass found every screen working, with four small layout bugs and a Render Scale value showing 0%. The planned style pass (the extra UI materials and the ransom-letter headings) was never built, because Talal paused the thread ("Just wait for now stop testing"). `UMainMenu2` and `WBP_MainMenu2` are still in the project and still work. The PR #20 menu changes build and the `as_72` script added the Ship Lives row, but the menu end to end (main menu, Host, lobby panel, LEAVE), the host leaving or crashing, Play Solo then Open Lobby, and the seamless return between two packaged Steam machines were left for Talal to test (`Docs/Airship/round2/RESULTS_B.md` section 6).
 
 ## Mind map
 
@@ -47,6 +49,14 @@ mindmap
       Code lookup
       Lobby settings update
       Disconnect reasons
+    Team match options
+      Rules box picks the team mode
+      Ship lives row
+      Match options on the travel URL
+      Start and restart match
+      Back to lobby
+      End session after each match
+      In lobby or in match in the browser
     Look
       Yellow and black style guide
       Seven OFL font families
@@ -68,11 +78,14 @@ flowchart TD
   HOST -- "CreateSessionWithSettings" --> MSS["UMultiplayerSessionsSubsystem"]
   BROWSE -- "FindSessionsFiltered, QuickJoin" --> MSS
   CODE -- "LookupSessionByCode, then JoinCachedSession" --> MSS
-  MSS -- "create done: ServerTravel to the lobby map with ?listen" --> GAME["Game map"]
+  MSS -- "create done: ServerTravel to the lobby map with ?listen, the match options and ?Lobby=1" --> LOBBY["In-level lobby: see Matches and Lobby"]
+  LOBBY -- "host presses START: the match starts in the same map" --> GAME["Game map"]
   MSS -- "join done: TravelToJoinedSession" --> GAME
-  HOST -- "Play Solo: open the lobby map with ?listen, no session" --> GAME
+  HOST -- "Play Solo: open the lobby map with ?listen and the match options, no session, no lobby" --> GAME
   GAME --> PC["AMyPlayerController2: IA_Pause"]
   PC -- "TogglePauseMenu" --> PM["WBP_PauseMenu3 (UPauseMenu3)"]
+  PM -- "host only: Start match, Restart match, Back to lobby" --> GM["AMyGameMode on the host"]
+  GM -- "StartSession, EndSession, AdvertiseMatch" --> MSS
   PM --> SESS["SessionPanel: code, privacy, players"]
   PM --> OPT
   OPT -- "every change applies at once" --> GUS["UMyGameUserSettings: GameUserSettings.ini"]
@@ -83,9 +96,9 @@ flowchart TD
 
 1. **Main menu map.** `MM_MainMenu` is the Game Default Map in `DefaultEngine.ini`. Since `d11e55a`, `BP_MM_MainMenu` creates `WBP_MainMenu3` and calls `MenuSetup` (per the thread, `MenuSetup(4, "FreeForAll", "/Game/Maps/StartupMap")`). `MenuSetup` has the same signature as `UMainMenu2::MenuSetup`, stores the lobby path with `?listen`, seeds the Create Session settings (new lobbies start Friends Only, difficulty `DefaultDifficulty` 1, the first rule set), switches to UI-only input, binds the subsystem delegates once, and shows a pending disconnect reason if there is one, else the title screen.
 2. **Title and Home.** The title panel pulses `PressAnyKeyText` (opacity `0.55 + 0.45 * sin(3t)`) until any key or mouse click. Home holds Create Session, Browse Sessions, Tutorial (hidden while `TutorialMapPath` is empty), Options, Credits and Quit. Without the online service, Browse Sessions and Start Lobby are disabled and `OnlineStatusText` turns red.
-3. **Hosting.** Start Lobby reads the Create Session widgets into `PendingHostSettings` and calls `CreateSessionWithSettings`. On success the menu calls `ServerTravel` to the lobby path. Play Solo opens the lobby map as a listen server with no online session; the pause menu can open it to others later.
+3. **Hosting.** Start Lobby reads the Create Session widgets into `PendingHostSettings` and calls `CreateSessionWithSettings`. On success the menu calls `ServerTravel` to the lobby path. Since PR #20 the path carries the match options (`?Teams`, `?ShipLives`, `?Swarm`, `?Players`) and, while `UMyMatchSettings::bLobbyWhenHosting` is on (the default), `?Lobby=1`, so the hosted game starts in the in-level lobby. Play Solo reads the same boxes and opens the lobby map as a listen server with `?Players=1`, no lobby and no online session; the pause menu can open it to others later.
 4. **Finding and joining.** Browse calls the filtered search, quick join picks a lobby for you, and Join with Code looks a 6-character code up first and asks "Join lobby?" before joining. A successful join calls `TravelToJoinedSession`.
-5. **In game.** `AMyPlayerController2` binds `IA_Pause` (Escape and Gamepad Special Right) to `TogglePauseMenu`, which creates `PauseMenuClass` once and opens or closes it. The game keeps running underneath.
+5. **In game.** `AMyPlayerController2` binds `IA_Pause` (Escape and Gamepad Special Right) to `TogglePauseMenu`, which creates `PauseMenuClass` once and opens or closes it. The game keeps running underneath. In the in-level lobby, while the pause menu is closed, the same key opens and closes the lobby panel instead (`53d7a06`). In a match the host's pause menu also starts, restarts or ends the match through `AMyGameMode`, which starts, ends and re-advertises the online session.
 6. **Options.** `WBP_SettingsMenu3` is the Options panel of both menus. Every control applies the moment it changes; window mode and resolution ask "Keep these display settings?" and revert after a countdown. Closing saves `GameUserSettings.ini` and, if they changed, the key bindings.
 7. **Applying settings without a menu.** `UMySettingsSubsystem` applies the rendering and accessibility settings when the game instance starts and the volumes for every map it loads. `AMyPlayerController2` reads look sensitivity, invert, field of view, screen shake, screen flashes and damage numbers from `UMyGameUserSettings` while playing.
 
@@ -116,7 +129,7 @@ Assets, all binary and known only from their names and the commit messages:
 
 ## MainMenu3 front end
 
-`UMainMenu3` (`Source/Aura/Public/EOS/MainMenu3.h`, a `UMyUserWidget`) keeps MainMenu2's convention: one `UWidgetSwitcher` called `MenuSwitcher` with a panel per screen, every widget bound with `BindWidgetOptional` (57 of them), and a visibility fallback when there is no switcher. Panels: `TitlePanel`, `HomePanel`, `HostPanel`, `BrowsePanel`, `CodePanel`, `BusyPanel`, `ConfirmPanel`, `OptionsPanel` (or the `OptionsMenu` widget itself) and `CreditsPanel`.
+`UMainMenu3` (`Source/Aura/Public/EOS/MainMenu3.h`, a `UMyUserWidget`) keeps MainMenu2's convention: one `UWidgetSwitcher` called `MenuSwitcher` with a panel per screen, every widget bound with `BindWidgetOptional` (57 of them, 58 since `ShipLivesComboBox` in `1853bc6`), and a visibility fallback when there is no switcher. Panels: `TitlePanel`, `HomePanel`, `HostPanel`, `BrowsePanel`, `CodePanel`, `BusyPanel`, `ConfirmPanel`, `OptionsPanel` (or the `OptionsMenu` widget itself) and `CreditsPanel`.
 
 - **Back stack.** `ShowPanel` pushes onto `PanelHistory`; Esc, gamepad B or Circle (`AuraMenu::IsBackKey`) go back. Busy and Confirm are overlays and never go on the stack, so closing them returns to the screen that opened them.
 - **Waiting flags.** `bAwaitingCodeLookup`, `bAwaitingQuickJoin`, `bAwaitingJoin` and `bAwaitingCreate` make the menu ignore subsystem broadcasts meant for another flow. A search asked for while a browse refresh is still running is queued (`EMainMenu3QueuedSearch`) and starts when the refresh reports back.
@@ -131,16 +144,17 @@ Assets, all binary and known only from their names and the commit messages:
 | `TutorialMapPath` | empty | Map the Tutorial button opens offline; empty hides the button |
 | `DifficultyNames` | Easy, Normal, Hard, Very Hard, Nightmare | Index is the Difficulty stored on the session |
 | `DefaultDifficulty` | 1 | Difficulty a new lobby starts on |
-| `RuleSets` | Default | Offered when hosting and filtering; the first is the default |
+| `RuleSets` | Auto teams, 1v1, 2v2, Practice (was Default before `1853bc6`) | Offered when hosting and filtering; the first is the default. Each one is a team mode, advertised as the session's Rules and sent as the `Teams` option; 1v1 and 2v2 set Max Players to 2 and 4 and lock it |
 | `MaxPlayerChoices` | 1, 2, 3, 4 | Max Players box; `MenuSetup`'s count is preselected |
+| `ShipLivesChoices` | 1, 2, 3, 5, 9 | Ship Lives box (`1853bc6`); the choice nearest `UMyMatchSettings` `DefaultRules.ShipLives` (3) is preselected |
 | `CreditsScrollSpeed` | 40 px/s | Credits scroll speed |
 | `ButtonFX` | `FAuraMenuButtonFXSettings` defaults | Hover effect tuning |
 
-`USessionEntry3` shows `LobbyNameText`, `HostNameText`, `PlayersText`, `PingText`, `DifficultyText`, `RulesText`, a `FullBadge` and `JoinEntryButton`, which calls `UMainMenu3::JoinLobbyByIndex`. Ping is green up to `GoodPingMs` (60), yellow up to `OkPingMs` (120) and red above. `OnSessionInfoSet` is a Blueprint restyle hook.
+`USessionEntry3` shows `LobbyNameText`, `HostNameText`, `PlayersText`, `PingText`, `DifficultyText`, `RulesText` (since `53d7a06` the rule set followed by IN LOBBY or IN MATCH), a `FullBadge` and `JoinEntryButton`, which calls `UMainMenu3::JoinLobbyByIndex`. Ping is green up to `GoodPingMs` (60), yellow up to `OkPingMs` (120) and red above. `OnSessionInfoSet` is a Blueprint restyle hook.
 
 ## Pause menu and Current Session
 
-`UPauseMenu3` (`Source/Aura/Public/EOS/PauseMenu3.h`) is the in-game Esc menu: Resume, Current Session, Options, Leave Session and Quit Game, on a `MenuSwitcher` with `PauseHomePanel`, `SessionPanel`, `OptionsPanel` and `ConfirmPanel`. Nothing pauses: it is co-op. `OpenMenu` adds it to the viewport at Z order 50, flushes held keys and switches to UI input; `CloseMenu` saves open options and gives input back.
+`UPauseMenu3` (`Source/Aura/Public/EOS/PauseMenu3.h`) is the in-game Esc menu: Resume, Current Session, Options, Leave Session and Quit Game (plus the host's match buttons since PR #20, see [[#Pause menu match buttons]]), on a `MenuSwitcher` with `PauseHomePanel`, `SessionPanel`, `OptionsPanel` and `ConfirmPanel`. Nothing pauses: it is co-op. `OpenMenu` adds it to the viewport at Z order 50, flushes held keys and switches to UI input; `CloseMenu` saves open options and gives input back.
 
 The Current Session tab is Far Far West's lobby tab:
 
@@ -238,6 +252,71 @@ Other behaviour:
 - Sessions still advertise and filter on `GameName = AuraRedo3`, as at the baseline (see [[MatchType set to AuraRedo3 , will filter on find with this and show that session]]). New keys and fields: `AuraSessionKeys::LobbyName`, `FAuraHostSettings::LobbyName` and `bAllowJoinInProgress`, `FAuraSessionInfo::LobbyName`, `Privacy` and `bAllowJoinInProgress`.
 - `AMyGameMode::PreLogin` refuses banned players and joins past the player limit with `CheckJoinAllowed`'s message. `AMyPlayerController2::ClientWasKicked` keeps the reason and returns to the main menu.
 
+## Team match options
+
+PR #20 (`1853bc6`, `53d7a06`, `4ff6078`) connected the menus to the team match of airship round 2 part B. The match itself, the in-level lobby and its panel are on [[Redo3 Matches and Lobby]]; the specs are `Docs/Airship/round2/SPEC_B.md` (B4.2, B4.6, B5.2) and `SPEC_B_LOBBY.md`. The menus' side:
+
+```mermaid
+flowchart TD
+  RULES["Rules box: Auto teams, 1v1, 2v2, Practice"] -- "OnHostRulesChanged" --> LOCK["RefreshMaxPlayersForRules: 1v1 locks 2, 2v2 locks 4"]
+  LIVES["Ship Lives box: 1, 2, 3, 5, 9"] --> READ["ReadHostSettingsFromWidgets"]
+  RULES --> READ
+  LOCK --> READ
+  READ --> OPTS["BuildMatchOptions: ?Teams ?ShipLives ?Swarm ?Players"]
+  OPTS -- "Start Lobby, after CreateSession" --> HOSTED["ServerTravel with ?Lobby=1"]
+  OPTS -- "Play Solo, Players=1" --> SOLO["OpenLevel, no lobby"]
+  HOSTED --> LOBBY["In-level lobby"]
+  LOBBY -- "START, countdown" --> MATCH["Match"]
+  SOLO --> MATCH
+  MATCH -- "Esc on the host: Restart match" --> MATCH
+  MATCH -- "Esc on the host: Back to lobby, or the end screen" --> LOBBY
+  MATCH -. "AdvertiseMatch: IN MATCH" .-> BROWSER["Browse rows: rules, IN LOBBY or IN MATCH"]
+  LOBBY -. "AdvertiseMatch: IN LOBBY" .-> BROWSER
+```
+
+### Main menu host panel
+
+- **Rules box.** `GetTeamModeForRuleSet` turns a `RuleSets` entry into an `EMyTeamMode`: a name containing "1v1" is OneVsOne, "2v2" TwoVsTwo, "Practice" Practice, anything else Auto; case, spaces and "vs" for "v" do not matter. When the box changes, `RefreshMaxPlayersForRules` sets Max Players to the mode's count (`UMyTeamLibrary::GetTeamModeMaxPlayers`: 2 for 1v1, 4 for 2v2, 0 for any) and disables it; Auto and Practice give back the host's own earlier pick. `ReadHostSettingsFromWidgets` also forces `NumPublicConnections` to that count, so a 1v1 lobby never advertises 4 slots that would let a third player find it only to be refused "That match is full" by `AMyGameMode::PreLogin`.
+- **Ship Lives box.** `ShipLivesComboBox` is a new optional binding filled from `ShipLivesChoices`. Without it `PendingShipLives` stays 0 and the game uses its own default. `4ff6078` added it to `WBP_MainMenu3` with `Docs/Airship/scripts/ue/as_72_menu_lives.py`: a `WBP_OptionRow` called `Row_ShipLives` right after `Row_HostRules` in `HostForm`, styled like the Rules row and built with `UMGToolSet` through the harness inbox. The PR B results list it as "OK: WBP_MainMenu3 has Row_ShipLives and ShipLivesComboBox".
+- **The match options.** `BuildMatchOptions` appends them to the lobby path, which `AMyGameMode` reads at `InitGame` (see [[Redo3 Matches and Lobby#Turning a match on and the URL options]]). The header calls the option names and values "the contract".
+
+| Option | Comes from | Notes |
+|---|---|---|
+| `?Teams=` | Rules box | `auto`, `practice`, `1v1` or `2v2` (`GetTeamsOption`) |
+| `?ShipLives=` | Ship Lives box | Left out when there is no box |
+| `?Swarm=` | Difficulty box | The swarm difficulty; `AMyGameMode` clamps it to its presets |
+| `?Players=` | Max Players box | 1 for Play Solo. Its own name, because the engine's `MaxPlayers` is read by `AGameSession` too |
+| `?Lobby=1` | `UMyMatchSettings::bLobbyWhenHosting` (true) | Hosting only, added in `53d7a06`. Play Solo skips the lobby |
+
+- **Shared lists.** `GetRuleSetForTeamMode` finds the `RuleSets` entry for a mode, so a lobby opened from a running game advertises its real rules. Since `53d7a06`, `GetDefaultRuleSets`, `GetDefaultDifficultyNames`, `GetDefaultMaxPlayerChoices` and `GetDefaultShipLivesChoices` hand the C++ class defaults to the lobby panel (`UMyLobbyWidget`), so it offers what the host menu offers. A list changed only on `WBP_MainMenu3` does not reach them; the header notes that `as_78` warns about it.
+
+### Pause menu match buttons
+
+- **Host only.** `GetHostMatchGameMode` returns the game mode only for a local controller with authority (the listen host, or a standalone player) while `IsMatchOn`. Clients and games with the match off keep exactly the WBP's Home panel.
+- **Built at runtime.** `SetupMatchButtons` runs from `NativeOnInitialized`, before the hover effect looks for buttons. If the WBP has no `StartMatchButton` or `RestartMatchButton`, `CloneButtonRow` copies the Resume button's row (`FindButtonRow`: the highest ancestor that holds no other button, `Wrap_Resume` in the WBP) and inserts it after Resume. The copy takes every editable, non-object property and the slot layout; names get "Resume" replaced, so `Graffiti_Resume` becomes `Graffiti_StartMatch` and keeps the `Graffiti_` prefix `FAuraMenuButtonFX` looks for. A one-letter stamp text gets the label's first letter, longer texts the label, and each graffiti image gets the parent material instead of sharing the source's dynamic one. A row that holds a user widget cannot be copied: the menu logs a warning and the console commands `Aura.Match.Start` and `Aura.Match.Restart` still work.
+- **Which button shows.** `RefreshMatchButtons` runs when the menu opens and on `AMyGameState::OnMatchChanged` while it is open. START MATCH shows in the phases `WaitingToStart` and `Lobby`; RESTART MATCH from `Countdown` through `InProgress` and `Ended`, but never in the lobby or its countdown, where a restart would reload the map without the lobby. Hiding the focused button moves focus to the panel's first control so a gamepad is not left with nothing focused.
+- **What they do.** Start match calls `AMyGameMode::RequestStartMatch` (a versus match waiting for players starts with whoever is in; in the lobby it starts the lobby countdown) and closes the menu. Restart match asks "Restart the match? The map reloads for everyone with the same rules, and every team gets its ship lives back." and calls `RestartMatch`. When `WillReturnToLobby` is true (the map load had a lobby, or the host now has an online session), `53d7a06` relabels the row BACK TO LOBBY: it asks "End the match and take everyone back to the lobby?" and calls `ReturnToLobby`.
+- **Leave from the lobby panel.** `RequestLeaveSession` (`53d7a06`) opens the menu if needed on the Leave Session confirm; the lobby panel's LEAVE reaches it through `AMyPlayerController2::OpenLeaveSessionConfirm`.
+- **Input after a removal.** `NativeDestruct` (`53d7a06`) gives game input and the cursor state back when the menu is removed while open without `CloseMenu`, for example by a world cleanup or a HUD rebuild.
+- **Open Lobby from a running match.** Since `1853bc6` it advertises the match's real rule set, swarm difficulty and, for 1v1 or 2v2, only the team slots; since `53d7a06` also IN MATCH or IN LOBBY, and in the lobby it no longer calls `StartSession` because the round starts the session.
+
+### Sessions subsystem and browse rows
+
+| Change | Commit | What it does |
+|---|---|---|
+| `StartSession` guard | `1853bc6` | A session already `InProgress` reports success without starting again (a restart reloads the map and the host's `PostLogin` asks again); one still `Starting` is left to its first call |
+| Start after an end | `53d7a06` | While Steam is still `Ending` the session, `StartSession` sets `bStartSessionAfterEnd` and `OnEndSessionComplete` starts it |
+| `EndSession` | `53d7a06` | For the host's game mode: `InProgress` to `Ended`, with one end in flight; skipped in any other state |
+| `AdvertiseMatch(TeamMode, Difficulty, MaxPlayers, bInMatch)` | `53d7a06` | One `UpdateHostSettings` with the rule set name, swarm difficulty, the slots when `MaxPlayers` is above 0, and `bInMatch`; nothing without a hosted session |
+| `AuraSessionKeys::InMatch` | `53d7a06` | Advertised as 0 in the lobby and 1 in a match; `FAuraHostSettings::bInMatch` and `FAuraSessionInfo::bInMatch` carry it, and hosts that do not set it read as false |
+| `KickPlayer` and pilots | `1853bc6` | The engine kick destroys the pawn first, which for a pilot is his ship. A team ship's pilot is put on foot (`UnboardPilot`) so the ship stays and the kick takes the character; with a free ship, the pilot's character left without a controller is destroyed after the kick |
+
+`AMyGameMode` calls these: `StartSessionIfHost` when a round begins, `EndSessionIfHost` at a match's end and on a lobby return, and `AdvertiseIfHosting` on lobby and round changes (see [[Redo3 Matches and Lobby#Sessions and menus]]).
+
+### Lobby widgets and the HUD layer
+
+`4ff6078` added `WBP_Lobby3` and `WBP_LobbyPlayerRow3` next to the other Menu3 widgets and updated `BP_MyHUD`. `AMyHUD::AddLobbyWidget` now puts the lobby panel in the viewport layer at Z order 5, above the overlay (0) and under the pause menu (50); in the player layer the overlay's globes, ability icons and crosshair drew over the panel and its START button. The panel's widgets and behaviour are on [[Redo3 Matches and Lobby#Lobby panel widgets]].
+
 ## Look: style guide, fonts and the shared button effect
 
 `Docs/MainMenu3_Style.md` (added in `f2ddd92`, revision 2 after a critic pass) is the style spec for the Menu3 widgets: Persona 5's menu rules with yellow in place of red, every asset original. In short:
@@ -266,6 +345,10 @@ What `d11e55a` built: `M_UI_Slab` with `MI_UI_Slab_Ring`, `MI_UI_Slab_Tag` and `
 - **2026-11-15 14:18**, `5d2fd5b`: the hook-up from 2026-10-30, committed in the batch: `IA_Pause`, Player Mappable Key Settings on `IMC_PlayerMappings`, the sound classes and `SMix_MenuVolume`, and the `UMyMenuSettings` section of `DefaultGame.ini`. The same ini hunk turns hex bridge debug drawing off, stops bridges between the two chains and sets `MaxBridgeLength` 9000 (see [[Redo3 Hex Bridges]]).
 - **2026-11-15 14:18**, `d11e55a`: the widgets from 2026-10-30: `WBP_MainMenu3`, `WBP_PauseMenu3`, `WBP_SettingsMenu3`, `WBP_SessionEntry3`, `WBP_SessionPlayerRow3`, `WBP_KeyBindingRow3`, `WBP_OptionRow`, `M_UI_Slab` and its MIs, the fonts and `ThirdPartyFonts/`; `BP_MM_MainMenu` now opens `WBP_MainMenu3`, and `BP_MyPlayerController2` uses `IA_Pause` and `WBP_PauseMenu3`.
 - **2026-11-15 15:09**: redo3 on GitHub fast-forwarded to `1e23b9d`, so PR #2 shows as merged. See [[Redo3 Branches and PRs]].
+- **2026-11-25 13:39**, `1853bc6`: "WIP PR B: match, teams, lives, lanes + recall, friendly fire, swarm difficulty, ship hook, menu, harnesses; lobby spec draft", on a local PR B branch that was later merged into `claude/project-thread-0emzt1`. For the menus: `RuleSets` became the four team modes with the Max Players lock, the C++ for the Ship Lives box, `BuildMatchOptions` for hosting and Play Solo, the pause menu's Start match and Restart match rows built from the Resume row, Open Lobby advertising a running match's rules, the `StartSession` guard for a restart, and `KickPlayer` putting a team ship's pilot on foot first.
+- **2026-11-28 14:22**, `53d7a06`: "PR B: in-level lobby (seamless return travel, ready/teams/rules panel, lobby gating), review fixes; builds clean, not yet run in PIE". For the menus: `?Lobby=1` when hosting, START MATCH in the lobby phase and no RESTART MATCH during the lobby, the BACK TO LOBBY label and confirm, `RequestLeaveSession`, the `NativeDestruct` input fix, the `InMatch` key and `bInMatch`, `EndSession` and the start after an end, `AdvertiseMatch`, IN LOBBY and IN MATCH on the browse rows, no `StartSession` from Open Lobby in the lobby, the `GetDefault*` lists for the lobby panel, and Esc toggling the lobby panel.
+- **2026-11-28 18:58**, `4ff6078`: "PR B editor stage: lobby widgets + menu lives row, HUD layer fix, relative lobby travel (keeps the listen port), ...". Adds `WBP_Lobby3` and `WBP_LobbyPlayerRow3`, the `Row_ShipLives` row on `WBP_MainMenu3` (from `as_72`), `BP_MyHUD`, and the lobby panel's move to the viewport layer in `MyHUD.cpp`. The relative lobby travel is in `MyGameModeLobby.cpp` (see [[Redo3 Matches and Lobby]]).
+- **2026-11-28 20:09**, `88ce97f`: PR #20 merged into redo3 by the [[Redo3 Threads#Open airship PR B for review|Open airship PR B for review]] thread.
 
 ## Threads that worked on it
 
@@ -273,11 +356,14 @@ What `d11e55a` built: `M_UI_Slab` with `MI_UI_Slab_Ring`, `MI_UI_Slab_Tag` and `
 - [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: merged PR #2 locally as `a22e41b`, split the PC-side hook-up and widgets into `5d2fd5b` and `d11e55a`, and fast-forwarded redo3 so PR #2 shows as merged.
 - [[Redo3 Threads#Commit and push current state|Commit and push current state]]: committed `e7a2588`, which carried the graffiti MI and `WBP_MainMenu2` updates and the `M_UI_Button` move.
 - [[Redo3 Threads#Hex platform and bridge minimap|Hex platform and bridge minimap]]: committed Talal's local graffiti main menu work as `8dd75d0`.
+- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: the airship thread. Wrote PR B (`1853bc6`, `53d7a06`, `4ff6078`), including every menu change of [[#Team match options]], ran `as_72` in the editor stage to add the Ship Lives row, and left the menu end to end, host leave or crash and the packaged Steam return for Talal.
+- [[Redo3 Threads#Open airship PR B for review|Open airship PR B for review]]: opened PR #20 with the committed body `Docs/Airship/round2/PR_B_BODY.md` and merged it as `88ce97f`.
 
 ## Artifacts and files
 
 - [[Redo3 Artifact - Main Menu 3 Look]]: the clickable 1920x1080 mock-up of seven screens (Title, Home, Create Session, Browse Sessions, Join With Code, Options, Pause) with the palette, fonts and design rules. Some of its ranges differ from the code (for example FOV 70 to 110; the code allows 70 to 120).
-- [[Redo3 Artifact - Main Menu 3 setup guide]]: what was built and left out against Far Far West, the exact widget names to bind in each WBP, the editor setup steps, how each session flow runs, and known limits.
+- [[Redo3 Artifact - Main Menu 3 setup guide]]: what was built and left out against Far Far West, the exact widget names to bind in each WBP, the editor setup steps, how each session flow runs, and known limits. It predates PR #20, so it has no Ship Lives row and no match buttons.
+- PR B's documents in the repo: `Docs/Airship/round2/SPEC_B.md`, `SPEC_B_LOBBY.md`, `RESULTS_B.md` (how to play from the main menu, the `as_72` result, and the manual checks left for Talal) and `PR_B_BODY.md`. The airship and match artifacts are on [[Redo3 Artifacts - Airship and Matches]].
 
 ## Where it lives
 
@@ -299,6 +385,11 @@ What `d11e55a` built: `M_UI_Slab` with `MI_UI_Slab_Ring`, `MI_UI_Slab_Tag` and `
 | Font files and licences | `ThirdPartyFonts/<Family>/` (TTF and `OFL.txt`) |
 | Config | `DefaultEngine.ini` `[/Script/Engine.Engine] GameUserSettingsClassName`; `DefaultInput.ini` `[/Script/EnhancedInput.EnhancedInputDeveloperSettings] bEnableUserSettings`; `DefaultGame.ini` `[/Script/Aura.MyMenuSettings]` |
 | Style guide | `Docs/MainMenu3_Style.md` |
+| Team match settings the menus read | `Source/Aura/Public/Match/MyMatchSettings.h` (`bLobbyWhenHosting`, `DefaultRules`), `Source/Aura/Public/Match/MyMatchTypes.h` (`EMyTeamMode`, `FMyMatchRules`) |
+| Lobby panel widgets | `/Game/Level/UI/UserWidgets/MainMenu/Menu3/WBP_Lobby3`, `WBP_LobbyPlayerRow3` |
+| Lobby panel placement | `Source/Aura/{Public,Private}/UI/MyHUD.*`, `/Game/Level/UI/BP_MyHUD` |
+| Ship Lives row script | `Docs/Airship/scripts/ue/as_72_menu_lives.py` |
+| PR B specs and results | `Docs/Airship/round2/SPEC_B.md`, `SPEC_B_LOBBY.md`, `RESULTS_B.md`, `PR_B_BODY.md` |
 
 ## Open items
 
@@ -307,21 +398,24 @@ What `d11e55a` built: `M_UI_Slab` with `MI_UI_Slab_Ring`, `MI_UI_Slab_Tag` and `
 - `DefaultEngine.ini` pins `sg.GlobalIlluminationQuality` and `sg.ReflectionQuality` at 1 in `[ConsoleVariables]` (from `82f5399`), which probably overrides what the Options boxes for GI and reflection quality set. Not tested in game.
 - The style guide asks for the OFL texts to ship with packaged builds (under `Content/Licenses/Fonts/` with a `DirectoriesToAlwaysStageAsNonUFS` entry). On redo3 they sit in `ThirdPartyFonts/` and `DefaultGame.ini` has no staging entry.
 - `OnlineStatusText` turns red when the online service is unreachable but is not set back when it returns (noted in the style guide's optional C++ changes, confirmed in `RefreshOnlineStatus`).
-- Friends Only lobbies cannot be found by code, and there is no "allow join in progress" checkbox because `AMyGameMode::PostLogin` starts the session as soon as the host arrives (setup guide's known limits).
+- Friends Only lobbies cannot be found by code, and there is no "allow join in progress" checkbox because `AMyGameMode::PostLogin` starts the session as soon as the host arrives (setup guide's known limits). Since `53d7a06` that holds only without the lobby: a game hosted into the lobby starts the session when each round begins, and there is still no checkbox.
 - The `QuickJoin` header comment says lowest ping wins; the code fills the fullest lobby first.
 - UI scale is not applied in the editor on purpose (it would be written into `DefaultEngine.ini`); test it in `-game` or packaged builds.
 - The editor crashed on shutdown after a clean quit during the test pass; the cause was not looked into.
+- PR #20's menu flows were not run by hand: the menu end to end (main menu, Host, the lobby panel, the host editing rules while the client's boxes follow and stay disabled, the START texts, LEAVE back to the menu), the host leaving or crashing ("The host closed the lobby." or "Lost connection to the host."), Play Solo then Open Lobby, and two packaged Steam machines for the seamless return and the IN LOBBY and IN MATCH browse text. All are left for Talal (`RESULTS_B.md` section 6).
+- The lobby panel's option lists come from the C++ class defaults (`GetDefaultRuleSets` and the others), so a list changed only on `WBP_MainMenu3` makes the host menu and the lobby panel disagree.
+- If the Resume row of a pause menu WBP ever holds a nested user widget, the Start match and Restart match rows are not built; only the console commands are left.
 
 ## Related
 
 - [[Redo3 Changes Index]], [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].
 - [[Redo3 Mech Character]]: `AMyPlayerController2`, which opens the pause menu and reads the gameplay settings.
 - [[Redo3 Beam and Gun FX]]: the other half of `9c04634` and `e7a2588`. [[Redo3 Hex Bridges]]: the bridge settings in the `5d2fd5b` ini hunk. [[Redo3 Hex Minimap]]: the minimap work, whose thread also committed `8dd75d0`.
-- [[Redo3 Burrower]]: the next page.
+- [[Redo3 Matches and Lobby]]: the team match, the URL options the main menu sends, the in-level lobby and its panel, and the travel back to the lobby. [[Redo3 Airship Flight and Controls]]: the ships the match is played with.
 - [[MultiplayerMenu2]]: Talal's function flow reference for `UMainMenu2` and the sessions subsystem.
 - [[MatchType set to AuraRedo3 , will filter on find with this and show that session]]: Talal's notes on the `GameName` filter and the Steam net driver.
 - [[MainMenu]] and [[LoadScreen]]: Talal's main menu and load screen notes.
 - [[blackAndYellowAbstractMenu]]: Talal's black and yellow reference images. [[graffiti slashes]]: a graffiti slash video reference.
 - [[commonui]]: Talal's CommonUI notes. The Menu3 widgets do not use CommonUI; they are `UMyUserWidget` subclasses with their own back stack.
 
-[[Redo3 Mech Character]] ← → [[Redo3 Burrower]]
+[[Redo3 Mech Sentinel Updates]] ← → [[Redo3 Airship Flight and Controls]]

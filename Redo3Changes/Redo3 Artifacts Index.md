@@ -2,9 +2,9 @@
 
 # Artifacts Index
 
-AuraRedo3 · 51 artifacts (25 in the project's Artifacts list, 26 linked from threads) · 21 shared-folder notes · 54 threads
+AuraRedo3 · 51 artifacts (25 in the project's Artifacts list, 26 linked from threads) · 25 shared-folder notes · 65 threads
 
-Everything the project's threads published or saved while working on AuraRedo3. Each artifact (a claude.ai page: a report, a flow map, a comparison or a patch) has its own note with a summary and a link to open it. The files the threads saved to the project's shared folder (renders, sheets, reports, Blender and USD files) are grouped into file notes. Both are sorted into nine groups by game system, and every note links back to the thread that made it on [[Redo3 Threads]] and to the topic page that explains the system.
+Everything the project's threads published or saved while working on AuraRedo3. Each artifact (a claude.ai page: a report, a flow map, a comparison or a patch) has its own note with a summary and a link to open it. The files the threads saved to the project's shared folder (renders, sheets, reports, Blender and USD files) are grouped into file notes. Both are sorted into ten groups by game system, and every note links back to the thread that made it on [[Redo3 Threads]] and to the topic page that explains the system.
 
 ## Mind map
 
@@ -68,6 +68,7 @@ mindmap
       Mech Disintegration Flow and Structure
       Beam and Gun FX files
       Mech Death and Respawn FX files
+      VFX Showreel files
     Menus
       Main Menu 3 Look
       Main Menu 3 setup guide
@@ -76,8 +77,9 @@ mindmap
       Burrower in Unreal build report
       Burrower files
       Mech Sentinel files
-    Models and Uploads
+    Airship and Matches
       Airship files
+    Talal Uploads
       Talal Uploads files
 ```
 
@@ -151,6 +153,7 @@ Groups, then the artifact notes and file notes inside each group.
 	- [[Redo3 Artifact - Mech Disintegration - Flow and Structure]]
 	- [[Redo3 Files - Beam and Gun FX]]
 	- [[Redo3 Files - Mech Death and Respawn FX]]
+	- [[Redo3 Files - VFX Showreel]]
 - [[Redo3 Artifacts - Menus]]
 	- [[Redo3 Artifact - Main Menu 3 Look]]
 	- [[Redo3 Artifact - Main Menu 3 setup guide]]
@@ -164,8 +167,12 @@ Groups, then the artifact notes and file notes inside each group.
 		- [[Redo3 Files - Burrower Rig v2 and UE Export]]
 		- [[Redo3 Files - Burrower USD and Source Backups]]
 	- [[Redo3 Files - Mech Sentinel]]
-- [[Redo3 Artifacts - Models and Uploads]]
+- [[Redo3 Artifacts - Airship and Matches]]
 	- [[Redo3 Files - Airship]]
+		- [[Redo3 Files - Airship Rig and Round 2 Model]]
+		- [[Redo3 Files - Airship Round 3 Detail]]
+		- [[Redo3 Files - Airship Play Tests and Controls]]
+- [[Redo3 Artifacts - Talal Uploads]]
 	- [[Redo3 Files - Talal Uploads]]
 
 ## By thread
@@ -196,11 +203,12 @@ Which thread made which artifacts and files. Threads that made neither are left 
 | [[Redo3 Threads#Pave bridge paths with stone patterns\|Pave bridge paths with stone patterns]] | 2026-10-25 | [[Redo3 Artifact - Paving Round 4 Patch\|Paving Round 4 Patch]]<br>[[Redo3 Artifact - Paving Round 3 Patch\|Paving Round 3 Patch]]<br>[[Redo3 Artifact - Plaza Paving Patch\|Plaza Paving Patch]]<br>[[Redo3 Artifact - Path Paving Patch\|Path Paving Patch]]<br>[[Redo3 Artifact - Bridge Path Paving in-game shots\|Bridge Path Paving]] | [[Redo3 Files - Path Paving\|Path Paving]] (4) |
 | [[Redo3 Threads#Build full main menu system\|Build full main menu system]] | 2026-10-30 | [[Redo3 Artifact - Main Menu 3 Look\|Main Menu 3 Look]]<br>[[Redo3 Artifact - Main Menu 3 setup guide\|Main Menu 3 setup guide]] |  |
 | [[Redo3 Threads#Optimize the hex atmosphere effects\|Optimize the hex atmosphere effects]] | 2026-10-30 | [[Redo3 Artifact - Fog volumes under the lower platforms\|Fog volumes under the lower platforms]]<br>[[Redo3 Artifact - Hiding the bottom pillars in fog\|Hiding the bottom pillars in fog]]<br>[[Redo3 Artifact - Fog fade captures\|Fog fade captures]]<br>[[Redo3 Artifact - Lower-chain clouds\|Lower-chain clouds]]<br>[[Redo3 Artifact - Hex atmosphere costs\|Hex atmosphere costs]] |  |
-| [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | 2026-10-30 |  | [[Redo3 Files - Airship\|Airship]] (44) |
+| [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | 2026-10-30 |  | [[Redo3 Files - Airship\|Airship]] (44)<br>[[Redo3 Files - Airship Rig and Round 2 Model\|Airship Rig and Round 2 Model]] (5)<br>[[Redo3 Files - Airship Round 3 Detail\|Airship Round 3 Detail]] (25)<br>[[Redo3 Files - Airship Play Tests and Controls\|Airship Play Tests and Controls]] (7) |
 | [[Redo3 Threads#Build material from ArtStation reference\|Build material from ArtStation reference]] | 2026-10-31 | [[Redo3 Artifact - Top Snow Build-up v3\|Top Snow Build-up v3]]<br>[[Redo3 Artifact - Top Snow Drift Normals\|Top Snow Drift Normals]]<br>[[Redo3 Artifact - M_SmallPillarLines document\|M_SmallPillarLines - bottom pillar material]] | [[Redo3 Files - Snow and Ice Pillar Materials\|Snow and Ice Pillar Materials]] (32) |
 | [[Redo3 Threads#Model, rig and export the burrower creature\|Model, rig and export the burrower creature]] | 2026-11-05 | [[Redo3 Artifact - Burrower in Unreal - build report\|Burrower in Unreal: build report]] | [[Redo3 Files - Burrower\|Burrower]] (1)<br>[[Redo3 Files - Burrower Model and Renders\|Burrower Model and Renders]] (34)<br>[[Redo3 Files - Burrower Brief and Segmentation\|Burrower Brief and Segmentation]] (17)<br>[[Redo3 Files - Burrower Rig v1\|Burrower Rig v1]] (21)<br>[[Redo3 Files - Burrower Rig v2 and UE Export\|Burrower Rig v2 and UE Export]] (13)<br>[[Redo3 Files - Burrower USD and Source Backups\|Burrower USD and Source Backups]] (8) |
-| [[Redo3 Threads#Spawn scaling waves on path segments\|Spawn scaling waves on path segments]] | 2026-11-15 |  | [[Redo3 Files - Mech Sentinel\|Mech Sentinel]] (3) |
+| [[Redo3 Threads#sentinel swarm waves\|sentinel swarm waves]] | 2026-11-15 |  | [[Redo3 Files - Mech Sentinel\|Mech Sentinel]] (3) |
 | [[Redo3 Threads#Respawn players ahead of leader\|Respawn players ahead of leader]] | 2026-11-15 | [[Redo3 Artifact - How respawn works\|How respawn works]] |  |
+| [[Redo3 Threads#Build real-time VFX showreel\|Build real-time VFX showreel]] | 2026-11-29 |  | [[Redo3 Files - VFX Showreel\|VFX Showreel]] (9) |
 
 ## Artifacts by date
 

@@ -312,7 +312,7 @@ Read it as the original setup, not the current one: the real assets are `BP_MyHe
 - [[Redo3 Threads#platform and bridge system uptill hex radius scale|platform and bridge system uptill hex radius scale]]: explained the system, made HexRadius the one scale knob and published the Hex Platform Flow mind map.
 - [[Redo3 Threads#Platform activation logic fix|Platform activation logic fix]]: activation up to the ranking leader's distance, the ranking leader as lead pawn, and the distance-based collapse interval (`cbd8c04`, `3c75a1c`).
 - [[Redo3 Threads#Respawn players ahead of leader|Respawn players ahead of leader]]: respawn on the platform just past the lead, using the ranking.
-- [[Redo3 Threads#Spawn scaling waves on path segments|Spawn scaling waves on path segments]]: the Mech Sentinel swarm; added `OnSegmentSpawned`, segment bounds and the sentinel wave settings to the path.
+- [[Redo3 Threads#sentinel swarm waves|sentinel swarm waves]]: the Mech Sentinel swarm; added `OnSegmentSpawned`, segment bounds and the sentinel wave settings to the path.
 
 ## Artifacts and files
 

@@ -2,9 +2,9 @@
 
 # Artifacts: Beam, Gun and Mech FX
 
-4 artifacts · 2 shared-folder notes (38 files)
+4 artifacts · 3 shared-folder notes (47 files)
 
-Niagara work on the mech: beam and gun shot cues, damage numbers, muzzle smoke, the death disintegration and the respawn effect.
+Niagara work on the mech: beam and gun shot cues, the beam splash, damage numbers, muzzle smoke, the death disintegration, the respawn effect and the real-time VFX showreel.
 
 ## Mind map
 
@@ -21,6 +21,8 @@ mindmap
       How respawn works
     Beam hit impact effect
       Beam and Gun FX files
+    Build real-time VFX showreel
+      VFX Showreel files
 ```
 
 ## Artifacts
@@ -43,6 +45,7 @@ Thread: [[Redo3 Threads#Respawn players ahead of leader|Respawn players ahead of
 
 - [[Redo3 Files - Beam and Gun FX]]: 19 files
 - [[Redo3 Files - Mech Death and Respawn FX]]: 19 files
+- [[Redo3 Files - VFX Showreel]]: 9 files
 
 ## Topic pages
 

@@ -14,7 +14,7 @@ mindmap
     Model, rig and export the burrower creature
       Burrower in Unreal build report
       Burrower files
-    Spawn scaling waves on path segments
+    sentinel swarm waves
       Mech Sentinel files
 ```
 
@@ -41,4 +41,4 @@ Thread: [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig a
 - [[Redo3 Burrower]]
 - [[Redo3 Engine Tools and Assets]]
 
-[[Redo3 Artifacts - Menus]] ← → [[Redo3 Artifacts - Models and Uploads]]
+[[Redo3 Artifacts - Menus]] ← → [[Redo3 Artifacts - Airship and Matches]]
