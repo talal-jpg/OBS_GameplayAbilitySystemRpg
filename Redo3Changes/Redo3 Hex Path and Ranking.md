@@ -230,6 +230,9 @@ Platforms without a `SplineDistance` (hand-placed) keep the older rule as a fall
 
 ### Collapse timing
 
+> [!note] Replaced by PR #15 (merged 2026-11-23)
+> This section describes the chain-interval timing up to PR #15. Since PR #15 (`f98d37d`, merged as `7e9b39b`) every platform behind the lead takes one collapse duration, 60 s near the lead easing to 20 s far behind, whatever its size. See [[Redo3 Hex Pillars and Breaking#Collapse order and timing]].
+
 ```mermaid
 flowchart TD
   BR["NotifyBridgesReady from the bridge planner"] --> TRY

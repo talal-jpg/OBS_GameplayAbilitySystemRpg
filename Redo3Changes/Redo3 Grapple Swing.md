@@ -10,7 +10,7 @@ There are two versions. `GA_GrappleSwing` (v1) was built first and is kept untou
 
 State now (origin/redo3): shipped and in use through the Blueprint child `GA_BPGrappleSwing2` on `Input.Shift`. It only starts while falling, and `GA_Boost` only starts on the ground, so one Shift press starts only one of them. Since `8743374` (2026-10-18) `FindAnchor` uses the mech's facing direction in place of its velocity. In the code that makes the fan of search rays always follow the camera and switches off two velocity-based parts of the search, which the docs still describe the old way (see [[#Search direction]]). The Blueprint now overrides the grapple range to 2000 and the aim assist cone to 339.5 degrees. How the mech is animated while swinging is on [[Redo3 Mech Swing Animation]].
 
-Two later changes came from other threads. Since PR #17 (`d935af6`, 2026-11-23) hanging on the rope gives the mech's air jump back, so letting go always leaves one air jump ([[Redo3 Double Jump and Hover]]). Since PR #20 (`1853bc6`, merged 2026-11-28) the same press with the crosshair on an airship reels the player onto its deck in a match, through a second root motion source with a moving anchor ([[#Ship hook reel]]); it is built and compiled but has not run in PIE. The swing itself was never reported as play-tested in a real client and server session: the PR #17 tests grappled a test slab in listen server PIE, but only to check the jump count. A pull-in mode for targets below the feet was agreed on 2026-11-27 and not built.
+Two later changes came from other threads. Since PR #17 (`d935af6`, 2026-11-23) hanging on the rope gives the mech's air jump back, so letting go always leaves one air jump ([[Redo3 Double Jump and Hover]]). Since PR #20 (`1853bc6`, merged 2026-11-28) the same press with the crosshair on an airship reels the player onto its deck in a match, through a second root motion source with a moving anchor ([[#Ship hook reel]]); it is built and compiled but has not run in PIE. The swing itself was never reported as play-tested in a real client and server session: the PR #17 tests grappled a test slab in PIE (standalone and listen server), but only to check the air jump and its montage. A pull-in mode for targets below the feet was agreed on 2026-11-27 and not built.
 
 ## Mind map
 
@@ -130,7 +130,7 @@ sequenceDiagram
 
 - Both machines build the source only from the target data plus the shared tuning, so the tuning is never sent.
 - The release is not "stop now" but "stop at source time T". The server clamps T between its own source time and `MaxReleaseLead` (1 s) after it and ignores a payload for another `SwingId`.
-- For a ship reel the same target data also carries `bShipReel`, `AnchorActor` (the ship, through the package map), `TargetHullLocal` and `AnchorVelocity`, and these extra fields are only serialized when `bShipReel` is set. After the usual start location check the server checks them in `ServerValidateReel` instead of the swing's anchor checks ([[#Networking]]).
+- For a ship reel the same target data also carries `bShipReel`, `AnchorActor` (the ship, through the package map), `TargetHullLocal` and `AnchorVelocity`, and these extra fields are only serialized when `bShipReel` is set. After the usual start location check the server checks them in `ServerValidateReel` instead of the swing's anchor checks ([[#Ship hook reel]]).
 - Simulated proxies do not run the swing simulation; they see replicated movement and the cue. For animation they get the swing phase from the server through `ReplicatedSwingPhase` ([[Redo3 Mech Swing Animation#Other players' swings]]).
 
 ## Version 1: GA_GrappleSwing
@@ -281,7 +281,7 @@ What the ability does after each end, the chaining rules (`ChainWindow` 0.6 s) a
 
 ## Ship hook reel
 
-Added in `1853bc6` (2026-11-25) as part B7 of `Docs/Airship/round2/SPEC_B.md`, the team match work of PR #20 (merged 2026-11-28 20:09 as `88ce97f`). Lane ships fly 14 to 84 m beyond the nearest platform edge and keep moving, while swing anchors are fixed points on static geometry within the grapple range, so the swing cannot reach them. The ship hook is a separate reel with its own range and a moving anchor that both machines compute the same way. `Docs/GA_GrappleSwing2.md` section 10 is its reference. The matches, lanes and lobby are on [[Redo3 Matches and Lobby]], the ship itself on [[Redo3 Airship Flight and Controls]].
+Added in `1853bc6` (2026-11-25) as part B7 of `Docs/Airship/round2/SPEC_B.md`, the team match work of PR #20 (merged 2026-11-28 20:09 as `88ce97f`). A lane ship's hull is 14 to 84 m beyond the nearest platform edge (the spec's estimate) and keeps moving, while a swing anchor is a fixed world point within the grapple range, so the swing cannot reach them. The ship hook is a separate reel with its own range and a moving anchor that both machines compute the same way. `Docs/GA_GrappleSwing2.md` section 10 is its reference. The matches, lanes and lobby are on [[Redo3 Matches and Lobby]], the ship itself on [[Redo3 Airship Flight and Controls]].
 
 ```mermaid
 flowchart TD

@@ -721,7 +721,7 @@ From `RESULTS_B.md`.
   - Friendly fire on every damage path, swarm difficulty, the ship hook, the menu changes, and harnesses `as_70` to `as_76`.
   - `SPEC_B.md` revision 2 and a first draft of `SPEC_B_LOBBY.md` (in-level lobby in StartupMap).
   - Three code reviews were done. The fix pass stopped at the usage limit. Local branch only.
-- **2026-11-27 10:22 `a8f2409`: review fixes**, F1 to F11 and nits N1 to N7 in SPEC_B 7.1:
+- **2026-11-27 10:22 `a8f2409`: review fixes logged.** The fix code is already in `1853bc6`'s diff. This commit adds SPEC_B section 7 (F1 to F11 and nits N1 to N7 in 7.1), CPP_NOTES and two comment edits:
   - F1: kicking a pilot;
   - F2: swarm count from the team counts;
   - F3: Play Solo practice;

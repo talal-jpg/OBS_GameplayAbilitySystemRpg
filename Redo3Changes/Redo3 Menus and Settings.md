@@ -309,7 +309,7 @@ flowchart TD
 | `EndSession` | `53d7a06` | For the host's game mode: `InProgress` to `Ended`, with one end in flight; skipped in any other state |
 | `AdvertiseMatch(TeamMode, Difficulty, MaxPlayers, bInMatch)` | `53d7a06` | One `UpdateHostSettings` with the rule set name, swarm difficulty, the slots when `MaxPlayers` is above 0, and `bInMatch`; nothing without a hosted session |
 | `AuraSessionKeys::InMatch` | `53d7a06` | Advertised as 0 in the lobby and 1 in a match; `FAuraHostSettings::bInMatch` and `FAuraSessionInfo::bInMatch` carry it, and hosts that do not set it read as false |
-| `KickPlayer` and pilots | `1853bc6` | The engine kick destroys the pawn first, which for a pilot is his ship. A team ship's pilot is put on foot (`UnboardPilot`) so the ship stays and the kick takes the character; with a free ship, the pilot's character left without a controller is destroyed after the kick |
+| `KickPlayer` and pilots | `1853bc6` | The engine kick destroys the pawn first, which for a pilot is the ship. A team ship's pilot is put on foot (`UnboardPilot`) so the ship stays and the kick takes the character; with a free ship, the pilot's character left without a controller is destroyed after the kick |
 
 `AMyGameMode` calls these: `StartSessionIfHost` when a round begins, `EndSessionIfHost` at a match's end and on a lobby return, and `AdvertiseIfHosting` on lobby and round changes (see [[Redo3 Matches and Lobby#Sessions and menus]]).
 
