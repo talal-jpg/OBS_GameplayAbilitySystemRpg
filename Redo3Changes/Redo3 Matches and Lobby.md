@@ -689,7 +689,7 @@ From `RESULTS_B.md`.
 - **Asset scripts:** as_72 OK, as_77 OK, as_78 36 PASS, as_73 30 PASS.
 - **Seen, not PR B's:**
   - 8 engine PCG ensures (`PCGManagedResourceContainer.cpp:353`) from `AMyHexBridge::EndPlay` on the client during LMS. PR B changes bridge lead selection in a match, so it may be involved.
-  - "GiveAbility called on the client" at every client pawn spawn.
+  - "GiveAbility called on the client" at client pawn spawns, as `RESULTS_B.md` says. In the code they come from `AMyCharPlayer::OnRep_PlayerState` for the first pawn a client sees on each PlayerState, which after every seamless travel is a new one ([[Redo3 Ability System Setup#Gotchas]]).
 
 ## Gotchas
 
@@ -847,6 +847,7 @@ The three images on this page are the lane assist view, the 1v1 match on both ma
 - [[Redo3 Airship Model and Rig]]: the hull, turret deck and stairs.
 - [[Redo3 Menus and Settings]]: MainMenu3, PauseMenu3 and the sessions subsystem these changes extend.
 - [[Redo3 Burrower]]: PR #23's orbit and the rest of the Burrower.
+- [[Redo3 Ability System Setup]]: where the damage gates sit in `UMyAttributeSet`, why abilities and XP start over after a travel, and every actor's ability system.
 - [[Redo3 Mech Sentinel Updates]], [[MechSentinel Spawning and Waves]], [[MechSentinel Path Segment Waves]], [[MechSentinel Replication and Multiplayer]]: wave spawners, difficulty scale, PR #21 and the client bubble.
 - [[Redo3 Hex Path and Ranking]], [[Redo3 Hex Bridges]]: the lead pawn and ranking hooks.
 - [[Redo3 Grapple Swing]]: `GA_GrappleSwing2` and its ship hook.

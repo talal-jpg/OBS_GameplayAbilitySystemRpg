@@ -545,4 +545,4 @@ See [[Redo3 Branches and PRs]].
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]] and [[Redo3 Artifacts Index]].
 - Talal's notes: [[houdiniBase]] (Houdini, where `AirExplo_ftc` came from), [[MassEntity]] and [[MyMassEntityTest]] (the Mass plugin and the swarm prompts), [[TODOs6]] (swarm to-dos), [[GitLearning]] (git commands), [[Rider]] and [[HlslInRider]] (IDE setup).
 
-[[Redo3 Burrower]] ← → [[Redo3 Artifacts Index]]
+[[Redo3 Ability System Setup]] ← → [[Redo3 Artifacts Index]]

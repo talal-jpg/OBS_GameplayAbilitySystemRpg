@@ -355,6 +355,7 @@ No artifact was published for these updates; the commit messages, the thread and
 - [[Redo3 Airship Turrets and Crew]] and [[Redo3 Matches and Lobby]]: the swarm on airships and in team matches.
 - [[Redo3 Hex Path and Ranking]]: the endless path whose segments start the waves.
 - [[Redo3 Mech Character]]: the mech that now listens for XP events.
+- [[Redo3 Ability System Setup]]: the sentinels' GAS proxy next to every other actor's ability system, and who gets XP for which kill, pilots and gunners included.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]].
 - Talal's notes: [[RewardingXPAndLevelingup]] (the IncomingXP and level-up flow the kill XP feeds) and [[GunShoot]] (his to-do list for the gun ability).
 

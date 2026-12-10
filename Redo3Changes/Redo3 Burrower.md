@@ -36,6 +36,14 @@ mindmap
       Rotor box tile cutting
       ActivateTilesInWorldBox
       GAS and death
+    Ability system
+      Built on AMyEnemyChar
+      ASC and UMyAttributeSet inherited
+      InitAbilityActorInfo in BeginPlay
+      No abilities
+      Attributes at CharacterLevel
+      Level from the match difficulty
+      Warrior XP reward
     Orbit
       Player circle of 25 m
       Ship circle round the hull
@@ -85,6 +93,8 @@ flowchart TD
   SET["UBurrowerSettings: BurrowerClass = BP_Burrower"] --> SUB["UBurrowerSpawnSubsystem: Poll every 0.25 s, server only"]
   SUB -- "countdown reaches 0" --> SPAWN["SpawnBehind: 3000 cm behind the player, 150 cm below"]
   SPAWN --> BUR["ABurrowerCharacter with TargetPlayer"]
+  BUR -- "BeginPlay" --> INIT["AMyEnemyChar BeginPlay: InitAbilityActorInfo(this, this), no abilities, server applies the attribute effects at CharacterLevel"]
+  INIT --> GAS
   BUR -- "server Tick" --> FOL["UpdateFollow: ResolveOrbitCircle"]
   FOL -- "far" --> CHASE["Chase: SteerToward the goal, throttle, catch-up speed"]
   FOL -- "inside radius plus OrbitCaptureMargin" --> ORB["Circle: the player at 2500 cm, or the ship hull plus 1500 cm"]
@@ -110,7 +120,7 @@ flowchart TD
 5. **Cutting.** Every `RotorCheckInterval` (0.05 s) `CheckRotorTiles` takes the `RotorBox` around the rotor, stretches it over the distance moved, and passes it to `AMyHexPlatform::ActivateTilesInWorldBox` on every platform. Touched tiles collapse through `ActivateHex`, the same call the platform's own collapse chains use, so the replicated `ActivatedTiles` carries them to the clients and the pillar break, props, bridges and minimap react as for any collapse ([[Redo3 Hex Pillars and Breaking]]).
 6. **Bridges.** Every `BridgeCheckInterval` (0.1 s) `CheckBridgeTouch` tests the physics asset's capsules at the current pose and the swept rotor box against every live bridge. A touched bridge gets `AMyHexBridge::CollapseWholeFrom(touch point)`, which collapses the whole bridge on every machine from that point both ways, and the planner never bridges those edges again ([[#Bridge touch collapses the whole bridge]], [[Redo3 Hex Bridges]]).
 7. **Animation.** On every machine `UBurrowerAnimInstance` turns the Burrower's speed, dead flag, mesh transform and death motion into 19 values (rotor angle, wave phase and amplitudes, eight path-follow angles, death time, death velocity and turn). `ABP_Burrower` is one Control Rig node that passes them to `CR_Burrower`, which bends J1 to J4 along the head's path, waves them, spins the rotor, simulates the hoses and cables, and switches on the ragdoll once `bIsDead` is true, with a one-time kick of the death velocity.
-8. **Combat.** The Burrower has the `UMyAbilitySystemComponent` and `UMyAttributeSet` of `AMyEnemyChar`, so every player ability damages it through the normal pipeline. At 0 health the server's `Die` sets the replicated `bBurrowerDead` and multicasts the death; each machine captures the velocity and turn rate, stops the movement and the rotor box and hands the corpse to the Control Rig ragdoll, which carries on along the flight path and lands on the tiles.
+8. **Ability system and combat.** The Burrower is an `AMyEnemyChar`, so it has that class's `UMyAbilitySystemComponent` and `UMyAttributeSet`, and `InitAbilityActorInfo(this, this)` runs in `BeginPlay` on every machine. It gets no abilities, and the server applies its Primary, Secondary and Vital effects at `CharacterLevel` right after ([[#Ability system setup]]). Every player ability damages it through the normal pipeline. At 0 health the server's `Die` sets the replicated `bBurrowerDead` and multicasts the death; each machine captures the velocity and turn rate, stops the movement and the rotor box and hands the corpse to the Control Rig ragdoll, which carries on along the flight path and lands on the tiles.
 9. **Respawn.** The next `Poll` sees the dead Burrower, drops it, and re-arms that player's countdown to at least `SpawnInterval` (30 s). The corpse stays for its `LifeSpan` (10 s).
 
 The death on server and clients, including a client that joins after it:
@@ -377,6 +387,25 @@ Console commands (not in shipping builds, server window only): `Aura.Burrower.Sp
 
 GAS follows `gas_patterns.md` section 9. The ASC and `UMyAttributeSet` come from `AMyEnemyChar`; no new attribute set, because `UExecCalc_Damage` and `UMyAttributeSet::PostGameplayEffectExecute` are what turn every player ability into damage, death, XP and damage numbers.
 
+### Ability system setup
+
+| Question | Answer |
+|---|---|
+| Built on | `ACharacter` > `AMyCharBase` > `AMyEnemyChar` > `ABurrowerCharacter` > `BP_Burrower` |
+| ASC and attribute set | `UMyAbilitySystemComponent` "AbilitySystemComponent" and `UMyAttributeSet` "AttributeSet", made by `AMyEnemyChar`'s constructor. The ASC is replicated in Mixed mode, and its `InitializeComponent` registers the set |
+| Owner and avatar | the Burrower itself, for both |
+| `InitAbilityActorInfo` | `(this, this)` in `AMyEnemyChar::BeginPlay`, reached through `Super::BeginPlay()` on the server and on every client |
+| Controller | `AutoPossessAI` spawns a plain `AAIController` and possesses the Burrower in `PostInitializeComponents`, on the server, before `BeginPlay`. No GAS step depends on it, and the actor info has no player controller |
+| Abilities | none. `StartupAbilities` stays empty (so no `GA_HitReact`, and no "GiveAbility" errors on clients), and there are no passives |
+| Starting attributes | `InitializeBurrowerAttributes`, on the server, right after `Super::BeginPlay()`: Primary, Secondary, Vital at `CharacterLevel`. Clients get the values by replication |
+| Level | `CharacterLevel` 1. In a team match the spawner sets the difficulty's `BurrowerLevel` (Easy 1, Normal 1, Hard 2, Very Hard 3, Nightmare 4) before `FinishSpawning`, so the effects and the XP reward use it (`1853bc6`) |
+| Damage it deals | none through GAS: it cuts tiles and collapses bridges in code |
+| On a kill | `Die` once, then Warrior's `XPReward` at `CharacterLevel`, sent as an `Attribute.Meta.XP` event to the killer's avatar |
+
+The same questions for the airship, the mech and the other actors are answered side by side on [[Redo3 Ability System Setup]].
+
+### Attribute init and the death flow
+
 - `InitializeBurrowerAttributes` (server, after `Super::BeginPlay`) applies Primary, then Secondary, then Vital at `CharacterLevel`. Each comes from the overrides `PrimaryAttributesEffect`, `SecondaryAttributesEffect` and `VitalAttributesEffect` (category `Burrower|GAS`) or, when unset, from the GameMode's `DA_MyEnemyCharacterClassInfo`, the same effects the other enemies get. C++ cannot call `UMyBPFuncLib::InitializeEnemyAttributes` (it is private), and `BP_Burrower` must not call it as well, or the attributes stack.
 - `Die` (server) runs once: it sets `bBurrowerDead` for late joiners, then `Super::Die()` sets the life span and multicasts the death.
 - `HandleBurrowerDeath` runs once per machine, from the multicast, from `OnRep_BurrowerDead`, or from `BeginPlay` when the first bunch already carried the flag. It first captures the death motion (below), then stops and disables the movement, turns the rotor box off, switches the server's bridge bone refresh off, hides the health bar (`bHideHealthBarOnDeath`), then:
@@ -619,9 +648,9 @@ On redo3 since PR #8 (`2c7d311`), updated by PR #14 (`ff9d9b9`) and PR #23 (`efc
 - [[Redo3 Hex Pillars and Breaking]]: what happens to a tile the rotor cuts. [[Redo3 Hex Path and Ranking]]: the platform's own collapse chains and `bBridgesReady`. [[Redo3 Hex Minimap]]: another listener of a tile collapse.
 - [[Redo3 Hex Bridges]]: the bridge side of the touch, `CollapseWholeFrom`, the piece test and the planner's blocked edges.
 - [[Redo3 Airship Flight and Controls]] and [[Redo3 Airship Turrets and Crew]]: the ship it circles, its pilot, gunners and deck riders. [[Redo3 Airship Model and Rig]]: the hull whose bounds set the ship circle.
-- [[Redo3 Matches and Lobby]]: the previous page; the team match, the swarm difficulty that drives the spawner, and the ship-borne rule `bTargetShipBorneDuringMatch` switches. [[Redo3 Engine Tools and Assets]]: the next page, with the Blender MCP and other assets made outside Unreal.
+- [[Redo3 Matches and Lobby]]: the previous page; the team match, the swarm difficulty that drives the spawner, and the ship-borne rule `bTargetShipBorneDuringMatch` switches. [[Redo3 Ability System Setup]]: the next page, the Burrower's ability system next to the mech's, the airship's and the other actors'. [[Redo3 Engine Tools and Assets]]: the Blender MCP and other assets made outside Unreal.
 - [[MechSentinel Index]]: the other enemy, which shared Unreal with this work. [[MechSentinel Movement and Avoidance]]: the platform obstacles a merge would update from rotor cuts.
 - [[horizon fish like burrower]]: Talal's brief and reference images.
 - [[ControlRig]]: Talal's Control Rig notes and debug commands.
 
-[[Redo3 Matches and Lobby]] ← → [[Redo3 Engine Tools and Assets]]
+[[Redo3 Matches and Lobby]] ← → [[Redo3 Ability System Setup]]

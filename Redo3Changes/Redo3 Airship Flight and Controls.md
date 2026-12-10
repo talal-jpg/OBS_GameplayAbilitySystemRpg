@@ -21,6 +21,13 @@ mindmap
       SK_Airship on top
       Camera boom 65 m
       Health 2000
+    Ability system
+      Own ASC and UMyAttributeSet
+      InitAbilityActorInfo in BeginPlay
+      Refresh on possession
+      No abilities
+      Health set directly
+      Pilot ASC stays on the PlayerState
     Flight model
       UAirshipFlightComponent
       Four thruster pods
@@ -118,7 +125,7 @@ sequenceDiagram
 ```
 
 1. **Getting the controls.** `UAirshipSubsystem` gives every player controller a `UAirshipPilotComponent` on the server (on login and at `OnWorldBeginPlay`). On the owning client it pushes an input component with `IMC_AirshipBoard` (priority 0). F (`IA_AirshipBoard`) calls `ServerRequestBoard`, and the server's `TryUseNearest` takes the nearest of a helm in reach (`AAirshipPawn::IsWithinHelmReach`) and a free gun station; otherwise nothing happens. Since the team matches of PR #20 the server also answers `ClientUseRefused` (`NothingInRange`, `EnemyShip` or `Locked`), which the HUD shows as a toast.
-2. **Taking the helm.** `BoardPilot` (server) cancels the pilot's running abilities, stops and disables the mech's movement, turns its collision off, attaches it to the hull at the pilot seat (`PilotSeatLocal`, the rest position of the `PilotSeat` socket), makes it always relevant, and calls `PC->Possess(Ship)`. On the pilot's machine `UpdateLocalMappingContext` adds `IMC_Airship` at priority 1, over the on-foot `IMC_PlayerMappings` (priority 0), so the same keys fly the ship and no longer fire the mech's abilities.
+2. **Taking the helm.** `BoardPilot` (server) cancels the pilot's running abilities, stops and disables the mech's movement, turns its collision off, attaches it to the hull at the pilot seat (`PilotSeatLocal`, the rest position of the `PilotSeat` socket), makes it always relevant, and calls `PC->Possess(Ship)`. On the pilot's machine `UpdateLocalMappingContext` adds `IMC_Airship` at priority 1, over the on-foot `IMC_PlayerMappings` (priority 0), so the same keys fly the ship and no longer fire the mech's abilities. The possession also refreshes the ship's ASC actor info, whose player controller is now the pilot's; the pilot's own ASC stays on their PlayerState with the mech as its avatar ([[#The ship's ability system]]).
 3. **Every frame** (`Tick`, in `TG_PrePhysics`), the pilot's machine reads the keys in `GatherLocalInput`. In Point & Fly it also runs `UpdatePointFlyCamera` and packs the camera's yaw into `HeadingTarget`. The result is an `FAirshipPilotInput` (four `int8` axes, a button byte, a sequence number, an aim point and the heading), which `SetLocalInput` keeps for the local simulation and `ServerSetPilotInput` sends to the server (unreliable, 30 times a second plus on every change).
 4. **The server picks the controls** in `SelectControls`: the host's own input, the latest `ServerInput` if it is younger than `InputTimeout` (0.5 s) and the ship still has a controller, or neutral controls when nobody flies it. In Point & Fly the server closes the heading loop itself (`ComputeHeadingSteer` against the authoritative hull) and writes the steer. It then copies the controls into `RepInput` (replicated to everyone but the pilot).
 5. **Every machine shapes the controls** with the same filters (`ShapeControls`: throttle, boost, lift, steer and strafe time constants), so the wheel, pods and fans move the same way on all screens.
@@ -137,7 +144,7 @@ sequenceDiagram
 | `CameraBoom`, `Camera` | Arm 6500 (zoom 4000 to 12000 in steps of 800, +1000 on boost), target offset z 900, lag 5, rotation lag 7, no roll, probe 50. FOV 85, +10 with speed, +12 on boost, -15 while aiming. Pitch -60 to 25, default -12 |
 | `Flight` | `UAirshipFlightComponent` |
 | `Lane` | `UAirshipLaneComponent` (PR #20, [[Redo3 Matches and Lobby]]) |
-| GAS | `UMyAbilitySystemComponent` and `UMyAttributeSet` on the ship itself; `MaxHealth` 2000 |
+| GAS | its own `UMyAbilitySystemComponent` and `UMyAttributeSet`, made in the constructor, with the ship as owner and avatar; `InitAbilityActorInfo(this, this)` in `BeginPlay`, no abilities, `MaxHealth` 2000 set on the server ([[#The ship's ability system]]) |
 | FX | `ThrusterFX_FL/FR/RL/RR` on the `Thruster_*_Flame` sockets and `TurbineFX_L/R` on `Turbine_*_Exhaust` (Niagara, user parameters `Thrust` and `Boost`) |
 | Tag | `UMechSentinelSwarmSubsystem::BulletTargetTag`, so sentinel bullets hit it ([[Redo3 Mech Sentinel Updates]]) |
 
@@ -320,6 +327,25 @@ The drift and hold came in `d670ae1` (D9). They fix what was found after PR #16:
 
 A jump now lands 1 cm from where it took off. The details are on [[Redo3 Double Jump and Hover]]. A hovering player is not held by the ship and is left behind.
 
+## The ship's ability system
+
+The ship is a pawn, not a character, so it sets up GAS itself, the way `research_cpp.md` section 1 planned it before the build ("like an enemy").
+
+| Question | Answer |
+|---|---|
+| Built on | `APawn` > `AAirshipPawn` > `BP_AirshipPawn`, with `IAbilitySystemInterface` and `IMyCombatInterface`. Nothing comes from `AMyCharBase`: no startup ability lists, no health bar, no character death |
+| ASC and attribute set | `UMyAbilitySystemComponent` "AbilitySystemComponent" and `UMyAttributeSet` "AttributeSet", made in the constructor. The ASC is replicated in Mixed mode, and its `InitializeComponent` registers the set. It is `UMyAttributeSet` and not a set of its own because every damage source writes `UMyAttributeSet::IncomingDamage`, and GAS drops modifiers for a set the target lacks (`research_cpp.md` 1.5) |
+| Owner and avatar | the ship itself, for both |
+| `InitAbilityActorInfo` | `(this, this)` in `BeginPlay`, on the server and on every client |
+| Possession | `PossessedBy` and `UnPossessed` on the server and `OnRep_Controller` on clients call `NotifyControllerChanged`, which calls `RefreshAbilityActorInfo` (`e4c98b7`). The actor info takes the controller from the pawn: the pilot's while someone flies the ship, none otherwise. That is where the damage numbers of the ship's own cannon hits go |
+| Abilities | none, ever. Flying, aiming and firing are the pawn's own code on `IMC_Airship` |
+| Starting attributes | on the server in `BeginPlay`, as base values with `SetNumericAttributeBase`: `MaxHealth` (2000) first, because `PreAttributeChange` clamps Health to it, then `Health` = `MaxHealth`, then `Armor` (0, the cosmetic block chance). No gameplay effects, so Mana, Strength and the rest stay 0 |
+| Level | `ShipLevel` 1, the level of every spec the ship sends and of its turrets. It does not scale the health |
+| Damage taken | anything that writes `UMyAttributeSet::IncomingDamage`: the gun, the beam and its splash, projectiles, other ships' cannonballs and turret rounds, sentinel bullets, hull impacts. In a match, spawn protection and the lobby block it. Every loss gives the crew a share ([[Redo3 Airship Turrets and Crew#Crew damage]]) |
+| Death | `Die` once on the server: `bIsDead`, the death multicast, a wreck for `WreckLifeSpan`, the crew ejected next tick. No XP (only an `AMyEnemyChar` has a reward) and no damage numbers (the number code needs a character target) |
+
+**The pilot's ASC stays on the PlayerState.** Nothing points the pilot's ability system at the ship. `BoardPilot` first cancels the pilot's active abilities (`CancelPilotAbilities`; passives such as the XP listener keep running) while the mech is still the avatar, because the beam, boost and hover need its controller. While flying, the pilot's ASC keeps the unpossessed mech as its avatar, and the mech has no controller and no PlayerState, which the shared code below guards against. `UnboardPilot` reads the pilot's Health and Mana, re-possesses the mech (its `PossessedBy` sees `bAbilitiesGiven` set and takes the respawn path, which refills both), and then writes them back. The same questions for the Burrower, the mech, the turrets and the sentinels are answered side by side on [[Redo3 Ability System Setup]].
+
 ## Playing a pawn that is not your character
 
 The project's code assumed the controller's pawn is the mech, `AMyCharPlayer`. `research_cpp.md` section 3 went through every such place before the ship was built: movement and jump (harmless, they return), the ability keys (the on-foot gun crashed), the full heal on re-possession, the GameMode's respawn watch on the character, a logout while flying (which destroys the ship), the pilot's relevancy, the Burrower and the sentinels retargeting the ship, the ranking freezing, and the edge fog no longer following. Most were handled inside the ship's code (IMC priority, `CancelPilotAbilities`, the Health and Mana write-back, `bAlwaysRelevant` on the pilot). `fedfc4e` changed four shared files:
@@ -333,7 +359,7 @@ The project's code assumed the controller's pawn is the mech, `AMyCharPlayer`. `
 
 The mech side of this is also on [[Redo3 Mech Character]].
 
-The sentinels pick the player's pawn, so they attack the ship instead of its pilot. That also means a ship nobody drives is no target, while a player at one of its guns is, because a gunner stays in his own character. Round 2 kept this targeting as it was (Talal: "no swarms only attack ship when driving") and changed only how bullets hit ships ([[Redo3 Airship Turrets and Crew]]).
+The sentinels pick the player's pawn, so they attack the ship instead of its pilot. That also means a ship nobody drives is no target, while a player at one of its guns is, because a gunner stays in their own character. Round 2 kept this targeting as it was (Talal: "no swarms only attack ship when driving") and changed only how bullets hit ships ([[Redo3 Airship Turrets and Crew]]).
 
 ![[redo3_r2a_swarm_driven_ship.jpg]]
 *Round 2 in PIE: the sentinel swarm on a driven ship, and a gunner on an undriven ship drawing it (`r2a_swarm_driven_ship.jpg`, 2026-11-28).*
@@ -463,7 +489,7 @@ The images on this page are from these files and from `Docs/Airship/round2/media
 - Point & Fly's brake is softer than Classic's (57 m against 39 from cruise).
 - A gamepad stick resting off centre drives the throttle; the throttle axis needs a dead zone.
 - The client's view of the ship judders a little at 100 ms; real prediction needs Physics Prediction, which is off.
-- No XP and no damage numbers on the ship while flying.
+- No XP while flying: the broadside's kills credit the ship, and the `IncomingXP` guard drops any XP that reaches the pilot. No damage numbers for hits on the ship, because the number code needs a character target ([[Redo3 Ability System Setup#Who gets XP]]).
 - The 14 `GiveAbility` client errors seen in the PIE logs were there before the ship.
 - `Content/Assets/MyShip/Drivable` is always cooked, so `L_AirshipTest` and the 11 MB `A_Airship_TestSweep` end up in packaged builds.
 - The grapple does not hook the ship, and a hovering player is left behind by it. The hover and boost that get a player aboard cost no mana.
@@ -479,6 +505,7 @@ The images on this page are from these files and from `Docs/Airship/round2/media
 - [[Redo3 Matches and Lobby]]: team ships, lanes and lane assist (PR #20).
 - [[Redo3 Double Jump and Hover]]: the jumps and the hover that take a player aboard, and the deck jump fix.
 - [[Redo3 Mech Character]]: the player mech the ship has to stand in for.
+- [[Redo3 Ability System Setup]]: the ship's ability system next to the mech's, the Burrower's, the turrets' and the sentinels'.
 - [[Redo3 Mech Sentinel Updates]] and [[MechSentinel Combat and GAS]]: the sentinel bullets that hit the ship.
 - [[Redo3 Grapple Swing]]: the rope that refuses the ship.
 - [[ControlRig]]: Control Rig notes.

@@ -17,6 +17,11 @@ Since PR #16 (`fedfc4e`, 2026-11-23) a player can leave the mech and pilot an ai
 ```mermaid
 mindmap
   root((Mech Character))
+    Ability system
+      ASC on AMyPlayerState
+      Avatar is the current pawn
+      PossessedBy and OnRep_PlayerState
+      Given once per PlayerState
     Movement
       GA_Boost ground only
       Hard landing roll
@@ -157,6 +162,23 @@ Talal pointed at `GA_BoostBP`, which ends a boost by calling `BP_MyCharMech`'s `
 - **Roll section.** `afc2918` played the montage from its start. `e3d8c35` (2026-11-15 batch) starts it at the `roll` section, because the mech has already touched down and should skip the falling part.
 - **Limit.** A Flying to Walking change with no fall never reaches `Landed` (the comment in the code notes that `GA_BoostBP`'s end already rolls for that case).
 
+## The mech's ability system
+
+The mech's ability system lives on the PlayerState, not on the pawn, which is why XP, level, spent points and abilities carry over a death.
+
+| Question | Answer |
+|---|---|
+| Built on | `ACharacter` > `AMyCharBase` > `AMyCharPlayer` > `BP_MyCharMech` |
+| ASC and attribute set | `UMyAbilitySystemComponent` "MyAbilitySystemComponent" and `UMyAttributeSet` "MyAttributeSet", made by `AMyPlayerState`'s constructor; the ASC is replicated in Mixed mode. The pawn keeps pointers to both and returns the ASC from `GetAbilitySystemComponent()` |
+| Owner and avatar | the PlayerState / the mech it currently possesses |
+| `InitAbilityActorInfo` | `(PlayerState, pawn)` in `PossessedBy` on the server and in `OnRep_PlayerState` on clients, for every pawn: the first one, each respawn and each return from the airship's helm |
+| Abilities | first pawn only, on the server: `GiveStartupAbilities` (each ability with its input tag, ability tag and `Ability.Status.Equiped`; then `bAbilitiesGiven` is set and `OnAbilitiesGivenDelegate` broadcast) and `GivePassiveStartupAbilities` (given and activated once; `GA_ListenForAttribEvents` since PR #11). Level ups add the PlayerState's `MyLevelUpInfo` abilities as Eligible |
+| Starting attributes | first pawn: `BP_PrimaryAttributesEffect`, `BP_SecondaryAttributesEffect` and `BP_VitalAttributesEffect` at the PlayerState's level; every later pawn: the Vital effect only ([[#Fresh pawn, same PlayerState]]) |
+| Level | `AMyPlayerState::Level`, replicated, starts at 1 |
+| On clients | the same calls run, but GAS refuses the gives (the "GiveAbility called on the client, not allowed" log lines) and drops the effects. The client keeps the actor info and its own `bAbilitiesGiven`, which `AbilityInputPressed` checks, and gets the abilities, effects and values by replication |
+
+All the actors side by side, the Burrower and the airship included: [[Redo3 Ability System Setup]].
+
 ## Startup abilities and the death flag
 
 On 2026-10-18 Talal pasted a hot reload error, `MyAnimInstance.cpp(84,37): no member AddUObject in FOnDeathDelegateSignature`, and asked the "Death delegate compile error" thread to find the problems in `MyAnimInstance`, `MyCharBase` and `MyCombatInterface`. It fixed them in his working copy, compiled with single-file UBT and left them uncommitted. They shipped in the 2026-11-15 batch: the `AMyCharBase` part in `9dd0d5d`, the anim instance part with the mech death in `2c1d78b`.
@@ -261,7 +283,7 @@ The constructor also sets `GameStateClass` to `AMyGameState`. `BP_MyGameMode` is
 
 ### Fresh pawn, same PlayerState
 
-- `PossessedBy` (server) and `OnRep_PlayerState` (client) check the PlayerState ASC's `bAbilitiesGiven`. If it is set, this is a respawn and they call `InitAbilitySystemAfterRespawn` instead of the first-spawn setup.
+- `PossessedBy` (server) and `OnRep_PlayerState` (client) check the PlayerState ASC's `bAbilitiesGiven`. If it is set, this is a respawn and they call `InitAbilitySystemAfterRespawn` instead of the first-spawn setup. Since PR #16 the mech's re-possession after flying the airship takes this path too, which is why `UnboardPilot` writes the pilot's Health and Mana back after it ([[Redo3 Airship Flight and Controls#The ship's ability system]]).
 - `InitAbilitySystemAfterRespawn` sets the `State.Dead` count to 0 (the tag stays on the ASC after the dead pawn is gone) and, on the server, applies only `VitalAttributesEffect` again to refill health and mana. It skips the primary effect (its overrides would undo spent points) and the infinite secondary one (it would stack).
 - `RegisterToBoostingState` now uses `RemoveAll(this)` and `AddUObject(this, OnBoostingTagChanged)` instead of a lambda that captured the old pawn. `OnBoostingTagChanged` calls the Blueprint events `InitJets` (count above 0) and `StopJets`.
 - `AMyHUD::InitOverlay` returns if the overlay already exists: it listens to the PlayerState, ASC and attributes, which outlive the pawn.
@@ -425,6 +447,7 @@ The three images above (`redo3_disintegrate_compare.jpg`, `redo3_mech_disintegra
 - [[Redo3 Grapple Swing]]: the airborne grapple that shares `Input.Shift` with `GA_Boost`.
 - [[Redo3 Double Jump and Hover]]: the mech's movement component, double jump, air jump and hover.
 - [[Redo3 Airship Flight and Controls]]: boarding the airship and piloting it, the reason for the pilot guards.
+- [[Redo3 Ability System Setup]]: the mech's ability system next to the Burrower's, the airship's and the other actors'.
 - [[Redo3 Matches and Lobby]]: the damage gates in `UMyAttributeSet` and the respawn spots in a team match.
 - [[Redo3 Beam and Gun FX]]: the beam and gun from the same thread and `NS_BeamClaude` folder.
 - [[Redo3 Menus and Settings]]: `AMyPlayerController2`'s settings and pause.

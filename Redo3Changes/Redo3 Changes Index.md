@@ -40,6 +40,10 @@ mindmap
       Turrets and crew
       Model and rig
       Team matches and lobby
+    Ability system
+      Setup on every actor
+      Burrower and airship
+      Who gets XP
     Front end
       Spell menu fixes
       MainMenu3 and settings
@@ -61,6 +65,7 @@ Which page covers each branch:
 - **Mech**: [[Redo3 Grapple Swing]], [[Redo3 Mech Swing Animation]], [[Redo3 Double Jump and Hover]], [[Redo3 Beam and Gun FX]], [[Redo3 Beam Splash]], [[Redo3 Mech Character]]
 - **Enemies**: [[MechSentinel Index]], [[Redo3 Mech Sentinel Updates]], [[Redo3 Burrower]]
 - **Airship and matches**: [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]], [[Redo3 Airship Model and Rig]], [[Redo3 Matches and Lobby]]
+- **Ability system**: [[Redo3 Ability System Setup]]
 - **Front end**: [[Redo3 Spell Menu Fixes]], [[Redo3 Menus and Settings]]
 - **Engine and tools**: [[Redo3 Engine Tools and Assets]]
 - **History**: [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]]
@@ -139,14 +144,18 @@ flowchart TD
 23. [[Redo3 Airship Model and Rig]]: from the static Blender ship to the rigged `SK_Airship`, round 2's deck changes and round 3's detail pass (PRs #16, #19, #20 and #22).
 24. [[Redo3 Matches and Lobby]]: team matches on airships, lanes, ship lives, rules, the in-level lobby and the travel back to it (PR #20).
 
-**Enemies and tools**
+**Enemies and the ability system**
 
 25. [[Redo3 Burrower]]: the Burrower creature, from Blender model to rigged, PIE-tested enemy, merged in PR #8, with ragdoll and body fixes in PR #14 and the orbit and bridge collapse in PR #23.
-26. [[Redo3 Engine Tools and Assets]]: renderer and Vulkan settings, project config, editor commands, profiling, Blender MCP, the test harnesses and the shared Unreal lock.
+26. [[Redo3 Ability System Setup]]: how GAS is set up on each actor, side by side: base class, ASC and attribute set, owner and avatar, `InitAbilityActorInfo`, abilities, starting attributes and level for the mech, the enemies, the Burrower, the airship, its turrets and the sentinels, then damage, death and who gets XP.
+
+**Tools**
+
+27. [[Redo3 Engine Tools and Assets]]: renderer and Vulkan settings, project config, editor commands, profiling, Blender MCP, the test harnesses and the shared Unreal lock.
 
 **Outputs**
 
-27. [[Redo3 Artifacts Index]]: every artifact and shared-folder file the threads produced, in ten groups.
+28. [[Redo3 Artifacts Index]]: every artifact and shared-folder file the threads produced, in ten groups.
 
 ## The Mech Sentinel swarm
 
@@ -186,6 +195,8 @@ Those pages describe the swarm as it was at PR #7, when the sentinels still clos
 - **Key bindings and options**: [[Redo3 Menus and Settings#Key rebinding and the pause input]] and [[Redo3 Menus and Settings#Options and saved settings]].
 - **What the Burrower merge brought**: [[Redo3 Burrower#What the merge brought]], [[Redo3 Burrower#The later merges]] and [[Redo3 Branches and PRs#The burrower branch]].
 - **Enemies**: [[MechSentinel Index]], [[Redo3 Mech Sentinel Updates]] and [[Redo3 Burrower]].
+- **Where each actor's ability system lives, and when it gets its abilities and attributes**: [[Redo3 Ability System Setup#At a glance]], then [[Redo3 Ability System Setup#The Burrower]] and [[Redo3 Ability System Setup#The airship]].
+- **Who gets XP for a kill, pilots and gunners included**: [[Redo3 Ability System Setup#Who gets XP]].
 - **The sentinels' orbit and bullets**: [[Redo3 Mech Sentinel Updates#The orbit]] and [[Redo3 Mech Sentinel Updates#Ranged attacks and bullets]].
 - **What each Space press does**: [[Redo3 Double Jump and Hover#What each press does]].
 - **Tuning the beam splash**: [[Redo3 Beam Splash#The splash damage library]] and [[Redo3 Beam Splash#Charge-scaled radius]].
@@ -240,6 +251,8 @@ Those pages describe the swarm as it was at PR #7, when the sentinels still clos
 - **Harness**: a script that drives a PIE run (input, camera, checks) and writes the results, so a thread can test without someone at the keyboard. See [[Redo3 Engine Tools and Assets#Test harnesses and the shared Unreal lock]].
 - **Lane**: the path a team's airship cruises beside the platform field in a match. See [[Redo3 Matches and Lobby#Lanes and the recall]].
 - **RVT**: a Runtime Virtual Texture, used for the edge fog.
+- **ASC**: the Gameplay Ability System's ability system component, which holds an actor's abilities, effects, tags and attribute sets. See [[Redo3 Ability System Setup]].
+- **Owner and avatar**: the actor that holds an ASC, and the actor that acts for it in the world. The player's ASC is owned by the PlayerState with the mech as avatar; every other ASC is owned by its own actor.
 
 ## Related
 

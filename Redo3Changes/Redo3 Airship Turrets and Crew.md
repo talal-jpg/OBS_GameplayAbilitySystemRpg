@@ -196,6 +196,8 @@ So each gun covers its own side from far out to 30 deg across the bow.
 | `TracerSystem` / `TracerDataChannel` | none | set on the Blueprint (`NS_AirshipTurretTracer`, `NDC_GunShootHit`) |
 | `DestroyedExplosionFX` / `DestroyedExplosionScale` | none / 1 | `NS_FireExplosion` on the Blueprint |
 
+**Ability system.** The turret is an `AActor` with its own ASC, not a part of the ship's: its constructor makes the `UMyAbilitySystemComponent` (replicated, Mixed) and the `UMyAttributeSet`, and the turret is their owner and avatar. `BeginPlay` runs `InitAbilityActorInfo(this, this)` on every machine, and on the server sets `MaxHealth`, then `Health`, to `TurretMaxHealth` and `Armor` to `TurretArmor` as base values. It never gets an ability or an attribute effect, and `GetLevel` returns its ship's level. Its rounds are not its own: each is a spec from the ship's ASC, with the gunner (or the ship) as instigator and the turret as causer (below). A fatal hit calls `Die`, which runs `DestroyTurret` on the server; no XP and no damage numbers. The other actors' setups are on [[Redo3 Ability System Setup]].
+
 **Replication.** `bReplicates`, movement replicated for the attachment, `bAlwaysRelevant`, net update frequency 30, ticks in `TG_PostPhysics` (after the hull has moved, so rounds leave from where the muzzle is drawn). Initial only: `Ship`, `TurretIndex`, `Mount`. Every update: `bDestroyed` (OnRep), `HeatQ` (heat x 255), `bOverheated`, `AimYawQ` and `AimPitchQ` (the server's aim in hundredths of a degree). `GetShip()` falls back to the owner, then the attach parent, while a client's `Ship` reference is not mapped yet.
 
 **Aim (every machine).** `UpdateAim` turns `BaseMesh` (yaw) and `GunMesh` (pitch) toward one of three things: the server's own fresh command; on a client, a fresh local command from `SetLocalCommand` (its gunner, or the pilot's machine for an unmanned turret); otherwise the replicated angles, at twice the slew rate so other machines catch up between updates. `ComputeAimRaw` gives yaw = atan2(Y, X) and pitch = atan2(Z, XY length) from the pivot in the mount's frame (the turret carries the hull's rotation, so the ship's heel is already in it). Beyond the limits the gun waits at the nearest one. Without an aim it rests straight ahead.
@@ -471,13 +473,14 @@ The drift and hold settings (category Unpiloted) and the helm reach (category Bo
 - **Cannon smoke differs between editor sessions** (orange-brown puffs, a large grey cloud or only sparks on the same build, never anything at 1.2 s); cause not found, a second broadside in one session was suggested as the test.
 - **A gunner killed at the gun on a moving ship** stayed where they died in world space until the disintegration and respawn in the 2026-11-25 run (seen, not fixed).
 - **Not tested:** a gunner on a driven ship under the real swarm, all three own-crew roles at once, a client's air jump on a flying deck, anything on StartupMap; the as_45 multiplayer Classic suite was not re-run on the final build.
-- **Pre-existing:** "GiveAbility called on the client" errors when a client re-possesses its character.
+- **Pre-existing:** "GiveAbility called on the client" errors. `RESULTS_A.md` puts them at a client's re-possession, but in the code they come from `AMyCharPlayer::OnRep_PlayerState` the first time a client sees each player's pawn; a re-possession takes the respawn path and gives nothing ([[Redo3 Ability System Setup#Gotchas]]).
 
 ## Related
 
 - [[Redo3 Airship Flight and Controls]]: the pawn, flight model, helm reach, walkable deck, drift and hold, the HUD and the control schemes.
 - [[Redo3 Airship Model and Rig]]: the turret meshes, the smaller wheel, the removed deck pieces, `PA_Airship`, the hull ink and the round 3 detail with the stairs.
 - [[Redo3 Matches and Lobby]]: teams, friendly fire and fixed ship damage in matches, spawn protection.
+- [[Redo3 Ability System Setup]]: the turret's, the ship's and the pilot's ability systems next to the other actors', and who gets XP for which kill.
 - [[Redo3 Mech Sentinel Updates]]: sentinel bullets, the orbit and the other swarm changes; [[MechSentinel Combat and GAS]] and [[MechSentinel Behaviour and Targeting]] for how the swarm hits and picks targets.
 - [[Redo3 Beam and Gun FX]]: the character gun, its tracer channel and damage numbers.
 - [[Redo3 Beam Splash]]: PR #18, merged into this branch in `8c7e599`.

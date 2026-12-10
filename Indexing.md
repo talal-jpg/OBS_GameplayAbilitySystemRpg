@@ -55,6 +55,7 @@
 	- [[Redo3 Airship Model and Rig]]
 	- [[Redo3 Matches and Lobby]]
 	- [[Redo3 Burrower]]
+	- [[Redo3 Ability System Setup]]
 	- [[Redo3 Engine Tools and Assets]]
 	- [[MechSentinel Index]]
 		- [[MechSentinel Architecture]]

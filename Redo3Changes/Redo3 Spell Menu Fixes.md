@@ -8,7 +8,7 @@ The spell menu is where a player spends spell points to unlock or level up an ab
 
 Four commits on 2026-10-03, made between about 17:48 and 18:07, about two hours after the baseline commit "before start using claude." (`fc9a077`, 15:46), fixed the whole path. They were made in Claude sessions that ran before this project's threads existed (each commit carries a Claude co-author line), and the later threads only describe them. Before the fixes an ability could end up bound to two keys, a Locked ability crashed the server, the Equip button switched itself back on, a closed menu's controller crashed the next equip, and a bad request still cost a spell point. Now the client only says which ability and which slot; the server reads the current slot and status from its own spec, validates everything, and only then changes the spec or takes a point.
 
-Talal's own notes on this work are [[SpellMenuFixWithClaude]] (the commit split) and [[Aura Spell Menu Flow]] (four flow diagrams of the menu). This page summarises them and records what each commit changed in the code. None of the touched files changed again on redo3 up to `68dd9e7`, so what is described here is the current state.
+Talal's own notes on this work are [[SpellMenuFixWithClaude]] (the commit split) and [[Aura Spell Menu Flow]] (four flow diagrams of the menu). This page summarises them and records what each commit changed in the code. None of the touched files changed again on redo3 up to `9085161`, so what is described here is the current state.
 
 ## Mind map
 
