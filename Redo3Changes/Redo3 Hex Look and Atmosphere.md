@@ -15,56 +15,110 @@ State now (origin/redo3): all of it shipped in Talal's commit `808d60c` and the 
 ```mermaid
 mindmap
   root((Hex Look and Atmosphere))
-    Edge data from C++
-      GetOpenSideBits
-      Custom data 3 edge word
-      Custom data 4 path word
-      Custom primitive data 0 and 1
-      Pillars face outward
+    Tile data
+      GetOpenSideBits, 6 bits
+      Written after the grid loop
+      Turned into the pillar frame
+      Edge word in custom data 3
+      Path word in custom data 4
+      Deepest ring and tile count in CPD
     Edge mask
-      HexEdgeMask node
-      M_Pillar1
-      EdgeColor and EdgeStrength
-      DebugEdgeMask
+      HexEdgeMask Custom node
+      M_Pillar1, EdgeColor and EdgeStrength
+      Does not follow collapsing tiles
+      Top texture seams after the turn
     Edge fog
-      RVT_EdgeFog_A and B
-      MPC_EdgeFog
-      M_EdgeFogVolume
-      EdgeFogVolume cube
-      MyCharPlayer timer
-    Ice look and ink
-      M_HexIce kept unassigned
-      V1 V2 V3 iterations
-      V2.1 on StartupMap
-      Outline section
-      UseOutline switch
-      Nanite world position fix
-      Bottom pillar and bridge ink
+      RVT_EdgeFog_A lower chain
+      RVT_EdgeFog_B upper chain
+      M_Pillar1 writes mask, flag, height
+      M_EdgeFogVolume on the mech cube
+      AMyCharPlayer timer snaps the volumes
+      Ambient volume texture layer
+      Cube has no mesh as committed
+    Ice and ink
+      FrozenNorse ice on M_Pillar1
+      M_HexIce built and kept unassigned
+      V1, V2, V3, then V2.1
+      Four reviews picked V2
+      Ink inside each material
+      Silhouette, crease, hex edge
+      Distance fade and hand-drawn edges
+      UseOutline switch, about 2 fps
+      Nanite fix with camera-relative positions
+      Ink on bottom pillars and bridges
     Snow
-      HexSnowDrift
-      M_SmallPillarLines drifts
-      Top snow in M_Pillar2
-      Snow edge line
+      Packed edge data from fa0ee5e
+      HexSnowDrift on the bottom pillars
+      Nanite displacement after the fog fade
+      Top snow in M_Pillar2, capped at 50 cm
+      Bottom snow reverted on 11-05
     Fog fade and floor
-      MF_FogFadeBelow
-      BP_HexFogFadeSync
-      HexBridge material copies
-      Height fog floor
-    Atmosphere FX
-      MyHexAtmosphereFX
-      MyHexAtmosphereFXNet
-      Variants A B C
-      Camera snow
-      Path end fog banks
-      MPC_HexAtmosphere
+      MF_FogFadeBelow to the fog colour
+      BP_HexFogFadeSync keeps FogFadeColor
+      Stone bridges fade from the deck
+      Fog floor, second height fog layer
+      Ends within 2 to 8 colour steps
+    Atmosphere effects
+      AMyHexAtmosphereFX, one system each
+      AMyHexAtmosphereFXNet for the server
+      Fit to platform and align to wind
+      Gusts from Perlin noise
+      Camera-following snow
+      Variants A, B and C, C won
+      Path-end fog banks glide forward
+      One FogColor in MPC_HexAtmosphere
     Clouds and torches
+      NS_HexCloudsWind, a lighter copy
       PCG_HexAtmo_LowerClouds
-      NS_HexCloudBank
-      Torches without fire
+      One cloud bank per bottom platform
+      543 systems became 62
+      Pre-aged, no warm-up stutter
+      Saved with CloudDensity 0
+      Torches keep light, lose fire
+    StartupMap
+      V2.1 lighting and sky
+      Fog floor and fade sync
+      Cerulean fog walls
+      Nanite on, dynamic GI off
     Tried and dropped
-      Post process ink
-      Local fog volumes
-      Blender baked snow masks
+      Post-process ink
+      Local Fog Volumes
+      Opacity masks and fog cards
+      Blender-baked snow masks
+      Rim line under the snow
+      Three times the clouds
+    Classes
+      AMyHexPlatform
+      AMyCharPlayer
+      AMyHexAtmosphereFX
+      AMyHexAtmosphereFXNet
+      AMyHexPathSpawner
+      FMyHexAtmosphereVariant
+      FMyHexCameraEffect
+      AMyHexPathSegment
+    Threads
+      Beam and gunshot Niagara effects
+      Hex edge mask in material
+      Fog on platform edges
+      Hex grid instances face outward
+      Add far-break ISMs for distant tiles
+      Fix and extend the hex ink lines
+      Optimize the hex atmosphere effects
+      Build material from ArtStation reference
+      Push local changes to GitHub
+    Gotchas
+      Height fog cannot read an MPC
+      RVT volume pivot is its min corner
+      Chains 60 m apart fade each other out
+      Deleting SNOWTOP nodes crashes UE
+      PCG leaves its actors behind
+    Open items
+      Edge fog not visible as committed
+      Clouds off until the override changes
+      Fade length wrong on the rock pillar
+      Unanswered ink fade card
+      Distant edges get little ink
+      Bridge pieces fall unfaded
 ```
 
 ## How it works
@@ -125,6 +179,226 @@ flowchart TD
 5. The variant C graph `PCG_HexAtmo_C` spawns `AMyHexAtmosphereFX` actors per point, each with one Niagara system set by a "System" property override, and calls the `PCG_HexAtmo_LowerClouds` subgraph. The clouds go through PCG Apply On Object into `Cloud*` arrays on `BP_MyHexPlatform`, and its `ApplyCloudBank` fills one `NS_HexCloudBank` component per bottom platform.
 6. PCG does not destroy the actors it spawned when the spawning actor goes, so `AMyHexPlatform::EndPlay` and `AMyHexPathSegment::EndPlay` call `AMyHexAtmosphereFX::DestroyAttachedTo(this)`. A client never destroys a replicated one; the server's destroy reaches it.
 
+## Class structure
+
+Most of the look is in materials, Niagara systems and PCG graphs. The C++ is small: `AMyHexPlatform` writes the tile data the materials read and runs the atmosphere graph, `AMyCharPlayer` moves the edge fog volumes, `AMyHexAtmosphereFX` is the one-effect actor the graphs and the spawner place, and `AMyHexPathSpawner` holds the atmosphere layouts and the path-end fog. The diagrams show the code as it is on redo3 at `9085161`.
+
+### The C++ side
+
+```mermaid
+classDiagram
+  class AActor
+  class AMyCharBase
+  class AMyHexPlatform {
+    #UInstancedStaticMeshComponent HexPillarsISM
+    #UPCGComponent AtmospherePCG
+    +float TileFootprintRadius
+    +FVector TileFootprintCenter
+    +int32 TileFootprintCount
+    -int32 MaxEdgeRing
+    -UPCGGraphInterface AtmosphereGraphSet
+    +GetOpenSideBits(Coord) int32
+    +GetEdgeInstances() TMap
+    +UpdateTileFootprint()
+    #BuildHexGrid()
+    #EndPlay(EndPlayReason)
+    -PackHexAngle(Dir) int32
+    -PackHexPathWord(PathRing, LocalDir) int32
+    -WritePathCustomData()
+    -GenerateAtmosphere()
+  }
+  class AMyCharPlayer {
+    +FName EdgeFogVolumeTag
+    +float EdgeFogSnapStep
+    +float EdgeFogUpdateInterval
+    +FName EdgeFogCubeName
+    +float EdgeFogCubeMinZ
+    +float EdgeFogCubeMaxZ
+    +UpdateEdgeFogVolumes()
+    -RefreshEdgeFogTimer()
+    -TArray~AActor~ EdgeFogVolumes
+    -USceneComponent EdgeFogCube
+    -FTimerHandle EdgeFogTimer
+  }
+  class AMyHexAtmosphereFX {
+    #UNiagaraComponent Niagara
+    #TSoftObjectPtr~UNiagaraSystem~ System
+    #float MaxDrawDistance
+    #float MoveSpeed
+    #bool bAlignToWind
+    #bool bFitToPlatform
+    #float FitBaseRadius
+    #FName SpawnRateParameter
+    #float SpawnRateAtScale1
+    #float GustAmount
+    #float GustPeriod
+    #bool bFollowLocalCamera
+    -FVector_NetQuantize MoveTargetLocation
+    -uint8 MoveTargetCount
+    +SetSystem(InSystem)
+    +SetMoveTarget(Location, Yaw)
+    +SetFollowLocalCamera(bFollow, Offset)
+    +SetSpawnRate(Parameter, Rate, GustAmount, GustPeriod)
+    +DestroyAttachedTo(Parent)
+    #OnRep_System()
+    #OnRep_MoveTarget()
+    -StartEffect()
+    -FitToPlatform()
+    -UpdateGust()
+  }
+  class AMyHexAtmosphereFXNet {
+    Replicated, always relevant
+  }
+  class AMyHexPathSpawner {
+    #TArray~FMyHexAtmosphereVariant~ AtmosphereVariants
+    #int32 AtmosphereVariant
+    #float WindYaw
+    #TSoftObjectPtr~UNiagaraSystem~ PathEndFogSystem
+    #int32 PathEndFogCount
+    #float PathEndFogSpacing
+    #float PathEndFogMoveDelay
+    #float PathEndFogMoveSpeed
+    +GetActiveAtmosphere() FMyHexAtmosphereVariant
+    +FindActiveAtmosphere(WorldContext) FMyHexAtmosphereVariant
+    +FindWindYaw(WorldContext) float
+    -StartAtmosphere()
+    -UpdatePathEndFog()
+    -TArray~AMyHexAtmosphereFX~ CameraFXs
+    -TArray~AMyHexAtmosphereFX~ PathEndFogs
+  }
+  class FMyHexAtmosphereVariant {
+    <<USTRUCT>>
+    +FName Name
+    +UPCGGraphInterface PlatformGraph
+    +TArray~UNiagaraSystem~ CameraSystems
+    +TArray~FMyHexCameraEffect~ CameraEffects
+    +FVector CameraFXOffset
+    +bool bOverrideHeightFog
+    +float FogDensity
+    +float FogHeightFalloff
+    +bool bVolumetricFog
+    +float VolumetricFogDistance
+  }
+  class FMyHexCameraEffect {
+    <<USTRUCT>>
+    +TSoftObjectPtr~UNiagaraSystem~ System
+    +float SpawnRate
+    +float GustAmount
+    +float GustPeriod
+  }
+  class AMyHexPathSegment {
+    #EndPlay(EndPlayReason)
+  }
+  AActor <|-- AMyHexPlatform
+  AMyCharBase <|-- AMyCharPlayer
+  AActor <|-- AMyHexAtmosphereFX
+  AMyHexAtmosphereFX <|-- AMyHexAtmosphereFXNet
+  AActor <|-- AMyHexPathSpawner
+  AActor <|-- AMyHexPathSegment
+  AMyHexPathSpawner "1" *-- "many" FMyHexAtmosphereVariant : AtmosphereVariants
+  FMyHexAtmosphereVariant "1" *-- "many" FMyHexCameraEffect : CameraEffects
+  AMyHexPathSpawner ..> AMyHexAtmosphereFX : camera effects, local
+  AMyHexPathSpawner ..> AMyHexAtmosphereFXNet : path-end fog, server
+  AMyHexPlatform ..> AMyHexPathSpawner : FindActiveAtmosphere
+  AMyHexPlatform ..> AMyHexAtmosphereFX : PCG spawns, DestroyAttachedTo
+  AMyHexPathSegment ..> AMyHexAtmosphereFX : DestroyAttachedTo
+  AMyHexAtmosphereFX ..> AMyHexPathSpawner : FindWindYaw
+  AMyHexAtmosphereFX ..> AMyHexPlatform : UpdateTileFootprint
+```
+
+### Materials and assets
+
+```mermaid
+classDiagram
+  class HexPillarsISM {
+    <<ISM on AMyHexPlatform>>
+    CD 0 falloff, 1 and 2 tile XY
+    CD 3 edge word, CD 4 path word
+    CPD 0 MaxEdgeRing, CPD 1 tile count
+    Draws into both edge fog RVTs
+  }
+  class M_Pillar1 {
+    <<Material>>
+    HexEdgeMask node
+    FrozenNorse ice layer
+    Runtime Virtual Texture Output
+  }
+  class M_Pillar2 {
+    <<Material>>
+    Ink Outline section
+    SNOWTOP top snow
+    FogFadeBelow switch
+    MI_Pillar2_V2_1 on HexPillar
+  }
+  class M_SmallPillarLines {
+    <<Material>>
+    Ice top, glacier sides
+    Ink and snow-edge line
+    HexSnowDrift with Nanite displacement
+    Fog fade last
+  }
+  class EdgeFogRVTs {
+    <<Runtime Virtual Textures>>
+    RVT_EdgeFog_A, lower chain
+    RVT_EdgeFog_B, upper chain
+  }
+  class M_EdgeFogVolume {
+    <<Volume material>>
+    Samples both RVTs
+    Ambient volume texture layer
+  }
+  class BP_MyCharMech {
+    <<Blueprint>>
+    EdgeFogVolume cube, only owner see
+  }
+  class MPC_HexAtmosphere {
+    <<Parameter Collection>>
+    FogColor
+    FogFadeColor
+  }
+  class BP_HexFogFadeSync {
+    <<Blueprint in StartupMap>>
+    Keeps FogFadeColor in sync
+  }
+  class PCG_HexAtmo_C {
+    <<PCG graph>>
+    Fog cards, mist, blizzard, dust, haze
+    Lower-chain clouds node
+  }
+  class BP_MyHexPlatform {
+    <<Blueprint>>
+    Cloud arrays and ApplyCloudBank
+    NS_HexCloudBank component
+  }
+  HexPillarsISM ..> M_Pillar1 : custom data
+  HexPillarsISM ..> M_Pillar2 : custom data
+  HexPillarsISM ..> M_SmallPillarLines : custom data
+  M_Pillar1 ..> EdgeFogRVTs : writes
+  M_EdgeFogVolume ..> EdgeFogRVTs : reads
+  BP_MyCharMech ..> M_EdgeFogVolume : cube material
+  MPC_HexAtmosphere ..> M_Pillar2 : FogFadeColor
+  MPC_HexAtmosphere ..> M_SmallPillarLines : FogFadeColor
+  BP_HexFogFadeSync ..> MPC_HexAtmosphere : sets
+  PCG_HexAtmo_C ..> BP_MyHexPlatform : Apply On Object
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `AMyHexPlatform` | `AActor`, replicated | `Source/Aura/Public/Actors/MyHexPlatform.h`, `Source/Aura/Private/Actors/MyHexPlatform.cpp` | Writes the edge word, path word and custom primitive data the materials read ([[#From tile data to the materials]]), measures its footprint for the atmosphere actors, and runs the active variant's graph on `AtmospherePCG` (created in `5ccdfef`). `EndPlay` removes the atmosphere actors PCG left attached to it. |
+| `AMyCharPlayer` | `AMyCharBase` | `Source/Aura/Public/Character/MyCharPlayer.h` | On the locally controlled mech only: a timer that pins the fog cube's height and snaps the `EdgeFogRVT` volumes to the pawn in 2048 cm steps ([[#Edge fog]]). |
+| `AMyHexAtmosphereFX` | `AActor`, not replicated | `Source/Aura/Public/Actors/MyHexAtmosphereFX.h` | One Niagara system per actor: fitted to the platform, turned to the wind, with gusts, a spawn rate scaled by its size, an optional camera follow and a glide to a move target ([[#AMyHexAtmosphereFX]]). |
+| `AMyHexAtmosphereFXNet` | `AMyHexAtmosphereFX`, replicated, `bAlwaysRelevant` | same header | The server-spawned version: the path-end fog banks and the segment graph's mist banks. |
+| `AMyHexPathSpawner` | `AActor` | `Source/Aura/Public/Actors/MyHexPathSpawner.h` | Holds `AtmosphereVariants` and picks the active one (`Aura.AtmosphereVariant` first), spawns the camera effects and the height fog override on every machine but a dedicated server, and keeps the path-end fog banks on the server. |
+| `FMyHexAtmosphereVariant` | `USTRUCT(BlueprintType)` | `MyHexPathSpawner.h` | One layout: the platform graph, camera systems and effects, and an optional height fog override ([[#Atmosphere variants]]). |
+| `FMyHexCameraEffect` | `USTRUCT` | `MyHexPathSpawner.h` | A camera-following system with its spawn rate and gusts. |
+| `AMyHexPathSegment` | `AActor` | `Source/Aura/Public/Actors/MyHexPathSegment.h` | Its `EndPlay` calls `AMyHexAtmosphereFX::DestroyAttachedTo`, for the mist its graph spawned. |
+| `M_Pillar1`, `M_Pillar2`, `M_Pillar2_GC`, `M_SmallPillarLines` | materials | `/Game/Assets/MyPlatform/Mats/`, `geo/SmallPillars/` | The pillar looks: edge mask and RVT output, ink, snow and fog fade. |
+| `MPC_HexAtmosphere`, `MPC_EdgeFog` | material parameter collections | `HexPlatforms/`, `Mats/` | The shared fog colours, and the height encoding of the edge fog. |
+| `BP_HexFogFadeSync` | Blueprint actor | `/Game/Assets/MyPlatform/HexPlatforms/` | Placed in StartupMap; keeps `FogFadeColor` matched to the fog. |
+| `PCG_HexAtmo_A`, `_B`, `_C`, `PCG_HexAtmo_LowerClouds` | PCG graphs | `/Game/Assets/MyPlatform/PCGs/` | The per-platform atmosphere layouts and the cloud subgraph. |
+
+`PackHexAngle` and `PackHexPathWord` are static. `ApplyCloudBank` and the `Cloud*` arrays are Blueprint members of `BP_MyHexPlatform`, not C++.
+
 ## Hex edge mask
 
 Built on 2026-10-14 and 10-15 in `M_Pillar1` (`/Game/Assets/MyPlatform/Mats/M_Pillar1`, backup `M_Pillar1_BeforeEdgeMask`) and committed by Talal in `808d60c`.
@@ -184,7 +458,7 @@ On 2026-10-25 the ice-look thread built a separate ice material: `MF_HexIceSurfa
 - **V3 "graphic-novel night"**: bold ink.
 - Four independent reviews picked V2's environment. A slot-swap error meant the final V2 shots carried V3's ink, so V2 and V3 looked alike; the pick stood, and every shot run now reapplies its own materials first.
 - **V2.1** kept V2's lighting, fog and sky with V3-weight ink plus hand-drawn edges, a crisp moon (2.24 lux, skylight 0.70) and blue mist copies. It was applied to StartupMap on 2026-10-26 and costs about 2 fps for the outline (49 to 50 against 51 to 52 fps at view C).
-- The same day `MPC_HexAtmosphere`'s `FogColor` was made to drive every fog and mist colour, and the bridge torches went back to their original light. By then Talal had changed the fog and mist colours himself; the torch restore was done in his open editor and StartupMap was left unsaved for him. On 2026-10-27, at his request, his own edits were snapshotted (`TalalEdits_20261027T235453Z`) and `M_Pillar2`, `MI_Pillar2_V2_1` and `MI_Pillar2_Bottom_V2_1` were reverted to V2.1.
+- The same day `MPC_HexAtmosphere`'s `FogColor` was made to drive every fog and mist colour, and the bridge torches went back to their original light. By then Talal had changed the fog and mist colours by hand; the torch restore was done in the open editor and StartupMap was left unsaved for Talal to save. On 2026-10-27, at Talal's request, those hand edits were snapshotted (`TalalEdits_20261027T235453Z`) and `M_Pillar2`, `MI_Pillar2_V2_1` and `MI_Pillar2_Bottom_V2_1` were reverted to V2.1.
 
 ![[redo3_V2_1_final_sheet.jpg]]
 *The final V2.1 sheet: thick hand-drawn ink, crisp moon, blue mist (`HexIceLook/V2_1/V2_1_final_sheet.jpg`).*
@@ -214,7 +488,7 @@ On 2026-11-01 `r.Nanite.ProjectEnabled` went from False to True (committed in `8
 
 ### Bottom pillars and bottom bridges
 
-- **Bottom pillars** (`M_SmallPillarLines` / `MI_SmallPillar_HexRock` on the Nanite, tessellated `SM_HexRockPillar`): the ink sits after the `[ICE]` / `[GLACIER]` result and before the `[SNOW]` lerps, with a (g) mask that keeps it on the sides. The mesh has hard slab edges, so the first pass gave only scattered facet flecks. Talal turned them off (`FacetSilhouette` 0) and picked a rim line (`RimLineAmount`, about 79 instructions), which the hanging snow hid. He then picked "Under the snow edge": an (h) `CN_InkSnowEdge` line, 8 px navy (`SnowEdgeWidthPx` 8, `SnowEdgeLineAmount` 1), drawn just below the lower edge of the snow spill from the snow's own inputs. With the ink off the material is 1757 PS / 343 VS instructions.
+- **Bottom pillars** (`M_SmallPillarLines` / `MI_SmallPillar_HexRock` on the Nanite, tessellated `SM_HexRockPillar`): the ink sits after the `[ICE]` / `[GLACIER]` result and before the `[SNOW]` lerps, with a (g) mask that keeps it on the sides. The mesh has hard slab edges, so the first pass gave only scattered facet flecks. Talal turned them off (`FacetSilhouette` 0) and picked a rim line (`RimLineAmount`, about 79 instructions), which the hanging snow hid. Talal then picked "Under the snow edge": an (h) `CN_InkSnowEdge` line, 8 px navy (`SnowEdgeWidthPx` 8, `SnowEdgeLineAmount` 1), drawn just below the lower edge of the snow spill from the snow's own inputs. With the ink off the material is 1757 PS / 343 VS instructions.
 - **Bottom bridges**: `MM_Cliffs_HexBridge` (5 cliff MIs and `MI_Cliffs_Tiles_HexBridge` for the landing) and `MM_SnowAssets_HexBridge` (`MI_SnowPiles_HexBridge`) carry the ink with no hex-edge part, before the snow blend and `FF_AttrIn`, with the prop V2.1 values. The GC debris and the shared torch material `M_BridgeWood` were left out. See [[Redo3 Hex Bridges]].
 
 ## Snow build-up
@@ -294,7 +568,7 @@ For V2.1 Talal picked "Tint it blue (copies)": the two mist references in `PCG_H
 
 ## Lower-chain clouds and torches
 
-- **Clouds** (2026-10-31): Talal asked for `PS_Clouds_Wind` scattered naturally around the lower chain, from his reference images. `NS_HexCloudsWind` is a lighter copy (about a quarter of the sprites, culled at 250 m by `FXT_HexCloudsWind`) on `M_HexCloudWind`, which computes fog per vertex (1,010 to 388 pixel instructions). The 77-node subgraph `PCG_HexAtmo_LowerClouds`, called from one "Lower-chain clouds" node in `PCG_HexAtmo_C`, places side clouds, near clouds, bridge clouds and void banks 25 to 70 m out (knobs `CloudDensity`, `SideDensity`, `NearDensity`, `BridgeDensity`, `VoidDensity` 0.5, `CloudSeed` 7001, `UpperChainClouds` off; Talal chose to remove the top-chain clouds and turned down a 3x count). 8-vertex sprite cutouts and GPU simulation followed; the real GPU-sim saving was about 1 ms, not the 6.5 ms first reported.
+- **Clouds** (2026-10-31): Talal asked for `PS_Clouds_Wind` scattered naturally around the lower chain, from Talal's reference images. `NS_HexCloudsWind` is a lighter copy (about a quarter of the sprites, culled at 250 m by `FXT_HexCloudsWind`) on `M_HexCloudWind`, which computes fog per vertex (1,010 to 388 pixel instructions). The 77-node subgraph `PCG_HexAtmo_LowerClouds`, called from one "Lower-chain clouds" node in `PCG_HexAtmo_C`, places side clouds, near clouds, bridge clouds and void banks 25 to 70 m out (knobs `CloudDensity`, `SideDensity`, `NearDensity`, `BridgeDensity`, `VoidDensity` 0.5, `CloudSeed` 7001, `UpperChainClouds` off; Talal chose to remove the top-chain clouds and turned down a 3x count). 8-vertex sprite cutouts and GPU simulation followed; the real GPU-sim saving was about 1 ms, not the 6.5 ms first reported.
 - **One cloud bank per platform** (2026-11-01): PCG Apply On Object writes the cloud points into `Cloud*` arrays on `BP_MyHexPlatform`, and `ApplyCloudBank` (on `BeginPlay` and when `AtmospherePCG` finishes) fills the user arrays of one `NS_HexCloudBank` component per bottom platform. 543 systems became 62, cloud sim went from 2.2 to 4.7 ms down to 0.2 to 0.4 ms, and memory from 9.2 to 7.5 MB. To roll back, enable the four `LC_*Spawn` nodes and disable `LC_BankApply`.
 - **Stutter and jitter**: clouds slept while on screen and re-ran a 16 s warm-up each time they woke, so turning toward about 90 of them spiked frames to 65 to 108 ms. They now start from a pre-aged burst, occluded clouds do not sleep and off-screen clouds pause instead of resetting (worst frame about 40 ms). The jitter came from the GPU sort order; sprites now sort by spawn order.
 - **Saved off**: the "Lower-chain clouds" node overrides `CloudDensity` to 0, so no clouds show until that override is set to 1 or unticked. A Save All on 2026-11-01 had stored a test value of 1, which was set back to 0.
@@ -342,15 +616,82 @@ For V2.1 Talal picked "Tint it blue (copies)": the two mist references in `PCG_H
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Hex edge mask in material|Hex edge mask in material]]: the open-side bits, the `HexEdgeMask` node in `M_Pillar1` and the fixes to Talal's C++ (`808d60c`).
-- [[Redo3 Threads#Hex grid instances face outward|Hex grid instances face outward]]: turned every pillar outward and rotated the open-side bits into its frame (`6a10353`); left the top texture seam question open.
-- [[Redo3 Threads#Fog on platform edges|Fog on platform edges]]: the per-chain RVT edge fog, the C++ mover, the height fixes and the ambient layer, plus the structure document.
-- [[Redo3 Threads#Beam and gunshot Niagara effects|Beam and gunshot Niagara effects]]: the FrozenNorse ice look on `M_Pillar1` on 2026-10-21.
-- [[Redo3 Threads#Add far-break ISMs for distant tiles|Add far-break ISMs for distant tiles]]: `AMyHexAtmosphereFX`, the path-end fog, the fog and snow copies and the A, B and C atmosphere variants.
-- [[Redo3 Threads#Fix and extend the hex ink lines|Fix and extend the hex ink lines]]: `M_HexIce`, the iterations and V2.1, the in-material ink, the global fog colour, the Nanite fix and the ink on the bottom pillars and bridges.
-- [[Redo3 Threads#Optimize the hex atmosphere effects|Optimize the hex atmosphere effects]]: the fog fade, the fog floor, the lower-chain clouds and cloud banks, the torch fire removal and the atmosphere cost pass.
-- [[Redo3 Threads#Build material from ArtStation reference|Build material from ArtStation reference]]: the packed edge data, the Nanite snow drifts on the bottom pillars and the top snow in `M_Pillar2`.
-- [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: committed all of it on 2026-11-15, from `9b3df08` to `32a308e`, plus `1e23b9d`.
+Nine threads, oldest by start date first. Apart from the edge mask, which Talal committed by hand, all of this work stayed in Talal's working copy until the push thread committed it on 2026-11-15. The full record of each thread is on [[Redo3 Threads]].
+
+### Beam and gunshot Niagara effects
+
+2026-10-13 to 2026-11-01 · no branch of its own; this part in git inside `9b3df08` · [[Redo3 Threads#Beam and gunshot Niagara effects|full thread record]] · main page [[Redo3 Beam and Gun FX]]
+
+- **For this page.** On 2026-10-21 gave `M_Pillar1` an ice look from FrozenNorse's `MM_Ice` and `MI_Ice_GlacialsKit`: subsurface ice with crack and cloud textures, a fresnel rim, crack glow, snow on tops (`SnowAmount` 0.35) and the glacier detail normal at two scales, keeping the edge glow, the RVT output and the per-tile offset. Backup `M_Pillar1_BeforeIce`.
+- **Left open.** A redo of the ice from Talal's `pillar_ice_reference.jpg` was studied on 2026-10-22 and not built.
+
+### Hex edge mask in material
+
+2026-10-14 to 2026-10-15 · committed by Talal in `808d60c` · [[Redo3 Threads#Hex edge mask in material|full thread record]]
+
+- **Asked.** How to compute a mask "from the missing edge to the ones that have neighbors" from an int per tile that says which sides have no neighbour; then to check the C++ and set up `M_Pillar1`; then "i dont want the edge to follow collapsing tiles, go ahead and make the other fixes".
+- **Built.** `HexEdgeMask.md` with the `GetOpenSideBits` C++, the Custom node and the side table; the mask in `M_Pillar1` (custom data 3 as `Bits`, `EdgeApothem` 83.64, `EdgeWidth` 167.27, `EdgeColor`, `EdgeStrength` and the `DebugEdgeMask` switch, backup `M_Pillar1_BeforeEdgeMask`).
+- **Found and fixed.** In Talal's C++ the bits loop sat inside the grid loop, so every tile would read as an edge; there was a duplicate index 2 line and three stray includes. The loop moved after `GetEdgeInstances()`. The first write-up used custom data 1, which `M_Pillar1` already read.
+- **Decided.** The edge does not follow collapsing tiles.
+
+### Fog on platform edges
+
+2026-10-20 · no branch: a Remote Control session on Talal's PC, in git as `9b3df08` · [[Redo3 Threads#Fog on platform edges|full thread record]]
+
+- **Asked.** Fog on the platform edges, by "Writing to a virtual texture in pillars mat and reading that in the fog mat", with a volume-material cube on the player and two stacked chains; later the mover in C++ on a timer, fog on the upper platforms, a re-check of the volume heights, a document with mind maps, and an ambient fog layer from a `ClossoUnlockingTheMagic` volume texture.
+- **Built.** `RVT_EdgeFog_A` and `_B`, their volumes, both RVTs on `HexPillarsISM`, the RVT output in `M_Pillar1` through `MPC_EdgeFog`, `M_EdgeFogVolume`, the 40 x 40 m cube on `BP_MyCharMech`, and `UpdateEdgeFogVolumes` on `AMyCharPlayer` with its 0.1 s timer and 2048 cm snap (the Blueprint mover removed, backup `BP_MyCharMech_BeforeCppFog`).
+- **Found.** The upper chain had no fog because everything was sized for about 15 m while its tile tops sit at Z 5579 to 6967; after Talal pointed out that platforms spawn after `BeginPlay`, a PIE re-check found both volumes at the wrong heights, because an RVT volume's pivot is its min corner.
+- **Published.** [[Redo3 Artifact - Hex Edge Fog - Structure and Flow]] and its [[Redo3 Artifact - Hex Edge Fog - earlier draft|earlier draft]].
+- **Left open.** A flicker when a volume step re-renders, fixed Z ranges, and the cube committed without a mesh in `9d6fb14`.
+
+### Hex grid instances face outward
+
+2026-10-20 to 2026-10-21 · branch `claude/project-thread-er95f6`, merged as `69cdf95` · [[Redo3 Threads#Hex grid instances face outward|full thread record]]
+
+- **For this page.** `6a10353` turned each pillar to face outward and rotated the open-side bits into the pillar's frame, so the edge mask and the ink still find the open faces. `M_Pillar1`'s top textures, projected in pillar space, now jump at tile borders; Fix, World or Leave was never chosen.
+
+### Add far-break ISMs for distant tiles
+
+2026-10-24 to 2026-10-25 · no branch, in git as `b5ff0ef` · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
+
+- **For this page.** Asked for Niagara fog and snow laid out by PCG to hide far platforms, it made the `NS_HexAtmo_*` copies, fog cards and effect types, `AMyHexAtmosphereFX` and `AMyHexAtmosphereFXNet`, the path-end fog banks, the camera effects and `AtmosphereVariants` on the spawner. Variants A, B and C were judged against `L_Showcase` (C won 6.30 against 5.68 and 5.63) and tuned to C-final4, the default ([[Redo3 Artifact - Atmospherics comparison]], [[Redo3 Artifact - Hex Platform FX Layout - PCG Nodes Added]]).
+- **Left open.** C-final4 leftovers: weaker path mist, a grey-mauve haze smudge left of the spawn wall, and haze a little darker than the sky in some views.
+
+### Fix and extend the hex ink lines
+
+2026-10-25 to 2026-11-06, first titled "Restyle hex platforms with ice look" · no branch, in git as `bf8dbba`, `cf4ec00` and `ce1125d`, with later edits in `fa0ee5e`, `ac1b069` and `32a308e` · [[Redo3 Threads#Fix and extend the hex ink lines|full thread record]]
+
+- **Asked.** An ice material for `HexPillar` from Talal's reference, the prop materials copied into a `HexPlatforms` folder, and lighting, post-process and sky toward a Borderlands 4 night clip with outlines, in three iterations with one winner. At 01:03 on 2026-10-26 the course changed: no ice material, outlines inside the existing materials. Later: thick lines that grow with distance with hand-drawn soft edges, one global fog colour, the original bright torches, a revert of Talal's own 10-27 edits with a node-by-node ink document, and on 2026-11-05 the ink fixed under Nanite and copied to the bottom pillars and bridges.
+- **Built.** `M_HexIce` (scored 91, kept unassigned); the Outline section in `M_Pillar2`, `M_Pillar2_GC`, `MM_Ice_Hex` and `MM_SnowAssets_Hex`; iterations V1, V2 and V3 with level copies, then V2.1 on StartupMap; the cerulean mist copies and `FogColor` driving every fog and mist; the Nanite fix; ink on the bottom pillar sides with the 8 px snow-edge line, and on the stone bridge materials; the editor commands for scripted material edits.
+- **Decided.** Four independent reviews picked V2's environment; V2.1 makes V3's ink the floor because Talal asked for lines no thinner than V3. Talal picked "Tint it blue (copies)" for the mist, and for the bottom pillars first a rim line, then "Under the snow edge".
+- **Problems.** Two editor crashes blocked by a guard script, a usage limit and an outdated client overnight, a slot-swap error that made V2 and V3 shots look alike, and Talal's idle editor that had to be closed.
+- **Published.** [[Redo3 Artifact - Ice look comparison page]], [[Redo3 Artifact - Ink lines in the hex pillar materials]], [[Redo3 Artifact - Ink lines under Nanite]] and the shot pages listed under [[#Artifacts and files]].
+- **Left open.** Little ink on distant edges, the unanswered card about newer fade edits on the top pillar ink, the height fog not linked to `FogColor`, untidy comment boxes in two fog materials, and the unused `M_HexIce` assets.
+
+### Optimize the hex atmosphere effects
+
+2026-10-30 to 2026-11-01 · no branch, in git as `ac1b069`, `08a123a`, `32a308e` and `7b295de` · [[Redo3 Threads#Optimize the hex atmosphere effects|full thread record]]
+
+- **Asked.** The cheapest way to hide the bottom of the bottom pillars in fog, then "Go ahead and implement it"; height fog that hides the pillar ends from the side; clouds scattered around the lower chain, later on the GPU; and from a cost inventory, torches that keep their light without the fire, one cloud system per platform, no pre-simulation, and no jitter or stutter.
+- **Built.** `MF_FogFadeBelow` and its helpers, `FogFadeColor` with `BP_HexFogFadeSync`, the `_HexBridge` material copies; the fog floor on StartupMap; `NS_HexCloudsWind` and `PCG_HexAtmo_LowerClouds`, then one `NS_HexCloudBank` per bottom platform; the torch fire removed; the cloud gate and the cheaper mist, haze, fog walls and fog cards.
+- **Measured.** Pillar ends within 2 to 8 colour steps of the fog against 45 to 79; 543 cloud systems down to 62 and cloud sim from 2.2 to 4.7 ms down to 0.2 to 0.4 ms; the worst frame from 108 to about 40 ms; the GPU-sim saving was about 1 ms, not the 6.5 ms first reported.
+- **Decided.** Talal kept the middle fog floor, removed the top-chain clouds and turned down a 3x cloud count. Local Fog Volumes were planned and not built.
+- **Problems.** It once stopped Talal's PIE, and a Save All stored a test `CloudDensity` of 1, set back to 0.
+- **Published.** [[Redo3 Artifact - Hiding the bottom pillars in fog]], [[Redo3 Artifact - Fog fade captures]], [[Redo3 Artifact - Fog volumes under the lower platforms]], [[Redo3 Artifact - Lower-chain clouds]] and [[Redo3 Artifact - Hex atmosphere costs]].
+- **Left open.** Clouds stay off until the `CloudDensity` override changes, cloud banks untested with a server and a client, and bridge pieces that fall without the fade.
+
+### Build material from ArtStation reference
+
+2026-10-31 to 2026-11-05 · no branch, in git as `fa0ee5e`, `82f5399` and `1e23b9d` · [[Redo3 Threads#Build material from ArtStation reference|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
+
+- **For this page.** Packed the edge data into the 5 custom data floats (edge word, path word, custom primitive data), built the Nanite snow drifts on the bottom pillars from it after Talal turned down Blender-baked masks, switched `r.Nanite.ProjectEnabled` on for the displacement, and on 2026-11-05 reverted the bottom snow and built the capped top snow in `M_Pillar2` ([[Redo3 Artifact - Top Snow Build-up v3]]).
+- **Left open.** The `MeshLengthLocal` value that scales the fog fade wrong on the rock pillar, the top drift look unchecked, and the ice parallax cost unmeasured.
+
+### Push local changes to GitHub
+
+2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l` · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
+
+- **For this page.** Committed all of the look work in the 14:18 batch: `9b3df08`, `b5ff0ef`, `cf4ec00`, `bf8dbba`, `ac1b069`, `08a123a`, `fa0ee5e` and `32a308e`, then the glacier textures as `1e23b9d` at 15:09 once Talal settled the licence question.
 
 ## Artifacts and files
 
@@ -440,6 +781,6 @@ Fog fade, clouds and atmosphere:
 - [[Redo3 Mech Character]]: `BP_MyCharMech`, which carries the edge fog cube.
 - [[Redo3 Engine Tools and Assets]]: the material edit commands and the renderer settings. [[Redo3 Menus and Settings]]: the pinned GI and reflection quality, which probably override the Options menu (not tested).
 - [[Redo3 Timeline]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].
-- Talal's notes: [[GFXRefs]] (his references, among them the Denis Blinov ice shader, the ArtStation iceberg shader and the Borderlands 4 night clip), [[MoodBoard]] (mood images), [[19-10-2026]] (his to-do "store texture in render target in mat", the day before he suggested the RVT approach), [[21-10-2026]] (Nanite displacement, and Niagara clouds, ground fog and snow on his to-do list), [[HexPlatform]] (how a platform builds its grid).
+- Talal's notes: [[GFXRefs]] (reference links, among them the Denis Blinov ice shader, the ArtStation iceberg shader and the Borderlands 4 night clip), [[MoodBoard]] (mood images), [[19-10-2026]] (the to-do "store texture in render target in mat", the day before Talal suggested the RVT approach), [[21-10-2026]] (Nanite displacement, and Niagara clouds, ground fog and snow on the to-do list), [[HexPlatform]] (how a platform builds its grid).
 
 [[Redo3 Hex Pillars and Breaking]] ← → [[Redo3 Hex Minimap]]
