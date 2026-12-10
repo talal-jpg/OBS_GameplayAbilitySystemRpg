@@ -6,7 +6,7 @@ AuraRedo3 · redo3 · d416ce8..7098715 · 2026-11-24 to 2026-11-29
 
 The beam splash turns the mech's beam (`GA_Beam`, hold the right mouse button to charge, release to fire) into an area attack. On release the server damages the first enemy along the beam with `HitDamage` (150) and every other enemy within the splash radius with `SplashDamage` (75): GAS characters (enemies, the Burrower, airships, other players) and Mech Sentinels alike. The longer the beam was held, the wider the splash: 10% of the 600 cm radius for a tap, the whole of it after 2.5 s. Every machine then sees the splash: a faint blue sphere shows the zone, and a lightning arc runs from the first enemy hit to each enemy the splash reached. While charging, the shooter alone sees a fainter sphere where a release would land.
 
-Talal asked for it in three steps. On 2026-11-24 he asked to "upgrade beam ability to deal damage to all enemies (specially the sentinel swarm) besides the one being hit in a certain radius", as a C++ BlueprintCallable function (PR #18). On 2026-11-27 he asked for a splash GameplayCue: a renamed copy of `NS_ElectricBeam` drawn from the first target to every splashed target, a radius that grows with the hold (10% at 0 s to 100% at 2.5 s) and the zone as a low opacity sphere (PR #24). On 2026-11-29 he reported that the lightning did not start at the first target and that the charge preview did not show on sentinels against the sky (PR #25).
+Talal asked for it in three steps. On 2026-11-24 the ask was to "upgrade beam ability to deal damage to all enemies (specially the sentinel swarm) besides the one being hit in a certain radius", as a C++ BlueprintCallable function (PR #18). On 2026-11-27 Talal asked for a splash GameplayCue: a renamed copy of `NS_ElectricBeam` drawn from the first target to every splashed target, a radius that grows with the hold (10% at 0 s to 100% at 2.5 s) and the zone as a low opacity sphere (PR #24). On 2026-11-29 Talal reported that the lightning did not start at the first target and that the charge preview did not show on sentinels against the sky (PR #25).
 
 State now (origin/redo3 at `9085161`): all three PRs are merged and Talal's local AuraRedo3 was updated and rebuilt after each one. Every PIE check in `Docs/BeamSplash/PIE_RESULTS.md` passes, solo and as a 2-player listen server. Nothing was tested under network lag, and no play test by Talal is recorded after PR #25. The beam's own charge and release effects and its hit and cast impacts are on [[Redo3 Beam and Gun FX]]; how sentinels take damage is on [[Redo3 Mech Sentinel Updates]] and [[MechSentinel Combat and GAS]].
 
@@ -15,43 +15,98 @@ State now (origin/redo3 at `9085161`): all three PRs are merged and Talal's loca
 ```mermaid
 mindmap
   root((Beam Splash))
-    Splash damage
-      UMySplashDamageLibrary
+    Asks
+      Splash damage 2026-11-24
+      Cue, arcs, zone 2026-11-27
+      Arc start and sky preview 2026-11-29
+    Splash damage library
       GetEnemiesInRadius
-      ApplySplashDamage
+      ApplySplashDamage, server only
+      ApplySplashDamageWithSpecs core
       FMySplashDamageSettings
+        Radius 600 cm
+        EdgeDamageScale falloff
+        Characters, players, sentinels
+        Caps and effect classes
+      FMySplashDamageResult
       UMySetByCallerDamageEffect
-      Edge falloff
-      Team check in matches
-    Beam hit
+      Who counts as an enemy
+        UMyAttributeSet on the ASC
+        Not dead, not the instigator
+        Friendly fire check in matches
+      Characters by object type overlap
+      Sentinels by QueryCapsule
+    Beam damage on release
+      OnServerMouseCursorData hook
       ApplyBeamDamage
-      HitDamage and SplashDamage
-      GetAimShotSegment
-      IsAimPathClear
-      GetMoveVelocityAt
-      Stale pose fallback
-    Charge
+      HitDamage 150, SplashDamage 75
+      Four specs, next tick
+      BeamSentinelRadius 40 cm
+      BeamRange 200 m
+      bSplashOnlyOnEnemyHit
+    Server hit check
+      GetAimShotSegment shared with the gun
+      On the line within slack
+      Near the server collision
+      Stale pose bounds for the Burrower
+      IsAimPathClear, no hits through walls
+      GetMoveVelocityAt for ships and bases
+    Charge-scaled radius
+      10 percent at a tap
+      Full radius at 2.5 s
       GetChargeTime
       GetSplashRadiusForChargeTime
-      MinChargeSplashScale
-      FullChargeTime
+      Each machine runs its own clock
     Splash cue
       AMyBeamSplashCueRelay
-      UGCN_BeamSplash
-      GC_BeamSplash
+        Initial only replication
+        Always relevant, 2 s life
+      UGCN_BeamSplash and GC_BeamSplash
       NS_BeamSplashArc
-      AMyBeamSplashSphere
+        Start relative, end in world
+        Up to 24 arcs, closest first
+      AMyBeamSplashSphere zone
       M_BeamSplashZone
     Charge preview
-      StartChargePreview
+      Shooter only
       FindFirstSentinelOnBeam
-      Sentinels against the sky
-    PIE test
-      bs_01_assets script
-      bs_pie harness
-      bs_report checks
-      PIE_RESULTS
-      Sim cache capture
+      Hash on the host, Mass query on clients
+      Character in front wins
+      Ticks after the Mass phases
+    PIE harness
+      Work clone under the Unreal lock
+      L_MechSentinelDemo
+      bs_01_assets and bs_00_probe
+      bs_pie and bs_report
+      Round 2 all pass
+      Round 3 all pass
+      Sim cache for arc particles
+    Classes
+      UGA_Beam
+      UMySplashDamageLibrary
+      UMechSentinelCombatLibrary
+      UMechSentinelSwarmSubsystem
+      AMyBeamSplashCueRelay
+      UGCN_BeamSplash
+      AMyBeamSplashSphere
+    Threads
+      Add beam splash damage and effects
+        PR 18 damage
+        PR 24 cue and preview
+        PR 25 arc and sky fix
+    Gotchas
+      No sentinel hits inside a Mass phase
+      Clients get no sentinels
+      No sphere without its material
+      Material built only when missing
+      Players hit outside matches
+      Falloff only on SetByCaller damage
+    Open items
+      No lag test
+      Host arc positions not measured
+      Cast impact covers the zone
+      No play test by Talal
+      Pause releases the beam
 ```
 
 ## How it works
@@ -105,6 +160,238 @@ sequenceDiagram
 ```
 
 On a listen server the host's world plays the cue from the same relay, so the host sees one zone, not two (checked in PIE). A dedicated server shows nothing.
+
+## Class structure
+
+The splash is spread over five C++ classes and three assets. `UGA_Beam` decides what the beam hit and when, the function library does the area damage for characters and sentinels, and a replicated relay carries the result to every machine, where a static cue notify draws it with a local sphere and Niagara arcs.
+
+### Damage, the beam and the hit check
+
+```mermaid
+classDiagram
+  direction TB
+  class UMyGameplayAbility {
+    +OnServerMouseCursorData(TargetData)
+  }
+  class UGA_Beam {
+    +bool bApplyDamageOnRelease
+    +FScalableFloat HitDamage
+    +bool bDamageHitEnemy
+    +bool bHitDamagesPlayers
+    +FScalableFloat SplashDamage
+    +FMySplashDamageSettings Splash
+    +bool bSplashOnlyOnEnemyHit
+    +FGameplayTag SplashGameplayCue
+    +int32 MaxSplashArcs
+    +float BeamSentinelRadius
+    +float BeamRange
+    +bool bScaleSplashWithCharge
+    +float MinChargeSplashScale
+    +float FullChargeTime
+    +bool bShowChargePreview
+    +TSubclassOf~AMyBeamSplashSphere~ ChargePreviewClass
+    +TObjectPtr~UMaterialInterface~ ChargePreviewMaterial
+    +FLinearColor ChargePreviewColor
+    +float ChargePreviewOpacity
+    -TSharedPtr~FGameplayAbilityTargetData~ LastDamagedTargetData
+    -double ChargeStartTime
+    -double ChargeReleaseTime
+    -TWeakObjectPtr~AMyBeamSplashSphere~ ChargePreview
+    +ApplyBeamDamage(TargetData) bool
+    +GetChargeTime() float
+    +GetSplashRadiusForChargeTime(ChargeTime) float
+    +OnServerMouseCursorData(Data)
+    +ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData)
+    +InputReleased(Handle, ActorInfo, ActivationInfo)
+    +EndAbility(Handle, ActorInfo, ActivationInfo, bReplicate, bWasCancelled)
+    -MarkChargeReleased()
+    -StartChargePreview()
+    -StopChargePreview()
+  }
+  class UMySplashDamageLibrary {
+    <<function library>>
+    +GetEnemiesInRadius(Instigator, Center, Radius) int32
+    +ApplySplashDamage(Instigator, Center, Damage, Settings)
+    +ApplySplashDamageWithSpecs(Center, CharacterSpec, SentinelSpec)
+    +FindDamageableActor(Actor) AActor
+    +IsDamageableEnemy(Actor, Instigator, bIncludePlayers) bool
+    +IsPlayerActor(Actor, ASC) bool
+    +GetFalloffScale(Distance, Radius, EdgeDamageScale) float
+    +ApplyScaledSpecToCharacter(Spec, Target, Scale)
+    +ApplyScaledSpecToSentinel(Swarm, Spec, Hit, Scale) float
+    -GatherCharacters(World, Instigator, Center, Radius, OutCandidates)
+    -GatherSentinels(Swarm, Center, Radius, OutHits)
+  }
+  class FMySplashDamageSettings {
+    <<USTRUCT>>
+    +float Radius
+    +float EdgeDamageScale
+    +bool bDamageCharacters
+    +bool bDamagePlayers
+    +bool bDamageSentinels
+    +int32 MaxCharacters
+    +int32 MaxSentinels
+    +TSubclassOf~UGameplayEffect~ CharacterDamageEffect
+    +TSubclassOf~UGameplayEffect~ SentinelDamageEffect
+  }
+  class FMySplashDamageResult {
+    <<USTRUCT>>
+    +TArray Characters
+    +TArray Sentinels
+    +float SentinelDamageDealt
+    +Num() int32
+  }
+  class UGameplayEffect {
+    <<engine>>
+  }
+  class UMySetByCallerDamageEffect {
+    Instant, one additive modifier
+    IncomingDamage by SetByCaller SetDamageByCaller
+  }
+  class UMechSentinelCombatLibrary {
+    <<function library>>
+    +GetAimShotSegment(AimHit, Avatar, MaxRange, OutStart, OutEnd) bool
+    +IsAimPathClear(Avatar, From, To, IgnoreActors) bool
+    +GetMoveVelocityAt(Actor, Point) FVector
+  }
+  class UMechSentinelSwarmSubsystem {
+    <<world subsystem>>
+    +QueryCapsule(SegmentStart, SegmentEnd, Radius, OutHits) int32
+    +ApplyGameplayEffectSpecToSentinel(Entity, Spec, HitLocation) float
+  }
+  class UMyAttributeSet {
+    +FGameplayAttributeData IncomingDamage
+    +PostGameplayEffectExecute(Data)
+  }
+  UMyGameplayAbility <|-- UGA_Beam
+  UGameplayEffect <|-- UMySetByCallerDamageEffect
+  UGA_Beam *-- FMySplashDamageSettings : Splash
+  UGA_Beam ..> UMechSentinelCombatLibrary : beam line and hit check
+  UGA_Beam ..> UMechSentinelSwarmSubsystem : QueryCapsule along the beam
+  UGA_Beam ..> UMySplashDamageLibrary : ApplySplashDamageWithSpecs next tick
+  UMySplashDamageLibrary ..> FMySplashDamageResult : returns
+  UMySplashDamageLibrary ..> UMySetByCallerDamageEffect : default character effect
+  UMySplashDamageLibrary ..> UMechSentinelSwarmSubsystem : sentinels in the radius
+  UMySetByCallerDamageEffect ..> UMyAttributeSet : IncomingDamage
+```
+
+### The splash cue and the spheres
+
+```mermaid
+classDiagram
+  direction TB
+  class AActor {
+    <<engine>>
+  }
+  class UGameplayCueNotify_Static {
+    <<engine>>
+  }
+  class UGA_Beam {
+    the ability above
+  }
+  class AMyBeamSplashCueRelay {
+    -FGameplayTag CueTag
+    -FVector_NetQuantize Center
+    -float Radius
+    -TArray~FVector_NetQuantize~ ArcTargets
+    -TObjectPtr~AActor~ CueInstigator
+    +PlaySplashCue(World, InInstigator, InCueTag, InCenter, InRadius, InTargets)
+    +GetSplashCenter() FVector
+    +GetSplashRadius() float
+    +GetArcTargets() TConstArrayView
+    +GetLifetimeReplicatedProps(OutLifetimeProps)
+    #BeginPlay()
+  }
+  class UGCN_BeamSplash {
+    +TObjectPtr~UNiagaraSystem~ ArcSystem
+    +FName ArcStartParameter
+    +FName ArcEndParameter
+    +bool bArcStartIsRelative
+    +bool bArcEndIsRelative
+    +float ArcLifetime
+    +float ArcSpreadTime
+    +bool bShowZone
+    +TSubclassOf~AMyBeamSplashSphere~ ZoneSphereClass
+    +TObjectPtr~UMaterialInterface~ ZoneMaterial
+    +FLinearColor ZoneColor
+    +float ZoneOpacity
+    +float ZoneGrowTime
+    +float ZoneHoldTime
+    +float ZoneFadeTime
+    +OnExecute_Implementation(MyTarget, Parameters) bool
+    -SpawnArc(World, Start, End)
+  }
+  class GC_BeamSplash {
+    <<Blueprint>>
+    ArcSystem NS_BeamSplashArc
+    ZoneMaterial M_BeamSplashZone
+  }
+  class AMyBeamSplashSphere {
+    #TObjectPtr~UStaticMeshComponent~ Sphere
+    #TObjectPtr~UMaterialInterface~ DefaultMaterial
+    #FName ColorParameter
+    #FName OpacityParameter
+    -TObjectPtr~UMaterialInstanceDynamic~ MaterialInstance
+    -TFunction FollowFunction
+    -float CurrentRadius
+    -float CurrentOpacity
+    -bool bZone
+    +SpawnSphere(World, SphereClass, Location, Material, Color, Opacity)
+    +PlayZone(Radius, GrowTime, HoldTime, FadeTime)
+    +Follow(InFollow)
+    +SetRadius(Radius)
+    +SetOpacityScale(Scale)
+    +GetRadius() float
+    +GetOpacity() float
+    +IsFollowing() bool
+    +Tick(DeltaSeconds)
+  }
+  class EMyBeamSplashSphereFollow {
+    <<enumeration>>
+    Show
+    Hide
+    Destroy
+  }
+  class NS_BeamSplashArc {
+    <<Niagara>>
+    Copy of NS_ElectricBeam
+    User Beam Start and Beam End
+  }
+  class M_BeamSplashZone {
+    <<Material>>
+    Translucent, unlit, fresnel rim
+    Color and Opacity parameters
+  }
+  AActor <|-- AMyBeamSplashCueRelay
+  AActor <|-- AMyBeamSplashSphere
+  UGameplayCueNotify_Static <|-- UGCN_BeamSplash
+  UGCN_BeamSplash <|-- GC_BeamSplash
+  UGA_Beam ..> AMyBeamSplashCueRelay : PlaySplashCue on the server
+  UGA_Beam ..> AMyBeamSplashSphere : charge preview with Follow
+  AMyBeamSplashCueRelay ..> GC_BeamSplash : cue on every machine that renders
+  UGCN_BeamSplash ..> AMyBeamSplashSphere : zone with PlayZone
+  UGCN_BeamSplash ..> NS_BeamSplashArc : one arc per target
+  AMyBeamSplashSphere ..> EMyBeamSplashSphereFollow : follow result
+  AMyBeamSplashSphere ..> M_BeamSplashZone : DefaultMaterial
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `UGA_Beam` | `UMyGameplayAbility` | `AbilitySystem/Abilities/GA_Beam.h` | Times the charge and shows the preview on the shooter's machine; on the server turns the release into hit damage, splash damage and the splash cue. |
+| `UMySplashDamageLibrary` | `UBlueprintFunctionLibrary` | `AbilitySystem/MySplashDamageLibrary.h` | Finds and damages every enemy around a point, GAS characters and Mech Sentinels alike: two Blueprint functions and the C++ core. |
+| `FMySplashDamageSettings`, `FMySplashDamageResult` | `USTRUCT`s | `AbilitySystem/MySplashDamageLibrary.h` | Who the splash reaches and with which effects; what it hit and the sentinel damage dealt. |
+| `UMySetByCallerDamageEffect` | `UGameplayEffect` | `AbilitySystem/MySplashDamageLibrary.h` | The built-in instant character damage effect: SetByCaller damage into `IncomingDamage`, without `ExecCalc_Damage`. |
+| `UMechSentinelCombatLibrary` | `UBlueprintFunctionLibrary` | `MechSwarm/Combat/MechSentinelCombatLibrary.h` | The aim helpers the beam shares with the gun: `GetAimShotSegment`, `IsAimPathClear`, `GetMoveVelocityAt`. |
+| `UMechSentinelSwarmSubsystem` | `UWorldSubsystem` | `MechSwarm/Core/MechSentinelSwarmSubsystem.h` | `QueryCapsule` against the sentinels' hit capsules, and the GAS bridge that applies a spec to a sentinel ([[MechSentinel Combat and GAS]]). |
+| `UMyAttributeSet` | `UAttributeSet` | `AbilitySystem/MyAttributeSet.h` | Turns `IncomingDamage` into health loss, hit react, death and damage numbers. |
+| `AMyBeamSplashCueRelay` | `AActor` | `AbilitySystem/GameplayCues/MyBeamSplashCueRelay.h` | A 2 s replicated actor per splash with centre, radius and arc targets; its `BeginPlay` plays the cue locally. |
+| `UGCN_BeamSplash` | `UGameplayCueNotify_Static` | `AbilitySystem/GameplayCues/GCN_BeamSplash.h` | Handles `GameplayCue.BeamSplash`: the zone sphere and one arc per target. |
+| `GC_BeamSplash` | `UGCN_BeamSplash` | `/Game/Level/GAS/GameplayCues/` | The cue asset, with `NS_BeamSplashArc` and `M_BeamSplashZone` set. |
+| `AMyBeamSplashSphere` | `AActor` | `AbilitySystem/GameplayCues/MyBeamSplashSphere.h` | A local, never replicated sphere: the zone (`PlayZone`) and the charge preview (`Follow`). |
+| `EMyBeamSplashSphereFollow` | `uint8` enum | `AbilitySystem/GameplayCues/MyBeamSplashSphere.h` | What a follow function asks for each tick: `Show`, `Hide` or `Destroy`. |
+| `NS_BeamSplashArc`, `M_BeamSplashZone` | Niagara system, material | `/Game/Level/GAS/GameplayAbilities/GA_Beam/Niagara/SplashBeam/` | The arc, a copy of `NS_ElectricBeam`, and the zone material. |
+
+Static functions (`PlaySplashCue`, `SpawnSphere` and every function of the two libraries) are not marked as static in the diagrams, and the library's functions show their main parameters only; the full lists are in [[#The splash damage library]]. Both apply functions return an `FMySplashDamageResult`, `PlaySplashCue` the new relay and `SpawnSphere` the new sphere. `FCharacterCandidate` is a private struct inside `UMySplashDamageLibrary`. `FindFirstSentinelOnBeam`, its answer `EBeamSentinelLookup` (`Found`, `None`, `Unknown`), `IsNearActorCollision`, `CharacterHitSlack` and `CharacterMoveSlackSeconds` are file-level helpers in an unnamed namespace in `GA_Beam.cpp`.
 
 ## The splash damage library
 
@@ -301,7 +588,7 @@ A copy of `/Game/Assets/Effects/Shock/NS_ElectricBeam` (the original stays), in 
 
 ## The charge preview
 
-Talal chose this on a decision card: show the sphere only where the splash lands (the recommendation), or "Also a preview while charging". He picked the preview.
+Talal chose this on a decision card: show the sphere only where the splash lands (the recommendation), or "Also a preview while charging". Talal picked the preview.
 
 ```mermaid
 flowchart TD
@@ -367,11 +654,11 @@ Harness lessons:
 
 ## How it changed
 
-- **2026-11-24: the ask.** Talal asked for beam damage to all enemies around the hit, "specially the sentinel swarm", as a C++ BlueprintCallable function. He pointed to the sentinel swarm work as the source of the Mass swarm, so the splash reuses its damage path in `MechSwarm/` (`UMechSentinelCombatLibrary`, `ExecCalc_SentinelDamage`).
+- **2026-11-24: the ask.** Talal asked for beam damage to all enemies around the hit, "specially the sentinel swarm", as a C++ BlueprintCallable function, and pointed to the sentinel swarm work as the source of the Mass swarm, so the splash reuses its damage path in `MechSwarm/` (`UMechSentinelCombatLibrary`, `ExecCalc_SentinelDamage`).
 - **2026-11-24 20:12 `d416ce8`: splash damage.** New `UMySplashDamageLibrary` with `GetEnemiesInRadius`, `ApplySplashDamage`, `FMySplashDamageSettings`, `FMySplashDamageResult` and `UMySetByCallerDamageEffect`. `UGA_Beam` got `OnServerMouseCursorData`, `ApplyBeamDamage` and the `Beam|Damage` settings: the first enemy along the server's line takes `HitDamage`, every other enemy within `Splash.Radius` takes `SplashDamage`, next tick. The crosshair shot segment moved from `GA_GunShoot` to `UMechSentinelCombatLibrary::GetAimShotSegment` unchanged. The thread's first review is already in this commit: the server checks the client's reported hit (within 100 cm of its line, and within 100 cm plus 0.25 s of the character's own velocity of the character's server collision) and sentinels behind the caster no longer count. The commit also added `SplashGameplayCue`, then empty by default and executed straight on the source ASC at the centre.
 - **20:56 `c952bb1`: second review.** The lag slack uses the hit point's speed (`GetMoveVelocityAt`: a turning airship hull, a character plus the base it stands on), and the shot line's offset check counts the shooter's base too. Meshes whose bones the server does not refresh (the Burrower's curving body) are checked against their bounds sphere. `IsAimPathClear` stops hits through walls. The wall trace now looked past characters and local physics debris only, so other pawns, such as the airship's hull, stopped a shot.
 - **21:22 `58c99c0`: part of that reverted.** The wall trace looks past every pawn again, as `GA_GunShoot` always did: a moving airship sits elsewhere on the shooting client, so its server hull blocked honest shots from its deck and at its passengers. The bounds-sphere fallback is limited to characters (the airship's mesh moves rigidly and is measured exactly). `GetMovementBase` is deprecated in 5.8 and became `GetMovementBaseObject`.
-- **2026-11-25 00:14: PR #18 merged as `930c54f`.** Talal's local AuraRedo3 was backed up, fast-forwarded and rebuilt, his uncommitted work left untouched.
+- **2026-11-25 00:14: PR #18 merged as `930c54f`.** Talal's local AuraRedo3 was backed up, fast-forwarded and rebuilt, with the uncommitted work left untouched.
 - **Later, another page: `1853bc6` (2026-11-25 13:39).** The team match work added the friendly-fire check to `IsDamageableEnemy` ([[Redo3 Matches and Lobby]]).
 - **2026-11-27: the cue ask.** Talal asked for the splash cue, the arcs, the hold-scaled radius and the zone sphere. The coordinator paused the thread the same day because Talal wanted threads run one at a time; the work was planned then and started on 2026-11-29 from redo3 `493e584`. The same day `fe154ac` (airship thread) changed `GetMoveVelocityAt` to walk up to the simulating hull ([[Redo3 Airship Flight and Controls]]).
 - **2026-11-29 10:44 `f95690a`: radius, cue, relay, preview.** `bScaleSplashWithCharge`, `MinChargeSplashScale`, `FullChargeTime`, `GetChargeTime`, `GetSplashRadiusForChargeTime`; the tag `GameplayCue.BeamSplash` as the default `SplashGameplayCue`; `MaxSplashArcs`; new `UGCN_BeamSplash`, `AMyBeamSplashCueRelay` and `AMyBeamSplashSphere`; the charge preview at the crosshair hit.
@@ -390,7 +677,25 @@ Harness lessons:
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Add beam splash damage and effects|Add beam splash damage and effects]]: built all of it in three rounds (PRs #18, #24 and #25): the splash library and the server's hit check, the charge-scaled radius, the relay, cue, sphere and assets, the charge preview, the arc start and sky preview fix, the PIE harness and results, and the local updates after each merge.
+One thread built all of it, in three rounds with one PR each. The full record is on [[Redo3 Threads]].
+
+### Add beam splash damage and effects
+
+2026-11-24 to 2026-11-29 · branch `claude/project-thread-3mmyku`, PRs #18, #24 and #25 into redo3 · [[Redo3 Threads#Add beam splash damage and effects|full thread record]]
+
+- **Asked.** On 2026-11-24: "upgrade beam ability to deal damage to all enemies (specially the sentinel swarm) besides the one being hit in a certain radius", as a C++ BlueprintCallable function, then "merge and update local". On 2026-11-27: a splash GameplayCue with a renamed copy of `NS_ElectricBeam` from the first target to every splashed target, a radius that grows with the hold (10% at 0 s to 100% at 2.5 s) and the zone as a low opacity sphere. On 2026-11-29: arcs that start at the first target, and the charge preview on sentinels against the sky.
+- **Built in round 1 (PR #18, merged 2026-11-25 00:14 as `930c54f`).** `UMySplashDamageLibrary` with `GetEnemiesInRadius`, `ApplySplashDamage`, `FMySplashDamageSettings`, `FMySplashDamageResult` and `UMySetByCallerDamageEffect` ([[#The splash damage library]]); `UGA_Beam::OnServerMouseCursorData` and `ApplyBeamDamage` with the `Beam|Damage` settings ([[#Beam damage on release]]); the crosshair segment moved from `GA_GunShoot` to `UMechSentinelCombatLibrary::GetAimShotSegment` so both abilities share it. `GA_BeamBP` needed no edit; before this the beam dealt no damage, only knockback on players.
+- **Reviewed.** Two review rounds and a partial revert hardened the server's check of the client's hit ([[#The server's hit check]]): the first review, already in `d416ce8`, made the server check the reported hit and dropped sentinels behind the caster; `c952bb1` added the velocity at the hit point, the bounds-sphere fallback for meshes the server does not pose (the Burrower) and `IsAimPathClear`; `58c99c0` let the wall trace look past every pawn again, because a moving airship's server hull blocked honest shots from its deck, and limited the fallback to characters.
+- **Built in round 2 (PR #24, merged 2026-11-29 12:34 as `7afd3a3`).** The charge-scaled radius ([[#Charge-scaled radius]]); `GameplayCue.BeamSplash` with `UGCN_BeamSplash` and `GC_BeamSplash`, played on every machine through `AMyBeamSplashCueRelay` ([[#The splash cue]]); `AMyBeamSplashSphere` for the zone and the charge preview ([[#The charge preview]]); `NS_BeamSplashArc`, `M_BeamSplashZone` and `GC_BeamSplash` made by `bs_01_assets.py`.
+- **Found and fixed.** Before the build, a C++ review found that a sphere with no material showed as a solid opaque ball and that `PlaySplashCue`'s `Instigator` parameter clashed with `AActor::Instigator` on Windows (`8ed9ef3`). `bs_01_assets.py` crashed on its second run deleting the expressions of a material the sphere class hard-loads, so it now builds `M_BeamSplashZone` only when it is missing (`9f6cb3a`).
+- **Built in round 3 (PR #25, merged 2026-11-29 15:55 as `9085161`).** After Talal's report, `bArcStartIsRelative` makes every arc start at the first target, because `NS_ElectricBeam` takes `Beam Start` relative to the system; the preview sweeps the beam line against the sentinels (`FindFirstSentinelOnBeam`) so it sits on a sentinel with the sky behind it, on the host and on clients (`a378f06`).
+- **Tested.** Rounds 2 and 3 were built in a separate work clone under the shared Unreal lock and tested in PIE on `L_MechSentinelDemo`, solo and as a 2-player listen server, with a Python harness that aims, holds `IA_RMB` and measures spheres, relays and arcs. Every check passed in both rounds ([[#PIE test harness and results]]); the harness learned to read arc particles through a sim cache because UE 5.8 dropped `GetNiagaraParticlePositions_DebugOnly`.
+- **Decided.** Talal picked "Also a preview while charging" on a decision card over a sphere only at the hit. Only the radius grows with the hold, not the damage, and the hold is timed in C++ from activation to release (stated assumptions that stayed). Talal pointed to the sentinel swarm thread's `MechSwarm/` code, so the splash reuses its sentinel damage path.
+- **Problems.** The coordinator paused the thread on 2026-11-27 because Talal wanted threads run one at a time; the effect work started on 2026-11-29 from redo3 `493e584`. A Python cache file slipped into `a378f06` and was removed in `ff6d075`. A Burrower that follows every player stepped in front of the client's camera in the first listen run, so the rerun turned it off in memory.
+- **Published.** No artifact; `Docs/BeamSplash/PIE_RESULTS.md` and the screenshots in `Docs/BeamSplash/media/` are in the repo ([[#Artifacts and files]]). After each merge Talal's local AuraRedo3 was backed up, fast-forwarded and rebuilt with the uncommitted work left untouched.
+- **Left open.** No test under network lag; the host's arc positions in a listen session were not measured; the cast impact frames cover the start of the zone on the shooter's screen; no play test by Talal is recorded after PR #25.
+
+Later, outside this thread, the team match work (`1853bc6`) added the friendly-fire check to `IsDamageableEnemy` ([[Redo3 Matches and Lobby]]), and the airship thread's `fe154ac` made `GetMoveVelocityAt` walk up to the simulating hull ([[Redo3 Airship Flight and Controls]]).
 
 ## Artifacts and files
 
@@ -430,6 +735,6 @@ No published artifact or shared-folder note covers this work. Its record is in t
 - [[Redo3 Airship Flight and Controls]] and [[Redo3 Airship Turrets and Crew]]: the moving hull, deck and turrets the hit check and the team check deal with.
 - [[Redo3 Burrower]]: the long, curving enemy behind the stale-pose fallback, and the enemy that stepped into the listen test.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]].
-- Talal's notes: [[Beam]] and [[BeamAbility]] (his beam to-do lists), [[NS For Beam Visuals]] (an empty beam visual note linked from [[Beam]]), [[GunShoot]] (his gun to-do list).
+- Talal's notes: [[Beam]] and [[BeamAbility]] (the beam to-do lists), [[NS For Beam Visuals]] (an empty beam visual note linked from [[Beam]]), [[GunShoot]] (the gun to-do list).
 
 [[Redo3 Beam and Gun FX]] ← → [[Redo3 Mech Character]]
