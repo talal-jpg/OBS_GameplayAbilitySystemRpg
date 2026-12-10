@@ -16,47 +16,87 @@ State now (origin/redo3): all of it is merged, as PR #13 (`3e0a7ac`) and PR #17 
 mindmap
   root((Double Jump and Hover))
     One key
-      GA_JumpHover
-      Input Space
-      ChooseAction
-      One activation until landing
+      GA_JumpHover on Input.Space
+      Local Predicted, one per actor
+      HandlePress and ChooseAction
+      Jump, air jump, hover, drop out
       Free to activate
-    Jumps
-      JumpMaxCount 2
+    What each press does
+      Dead or other flying does nothing
+      Hovering drops out
+      Root motion lets go of the rope
       Ground jump
-      Air jump toward the input
-      Air jump after a ledge
-      AirJumpZVelocity
+      Air jump once, also after a ledge
+      Hover when the air jump is used
+    Air jump
+      JumpMaxCount 2
+      DoJump marks it
+      Upward speed set, not added
+      ApplyAirJumpRedirect toward the input
+      AirJumpZVelocity, 800 suggested
+      Air control left at 0.05
     Hover
-      MOVE_Flying
-      Third press
+      MOVE_Flying holds the height
+      ApplyHover every move
       GE_HoverCost every 0.1 s
-      Drop out on a press
+      Mana cost 0 for now
+      Out of mana via GameCustom1
       Boost flies from the hover
-    Movement component
-      MyCharacterMovementComponent
-      DoJump
-      ApplyAirJumpRedirect
-      ApplyHover
-      FLAG_Custom_0
-    Prediction and replays
+      Leaving it can hard land
+    One activation
+      LandingCheckTick every 0.05 s
+      GroundJumpCheckDelay 0.3 s
+      FinishWhenReleased
+      Held key never repeats
+    Client, server and replays
+      Hover wish in FLAG_Custom_0
       FSavedMove_MyCharacter
       bWasJumping before the move
       ResetJumpState keeps the count
-      Server copy pays the mana
+      Server copy only pays
     Grapple rope
       IsOnGrappleRope
-      Jump lets go of the rope
-      bAirJumpResetsOnSwing
-    Air jump montage
-      OnAirJumped
-      fallToRoll1_Montage
-      AirJump section
+      Jump count 0 on every move
+      Letting go keeps the air jump
+      Ship reel not counted
+    AirJump montage
+      OnAirJumped after the redirect
+      Owner plays at once
+      Unreliable multicast for others
+      fallToRoll1_Montage section AirJump
       Root motion off
     Moving decks
       bStayOnVehicleInAir
       CarriedBaseVelocity
-      Landing relative to the ship
+      SetPostLandedPhysics
+      Hover drops the base
+    Tests
+      Template_Default in a separate clone
+      Round 1 all passed
+      Round 2 with a TEMP slab, all passed
+      60 ms lag on the client
+    Classes
+      UGA_JumpHover
+      UMyCharacterMovementComponent
+      FSavedMove_MyCharacter
+      AMyCharPlayer and AMyCharBase
+      GE_HoverCost and BP_MyCharMech
+    Threads
+      Set up Blender MCP and model airship
+      Add double jump before hover mode
+      Merge double jump PR
+      Merge airship and air jump PRs
+    Gotchas
+      Needs the custom movement component
+      Press during the hook flight jumps
+      Rising fast gains little
+      Rebuild with the editor closed
+      Old advice in the grapple comment
+    Open items
+      Hover still free
+      Deck jumps with lag untested
+      Left behind by a moving ship
+      No StartupMap play test
 ```
 
 ## How it works
@@ -90,6 +130,165 @@ flowchart TD
 6. On the server, `HoverCostTick` pays `CostGameplayEffectClass` (`GE_HoverCost`) every 0.1 s while the movement component is hovering. When the mana runs out (and `bEndHoverWhenOutOfMana` is on), it tells the owning client to drop out.
 7. While the mech hangs on a `GA_GrappleSwing2` rope, the movement component sets the jump count back to 0 on every move, so the air jump is there after the release.
 8. When `LandingCheckTick` sees the mech on the ground again, the activation ends, or waits for the key to come up if it is still held. Landing gives the air jump back.
+
+## Class structure
+
+The ability only decides what a press means; the movement component and its saved move do the jumps and the hover inside each move. The character class changed so it could use that movement component.
+
+```mermaid
+classDiagram
+  direction TB
+  class UMyGameplayAbility
+  class UGA_JumpHover {
+    +float HoverCostInterval
+    +bool bEndHoverWhenOutOfMana
+    +float GroundJumpCheckDelay
+    +bool bHovering
+    +int32 PressCount
+    #ActivateAbility()
+    #EndAbility()
+    #InputPressed()
+    #InputReleased()
+    #CheckCost() bool
+    -ChooseAction() EJumpHoverAction
+    -HandlePress()
+    -SetHover(bOn)
+    -CanPayHoverCost() bool
+    -HoverCostTick()
+    -OnServerStopHover()
+    -LandingCheckTick()
+    -FinishWhenReleased()
+  }
+  class EJumpHoverAction {
+    <<enumeration>>
+    None
+    Jump
+    AirJump
+    StartHover
+    StopHover
+  }
+  class GA_JumpHover {
+    <<Blueprint>>
+    Input.Space
+    Cost effect GE_HoverCost
+  }
+  class GE_HoverCost {
+    <<Gameplay Effect>>
+    Mana cost, 0 for now
+  }
+  class UCharacterMovementComponent {
+    <<engine>>
+  }
+  class UMyCharacterMovementComponent {
+    +bool bAirJumpRedirectsVelocity
+    +float AirJumpHorizontalSpeed
+    +float AirJumpKeepSpeed
+    +float AirJumpZVelocity
+    +float AirJumpMinInput
+    +bool bAirJumpResetsOnSwing
+    +bool bStayOnVehicleInAir
+    +int32 AirJumpCount
+    +bool bWantsToHover
+    -bool bHoverRequest
+    -bool bPrevWantsToHover
+    -bool bWasJumpingBeforeMove
+    -bool bPendingAirJumpRedirect
+    -bool bPendingAirJumpNotify
+    -FVector CarriedBaseVelocity
+    +DoJump(bReplayingMoves, DeltaTime) bool
+    +SetHoverRequest(bInHover)
+    +IsHovering() bool
+    +IsOnGrappleRope() bool
+    +GetPredictionData_Client() FNetworkPredictionData_Client
+    #UpdateCharacterStateBeforeMovement(DeltaSeconds)
+    #UpdateFromCompressedFlags(Flags)
+    #ControlledCharacterMove(InputVector, DeltaSeconds)
+    #ApplyImpartedMovementBaseVelocity()
+    #OnMovementModeChanged(PreviousMovementMode, PreviousCustomMode)
+    #SetPostLandedPhysics(Hit)
+    -ApplyHover()
+    -ApplyAirJumpRedirect()
+  }
+  class FSavedMove_Character {
+    <<engine>>
+  }
+  class FSavedMove_MyCharacter {
+    +uint8 bSavedWantsToHover
+    +uint8 bSavedPrevWantsToHover
+    +uint8 bSavedWasJumpingBeforeMove
+    +Clear()
+    +SetMoveFor(C, InDeltaTime, NewAccel, ClientData)
+    +PrepMoveFor(C)
+    +CanCombineWith(NewMove, InCharacter, MaxDelta) bool
+    +GetCompressedFlags() uint8
+  }
+  class FNetworkPredictionData_Client_Character {
+    <<engine>>
+  }
+  class FNetworkPredictionData_Client_MyCharacter {
+    +AllocateNewMove() FSavedMovePtr
+  }
+  class ACharacter {
+    <<engine>>
+  }
+  class AMyCharBase {
+    +AMyCharBase(ObjectInitializer)
+  }
+  class AMyCharPlayer {
+    JumpMaxCount 2 set in the constructor
+    +bool bFallingFromFlight
+    +float HardLandingMinSpeed
+    +TSoftObjectPtr~UAnimMontage~ AirJumpMontage
+    +FName AirJumpMontageSection
+    +float AirJumpMontagePlayRate
+    +bool bAirJumpMontageUsesRootMotion
+    +AMyCharPlayer(ObjectInitializer)
+    +ResetJumpState()
+    +OnAirJumped()
+    +Multicast_PlayAirJumpMontage()
+    +PlayAirJumpMontage()
+  }
+  class BP_MyCharMech {
+    <<Blueprint>>
+    JumpZVelocity 588
+  }
+  class FRootMotionSource_GrappleSwing2 {
+    +EGS2Phase Phase
+  }
+  UMyGameplayAbility <|-- UGA_JumpHover
+  UGA_JumpHover <|-- GA_JumpHover
+  UGA_JumpHover --> EJumpHoverAction
+  GA_JumpHover ..> GE_HoverCost : pays on the server
+  UCharacterMovementComponent <|-- UMyCharacterMovementComponent
+  FSavedMove_Character <|-- FSavedMove_MyCharacter
+  FNetworkPredictionData_Client_Character <|-- FNetworkPredictionData_Client_MyCharacter
+  UMyCharacterMovementComponent ..> FNetworkPredictionData_Client_MyCharacter : GetPredictionData_Client
+  FNetworkPredictionData_Client_MyCharacter ..> FSavedMove_MyCharacter : allocates
+  ACharacter <|-- AMyCharBase
+  AMyCharBase <|-- AMyCharPlayer
+  AMyCharPlayer <|-- BP_MyCharMech
+  AMyCharPlayer *-- UMyCharacterMovementComponent : SetDefaultSubobjectClass
+  UGA_JumpHover ..> UMyCharacterMovementComponent : SetHoverRequest
+  UGA_JumpHover ..> AMyCharPlayer : Jump
+  UMyCharacterMovementComponent ..> AMyCharPlayer : OnAirJumped
+  UMyCharacterMovementComponent ..> FRootMotionSource_GrappleSwing2 : IsOnGrappleRope
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `UGA_JumpHover` | `UMyGameplayAbility` | `AbilitySystem/Abilities/GA_JumpHover.h` | The Space ability, `InstancedPerActor` and `LocalPredicted`: decides each press on the owning machine, pays the hover on the server, ends on landing. `CheckCost` is overridden so activating is free. |
+| `EJumpHoverAction` | enum | `GA_JumpHover.h` | What `ChooseAction` picks for a press: None, Jump, AirJump, StartHover or StopHover. |
+| `GA_JumpHover` (Blueprint) | `UGA_JumpHover` | `/Game/Level/GAS/GameplayAbilities/GA_JumpHover/` | Sets `Input.Space` and `GE_HoverCost` as the cost effect. |
+| `GE_HoverCost` | Gameplay Effect | same folder | The hover's mana cost every 0.1 s; it holds 0 for now. |
+| `UMyCharacterMovementComponent` | `UCharacterMovementComponent` | `Character/MyCharacterMovementComponent.h` | New in `a362a55`: the air jump and its turn, the hover switch, the jump count reset on the rope (`d935af6`) and the deck jump fixes (`7e082ba`), all inside the move. |
+| `FSavedMove_MyCharacter` | `FSavedMove_Character` | `Character/MyCharacterMovementComponent.cpp` | Saves the hover wish (sent as `FLAG_Custom_0`), the previous wish and `bWasJumping` from before the move (`4358489`). |
+| `FNetworkPredictionData_Client_MyCharacter` | `FNetworkPredictionData_Client_Character` | `Character/MyCharacterMovementComponent.cpp` | Allocates the saved move above. |
+| `AMyCharPlayer` | `AMyCharBase` | `Character/MyCharPlayer.h` | Constructor with `SetDefaultSubobjectClass<UMyCharacterMovementComponent>`, `JumpMaxCount` 2, `ResetJumpState` that keeps the count in `MOVE_Flying`, the AirJump montage, and `bFallingFromFlight` for the hard landing. |
+| `AMyCharBase` | `ACharacter` | `Character/MyCharBase.h` | Its constructor now takes an `FObjectInitializer`, so the player can swap the movement component. |
+| `BP_MyCharMech` | `AMyCharPlayer` | `/Game/Level/MechChar/` | `JumpZVelocity` 588 on its CharacterMovement; the place to set `AirJumpZVelocity`. |
+| `FRootMotionSource_GrappleSwing2` | `FRootMotionSource` | `AbilitySystem/Abilities/GA_GrappleSwing2.h` | Its `Swing` phase is what `IsOnGrappleRope` looks for ([[Redo3 Grapple Swing]]). |
+
+`FSavedMove_MyCharacter` and `FNetworkPredictionData_Client_MyCharacter` are declared in the .cpp, not a header, and the movement component lists the saved move as a friend. `GA_JumpHover.cpp` also holds the `JumpHover` namespace with `StopHoverEvent` (`GameCustom1`) and the log category `LogJumpHover`.
 
 ## What each press does
 
@@ -253,7 +452,7 @@ Measured in the round 2 tests: an air jump with a side key on the flying deck mo
 
 ## Tests
 
-All runs were scripted PIE checks on `Template_Default`, in a separate clone on Talal's PC (`/mnt/new_partition/UnrealProjects/_JumpHoverWork`), so his AuraRedo3 and its uncommitted edits stayed untouched.
+All runs were scripted PIE checks on `Template_Default`, in a separate clone on Talal's PC (`/mnt/new_partition/UnrealProjects/_JumpHoverWork`), so Talal's AuraRedo3 and its uncommitted edits stayed untouched.
 
 | Round | Standalone | Listen server, client | Listen server, host |
 |---|---|---|---|
@@ -279,17 +478,49 @@ Round 1 covered the jump, the air jump direction, the hover, dropping out, no se
 - **2026-11-22 15:58 `a362a55`: double jump, air jump toward the input, hover on the third press.** New `UMyCharacterMovementComponent` (`DoJump`, `UpdateCharacterStateBeforeMovement`, `ApplyAirJumpRedirect`, `ApplyHover`, `FSavedMove_MyCharacter` with the hover wish as `FLAG_Custom_0`, the air jump settings). `AMyCharPlayer`: `FObjectInitializer` constructor with the new movement component, `JumpMaxCount` 2, `ResetJumpState` and a `CheckJumpInput` override for replays. `AMyCharBase`: `FObjectInitializer` constructor. `GA_JumpHover` rewritten (`ChooseAction`, `HandlePress`, `HoverCostTick`, `OnServerStopHover`, `LandingCheckTick`, `FinishWhenReleased`, free `CheckCost`), which also fixed the cost timer that was never cleared.
 - **2026-11-22 16:12 `4358489`: `bWasJumping` restored in replays.** A second review found that the saved move keeps `bWasJumping` from after the jump. The saved move now keeps the value from before the move and `PrepMoveFor` restores it; the `AMyCharPlayer::CheckJumpInput` guess based on `JumpKeyHoldTime` was removed.
 - **2026-11-22 16:51 `3879095`: redo3 merged into the branch.** PR #12 (Mech Sentinels circling their player and firing bullets, [[Redo3 Mech Sentinel Updates]]) had merged into redo3 at 16:20 as `4c3b9ef`. This merge brought its 13 files (Mech Sentinel orbit and bullet code, `NS_MechSentinelBullet` and one line of `Config/DefaultGame.ini`) into the branch with no conflicts and a clean build. The "Merge double jump PR" thread checked that the two touch no common files and that the result is exactly both combined.
-- **2026-11-22 16:53 PR #13 merged as `3e0a7ac`** ("GA_JumpHover: double jump with an air jump toward the input, hover on the third press"), on Talal's "merge and update". GitHub refused Talal as reviewer because he is the PR's author, so he was assigned. Before the update the session warned that Talal's locally modified `BP_MyCharMech` clashed with PR #11 already on redo3; the PR did not touch his edited files, and the fast-forward of his AuraRedo3 changed only the 8 jump and hover C++ files, with his 17 local edits byte-identical and a backup kept. The rebuild waited while the airship thread had the editor (the threads working on Talal's PC took turns with Unreal through a shared lock, `/mnt/new_partition/UnrealProjects/.ue_lock`, because memory was tight).
+- **2026-11-22 16:53 PR #13 merged as `3e0a7ac`** ("GA_JumpHover: double jump with an air jump toward the input, hover on the third press"), on Talal's "merge and update". GitHub refused Talal as reviewer because Talal is the PR's author, so Talal was assigned instead. Before the update the session warned that Talal's locally modified `BP_MyCharMech` clashed with PR #11 already on redo3; the PR did not touch those edited files, and the fast-forward of Talal's AuraRedo3 changed only the 8 jump and hover C++ files, with the 17 local edits byte-identical and a backup kept. The rebuild waited while the airship thread had the editor (the threads working on Talal's PC took turns with Unreal through a shared lock, `/mnt/new_partition/UnrealProjects/.ue_lock`, because memory was tight).
 - **Follow-up after PR #13:** Talal asked how to raise the air jump; the answer was `AirJumpZVelocity` on `BP_MyCharMech`'s CharacterMovement.
-- **2026-11-23 14:06 `d935af6`: the air jump comes back on a grapple swing and plays the `AirJump` montage.** Talal said no extra air control was needed. Added `bAirJumpResetsOnSwing`, `IsOnGrappleRope`, `bPendingAirJumpNotify`, `AMyCharPlayer::OnAirJumped`, `Multicast_PlayAirJumpMontage`, `PlayAirJumpMontage` and the `AirJump` properties, plus Talal's `fallToRoll1` and `fallToRoll1_Montage` after he saved the missing animation.
+- **2026-11-23 14:06 `d935af6`: the air jump comes back on a grapple swing and plays the `AirJump` montage.** Talal said no extra air control was needed. Added `bAirJumpResetsOnSwing`, `IsOnGrappleRope`, `bPendingAirJumpNotify`, `AMyCharPlayer::OnAirJumped`, `Multicast_PlayAirJumpMontage`, `PlayAirJumpMontage` and the `AirJump` properties, plus Talal's `fallToRoll1` and `fallToRoll1_Montage` once Talal had saved the missing animation.
 - **2026-11-23 14:14 PR #17 merged as `53198d0`** ("Air jump: comes back on a grapple swing, plays the AirJump montage"). The coordinator relayed Talal's "go" from the double jump thread to the thread that had merged the airship PR #16 at 12:35, which opened PR #17 from `d935af6` on top of `615ab3a` and merged it a minute later. Talal's AuraRedo3 was fast-forwarded again (17 local edits byte-identical, backup kept) and AuraEditor rebuilt.
 - **2026-11-27 `7e082ba` (airship round 2, not this page's work):** deck jumps on a flying ship, see [[#Jumps on a moving deck]].
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Add double jump before hover mode|Add double jump before hover mode]]: designed and built everything on this page in a separate clone, had it reviewed twice, ran the PIE tests, answered the jump height question, added the swing reset and the montage, and updated Talal's AuraRedo3 after each PR.
-- [[Redo3 Threads#Merge double jump PR|Merge double jump PR]]: opened PR #13 from `3879095` and merged it as `3e0a7ac`, after checking that it and PR #12 touch no common files.
-- [[Redo3 Threads#Merge airship and air jump PRs|Merge airship and air jump PRs]]: after merging the airship PR #16, opened PR #17 from `d935af6` and merged it as `53198d0`.
+Four threads, oldest first. One thread built and tested everything in a separate clone; two short threads opened and merged its pull requests; the airship thread later changed the same movement component for jumps on a flying deck. The full record of each thread is on [[Redo3 Threads]].
+
+### Set up Blender MCP and model airship
+
+2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, this part in PR #19 (`7e082ba`) · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main page [[Redo3 Airship Model and Rig]]
+
+- **Found.** In the round 2 tests a jump on a deck flying at 48 m/s slid 1.7 m on landing, and an air jump with a direction key threw the mech off the ship. `GA_BoostBP` only flies in `MOVE_Flying`, so the way up to a flying deck is the hover: Space three times, then Shift and W.
+- **Built.** `bStayOnVehicleInAir`, `CarriedBaseVelocity` and the `SetPostLandedPhysics` change on `UMyCharacterMovementComponent` (`7e082ba`, 2026-11-27, merged with PR #19 on 2026-11-28), documented in `Docs/Airship/CPP_NOTES.md` section 15.10 ([[#Jumps on a moving deck]]).
+- **Measured.** A jump lifts the feet 176 cm and a jump plus the air jump 353 cm; the hover moves level at 600 cm/s; mana read 96 before and after hovering, because `GE_HoverCost` holds 0.
+- **Left open.** A client's air jump on a flying deck and deck jumps with lag were not tested, and a hovering player is left behind by a moving ship.
+
+### Add double jump before hover mode
+
+2026-11-22 to 2026-11-23 · branch `claude/project-thread-6ykoxm`, PR #13 and PR #17 · [[Redo3 Threads#Add double jump before hover mode|full thread record]]
+
+- **Asked.** "a double jump, with the second jump taking movement into account", usable once even when already falling, and the hover "on the third press". Then how to raise the second jump's Z velocity. On 2026-11-23: no extra air control, the air jump back on a grapple swing, and section `AirJump` of `fallToRoll1_Montage` on every air jump.
+- **Built.** In a separate clone (`/mnt/new_partition/UnrealProjects/_JumpHoverWork`), so Talal's AuraRedo3 and its uncommitted edits stayed untouched: `UMyCharacterMovementComponent` with its saved move, the `FObjectInitializer` constructors, `JumpMaxCount` 2, `ResetJumpState` and the rewritten `GA_JumpHover` (`a362a55`); `bWasJumping` restored in replays (`4358489`); the rope reset and the AirJump montage (`d935af6`).
+- **Decided.** The engine's two jumps, with the turn done inside the movement code rather than in the ability, so a client is not snapped back by corrections. Talal said "no need for air jump air control"; the answer for a higher second jump was Air Jump Z Velocity on `BP_MyCharMech` (for example 800).
+- **Found and fixed.** The first review found five multiplayer problems: a correction could cancel a hover, give the air jump back after a hover, or skip the turn on replay, and letting go of the grapple with Space used up the air jump. The second review found the saved move kept `bWasJumping` from after the jump, which `4358489` fixed.
+- **Tested.** Scripted PIE on `Template_Default`: round 1 standalone 20/20, listen server client 25/25 with up to 60 ms lag, host 20/20, no corrections from the jumps or the hover; round 2 with a TEMP slab to grapple, 24/24, 29/29 and 24/24.
+- **Problems.** RAM on the shared PC was tight (Talal's editor used 8.6 GB, later 13 GB), so the session asked before testing and used the shared Unreal lock; the rebuild after PR #13 waited while the airship thread had the editor. `fallToRoll1` was not on disk at first, so Talal saved it. Changing the movement component class meant a full rebuild with the editor closed.
+- **Published.** Nothing beyond the PR bodies and commit messages. AuraRedo3 was fast-forwarded after each PR with backups and Talal's 17 local edits kept byte-identical.
+
+### Merge double jump PR
+
+2026-11-22 · PR #13 · [[Redo3 Threads#Merge double jump PR|full thread record]]
+
+- **For this page.** Carried out Talal's "merge and update": checked that the double jump and PR #12 (merged into the branch as `3879095`) touch no common files and that the result is exactly both combined, opened PR #13 and merged it at 16:53 as `3e0a7ac`, then sent the merge commit through the coordinator for the AuraRedo3 update.
+- **Problems.** GitHub refused Talal as reviewer because Talal authored the PR, so Talal was set as assignee instead.
+
+### Merge airship and air jump PRs
+
+2026-11-23 · PR #16 and PR #17 · [[Redo3 Threads#Merge airship and air jump PRs|full thread record]] · main page [[Redo3 Airship Flight and Controls]]
+
+- **For this page.** After merging the airship PR #16 at 12:35, opened PR #17 from `d935af6` on top of `615ab3a` on Talal's relayed "go" and merged it at 14:14 as `53198d0`. No reviews or CI checks ran on it.
 
 ## Artifacts and files
 
@@ -326,6 +557,6 @@ No artifact or shared-folder file was made for the double jump and hover. The co
 - [[Redo3 Airship Turrets and Crew]]: the round 2 deck, where jumps on a flying ship were fixed and the hover plus boost is the way aboard.
 - [[Redo3 Airship Flight and Controls]]: the ship itself.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]].
-- Talal's notes: [[while BoostFlying Control rig]] (his ideas for the mech's boost-flying Control Rig section).
+- Talal's notes: [[while BoostFlying Control rig]] (ideas for the mech's boost-flying Control Rig section).
 
 [[Redo3 Mech Swing Animation]] ← → [[Redo3 Beam and Gun FX]]
