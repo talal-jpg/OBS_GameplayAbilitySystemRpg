@@ -4,7 +4,7 @@
 
 AuraRedo3 · redo3 · b9a224f..e4c98b7 (with later harness commits as context) · 2026-10-10 to 2026-11-29
 
-This page holds everything in AuraRedo3 that is not one game system: the renderer and Vulkan settings in the project config, the profiling that led to them, the editor-only console commands that scripts use to edit materials, the plugins and modules the project now needs, the repo hygiene (ignored marketplace packs, StartupMap commits, stray copy files), the assets made outside Unreal in Blender and Houdini, the test harnesses and the shared Unreal lock that let several threads use one PC, and the housekeeping threads that pushed Talal's local work and kept his PC awake.
+This page holds everything in AuraRedo3 that is not one game system: the renderer and Vulkan settings in the project config, the profiling that led to them, the editor-only console commands that scripts use to edit materials, the plugins and modules the project now needs, the repo hygiene (ignored marketplace packs, StartupMap commits, stray copy files), the assets made outside Unreal in Blender and Houdini, the test harnesses and the shared Unreal lock that let several threads use one PC, and the housekeeping threads that pushed Talal's local work and kept Talal's PC awake.
 
 Most of it came from questions Talal asked while other work was running: "where have I disabled nanite", why a second Play In Editor (PIE) session lags "even if I close and play again without restarting the editor", how many commits are not pushed, and "commit and push with proper comments all the work". The airship came from a direct ask to "set up mcp with blender on my PC" and "model a game ready asset". The editor commands were written by the beam and ink-line threads, because the UE 5.8 Python material API could not do what they needed. The static airship from that Blender work became a rigged, flying ship from 2026-11-22; that part is on [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]].
 
@@ -15,61 +15,120 @@ State now (origin/redo3): Nanite is on, dynamic GI is off and GI and reflection 
 ```mermaid
 mindmap
   root((Engine tools and assets))
-    Renderer settings
-      Nanite on
-      Dynamic GI off
-      Lumen reflections kept
-      Virtual shadow maps for the sun
-      GI and reflection quality pinned
-    Vulkan on Linux
-      Swapchain crash workaround
-      VRAM eviction limit at 100
-      Smaller texture pool
-      Smaller render target pool
-    Profiling
-      Insights CPU traces
-      Second PIE lag report
-      Dataflow editor crash
-      Screen blanking crash
-    Editor console commands
-      ClearConnectedRootConstants
-      MatAddComment
-      MatClearComments
-      MatResizeComment
-      MatLinkReroutes
-      MatSetAttributeInput
-      MatSetRootPos
-    Plugins and modules
-      AllToolsets
-      ModelContextProtocol
-      MassGameplay
-      PCGNiagaraInterop
-      Build cs dependencies
-      ControlRig RigVM PhysicsCore for the airship
-      DefaultMass ini
-    Repo hygiene
-      Fab packs ignored
-      StartupMap commits
-      Asset preview environment
-      Stray copy files
-    Made outside Unreal
-      SM_Airship from Blender MCP
-      Airship rig and detail
-      AirExplo_ftc from Houdini
-      Mech Sentinel source art
-      Burrower source art
-    Test harnesses
-      Shared Unreal lock
-      One editor at a time
-      Project clones
-      13 GB memory cap
-      PIE harness scripts in Docs
-      Offline flight bench
-    Housekeeping on the PC
-      Unpushed commit count
-      Pushing local work
-      Keeping the PC awake in four threads
-      Disk full from core dumps
+    Asks and history
+      Asks
+        Where have I disabled Nanite
+        Why the second PIE lags
+        How many commits are unpushed
+        Commit and push all the work
+        Set up MCP with Blender
+        Block sleep until tasks are done
+      How it changed
+        Plugins on 10-04
+        Fab packs ignored on 10-18
+        Profiles on 10-20 and 10-23
+        Material commands, 10-13 to 11-06
+        Blender MCP and SM_Airship, 10-30
+        The 11-15 batch
+        DefaultMass.ini on 11-15
+        Shared lock from 11-21
+        Harnesses committed 11-22 to 11-29
+    Renderer and profiling
+      Renderer settings
+        Nanite on
+        Dynamic GI off
+        Lumen reflections kept
+        Virtual shadow maps for the sun
+        GI and reflection quality pinned
+      Vulkan on Linux
+        Swapchain crash workaround
+        Eviction limit at 100
+        Smaller texture pool
+        Smaller render target pool
+      Profiling
+        Two Insights CPU traces
+        Physics and debris bound on 10-20
+        GPU memory bound on 10-23
+        Second run lag from the redirect
+        Dataflow editor teardown crash
+        LOD question, GPU time halved
+    Editor and engine code
+      Editor console commands
+        ClearConnectedRootConstants
+        MatAddComment and MatClearComments
+        MatResizeComment
+        MatLinkReroutes
+        MatSetAttributeInput
+        MatSetRootPos
+        Gaps in the Python material API
+      Plugins and modules
+        AllToolsets and ModelContextProtocol
+        MassGameplay and the Mass modules
+        PCGNiagaraInterop
+        AIModule for the Burrower
+        ControlRig, RigVM, PhysicsCore
+      Classes
+        Command namespaces and FAutoConsoleCommand
+        Mech Sentinel replication processor
+        Six DeveloperSettings classes
+        UMyGameUserSettings
+        Proxy classes in pt_guard
+      Mass config
+        DefaultMass.ini swaps the processor
+        Query not found assert
+    Repo and assets
+      Repo hygiene
+        Fab packs in gitignore
+        StartupMap commits
+        Asset preview environment on, then off
+        49 backup copies left untracked
+        Four stray copy files
+      Made outside Unreal
+        SM_Airship through Blender MCP
+        AirExplo_ftc from Houdini
+        Mech Sentinel source art
+        Burrower and airship source art
+    Testing and the PC
+      Test harnesses
+        Shared Unreal lock
+        Project clones
+        Inbox and pt_boot
+        pt_guard blocks crashing calls
+        13 GB memory cap
+        PIE harnesses in Docs
+        Offline flight bench
+      Housekeeping on the PC
+        Unpushed commit count
+        Pushing local work
+        Sleep blocks in four threads
+        The claude-keepawake service
+        Disk full from core dumps
+        Screen blanking fix
+        i3 rule for Blender
+        Editor memory rules
+    Threads, gotchas and open items
+      Threads
+        Where Nanite is disabled
+        CPU profile during play
+        Commit rounds on 10-18 and 11-15
+        Four Keep PC awake threads
+        Beam, ink line, Burrower and airship tools
+        Swarm, beam splash and others
+      Gotchas
+        Saved inline constants beat new wires
+        Method 2 is SSGI, not Lumen
+        Second PIE runs from system RAM
+        A restart ends every sleep block
+        Harness clicks went to one window
+        The swarm killed the test players
+      Open items
+        Reimport the Fab packs
+        Options cannot change GI or reflections
+        Lumen reflections without Lumen GI
+        Stray copies still tracked
+        DefaultMass sections to remove later
+        Last sleep blocks never released
+        Tidy the fog material comments
 ```
 
 ## How it works
@@ -107,6 +166,280 @@ flowchart TD
 7. **Git.** The "Push local changes to GitHub" thread sorted Talal's working copy into topic commits. The Fab packs are in `.gitignore` (`cedd511`), and backup and test copies were left untracked.
 8. **Testing on one PC.** From 2026-11-21 the threads that needed Unreal took turns through a lock directory, worked in their own clones of the project, and ran Play In Editor (PIE) tests from harness scripts that are committed under `Docs/` with their results.
 
+## Class structure
+
+The four diagrams show the code and scripts this page adds or configures: the editor-only material commands and the engine classes they edit; the Mass replication processor that `DefaultMass.ini` swaps in; the project settings classes and where their values are saved; and the PIE harness, with the proxy classes in `pt_guard.py`. On the C++ classes, access is as in the headers: + public, # protected, - private. The command functions sit in an anonymous namespace in each `.cpp`, so nothing outside the file can call them; the diagram names each namespace after its file and marks the commands and their `FAutoConsoleCommand` objects with + and the helpers with -. The script nodes list what each script does.
+
+### The editor console commands and the engine classes they edit
+
+```mermaid
+classDiagram
+  direction TB
+  class AuraMaterialFixCommand {
+    <<anonymous namespace>>
+    In AuraMaterialFixCommand.cpp, WITH_EDITOR
+    +FAutoConsoleCommand GClearConnectedRootConstants
+    +ClearConnectedRootConstants(Args)
+  }
+  class AuraMaterialGraphCommands {
+    <<anonymous namespace>>
+    In AuraMaterialGraphCommands.cpp, WITH_EDITOR
+    +FAutoConsoleCommand GMatAddComment
+    +FAutoConsoleCommand GMatClearComments
+    +FAutoConsoleCommand GMatResizeComment
+    +FAutoConsoleCommand GMatLinkReroutes
+    +FAutoConsoleCommand GMatSetAttributeInput
+    +FAutoConsoleCommand GMatSetRootPos
+    -LoadCollection(Path, OutAsset) FMaterialExpressionCollection
+    -FinishEdit(Asset)
+    +MatAddComment(Args)
+    +MatClearComments(Args)
+    +MatResizeComment(Args)
+    +MatLinkReroutes(Args)
+    +MatSetAttributeInput(Args)
+    +MatSetRootPos(Args)
+  }
+  class UMaterial {
+    <<engine>>
+    +int32 EditorX
+    +int32 EditorY
+    +GetEditorOnlyData() UMaterialEditorOnlyData
+    +GetExpressionCollection()
+  }
+  class UMaterialFunction {
+    <<engine>>
+    +GetExpressionCollection()
+  }
+  class UMaterialEditorOnlyData {
+    <<engine>>
+    BaseColor to Refraction, 11 root inputs
+    +bool UseConstant on each input
+  }
+  class FMaterialExpressionCollection {
+    <<engine>>
+    +Expressions
+    +EditorComments
+    +AddComment(Comment)
+    +RemoveComment(Comment)
+  }
+  class UMaterialExpressionComment {
+    <<engine>>
+    +int32 SizeX
+    +int32 SizeY
+    +FString Text
+    +int32 FontSize
+  }
+  class UMaterialExpressionNamedRerouteUsage {
+    <<engine>>
+    +UMaterialExpressionNamedRerouteDeclaration Declaration
+    +FGuid DeclarationGuid
+    +FString Desc
+  }
+  class UMaterialExpressionSetMaterialAttributes {
+    <<engine>>
+    +CreateOrGetInputAttribute(Property) int32
+    +ConnectInputAttribute(Property, Source, Index) bool
+  }
+  AuraMaterialFixCommand ..> UMaterial : loads
+  AuraMaterialGraphCommands ..> UMaterial : loads
+  AuraMaterialGraphCommands ..> UMaterialFunction : loads
+  UMaterial *-- UMaterialEditorOnlyData
+  UMaterial *-- FMaterialExpressionCollection
+  UMaterialFunction *-- FMaterialExpressionCollection
+  FMaterialExpressionCollection o-- UMaterialExpressionComment : EditorComments
+  FMaterialExpressionCollection o-- UMaterialExpressionNamedRerouteUsage : Expressions
+  FMaterialExpressionCollection o-- UMaterialExpressionSetMaterialAttributes : Expressions
+```
+
+### The Mass replication processor swap
+
+```mermaid
+classDiagram
+  direction TB
+  class UMassProcessor {
+    <<engine>>
+    bAutoRegisterWithProcessingPhases, a config value
+    #ConfigureQueries(EntityManager)
+    #Execute(EntityManager, Context)
+  }
+  class UMassReplicationProcessor {
+    <<engine>>
+    MassReplication module, UE 5.8.2
+    Server only, PostPhysics, game thread
+    PrepareExecution(EntityManager)
+  }
+  class UMechSentinelReplicationProcessor {
+    #FMassEntityQuery ClientReplicationQuery
+    -bool bReportedUnsupportedReplicator = false
+    +UMechSentinelReplicationProcessor()
+    #ConfigureQueries(EntityManager)
+    #Execute(EntityManager, Context)
+    -ReportUnsupportedReplicators(EntityManager)
+    -static IsSupportedReplicator(Replicator) bool
+  }
+  class DefaultMassIni["DefaultMass.ini"] {
+    <<config file>>
+    MassReplicationProcessor: bAutoRegister False
+    MechSentinelReplicationProcessor: bAutoRegister True
+  }
+  class UMechSentinelReplicator {
+    On UMassReplicatorBase
+    +AddRequirements(EntityQuery)
+    +ProcessClientReplication(Context, ReplicationContext)
+  }
+  UMassProcessor <|-- UMassReplicationProcessor
+  UMassReplicationProcessor <|-- UMechSentinelReplicationProcessor
+  DefaultMassIni ..> UMassReplicationProcessor : turns off
+  DefaultMassIni ..> UMechSentinelReplicationProcessor : turns on
+  UMechSentinelReplicationProcessor ..> UMechSentinelReplicator : only this exact class
+```
+
+### Project settings classes and where their values are saved
+
+```mermaid
+classDiagram
+  direction LR
+  class UDeveloperSettings {
+    <<engine>>
+    DeveloperSettings module, since 17605e3
+    Config Game, DefaultConfig
+    Shown in Project Settings, Game
+  }
+  class UMyHexBridgeSettings {
+    Hex Bridges, 17605e3
+    DefaultGame.ini section, same commit
+  }
+  class UMyHexMinimapSettings {
+    Hex Minimap, a3513e0
+    No section, code defaults
+  }
+  class UMyMenuSettings {
+    Aura Menu, c4b51bd
+    DefaultGame.ini section from 5d2fd5b
+  }
+  class UBurrowerSettings {
+    Burrower, a414ca9
+    Section and cook folder from 5d5f2bc
+  }
+  class UAirshipSettings {
+    Airship, e4c98b7
+    Section and cook folder from 90e164b
+    +static Get() UAirshipSettings
+  }
+  class UMyMatchSettings {
+    Match, 1853bc6
+    No section, code defaults
+    +static Get() UMyMatchSettings
+  }
+  UDeveloperSettings <|-- UMyHexBridgeSettings
+  UDeveloperSettings <|-- UMyHexMinimapSettings
+  UDeveloperSettings <|-- UMyMenuSettings
+  UDeveloperSettings <|-- UBurrowerSettings
+  UDeveloperSettings <|-- UAirshipSettings
+  UDeveloperSettings <|-- UMyMatchSettings
+  class UGameUserSettings {
+    <<engine>>
+    Config GameUserSettings
+  }
+  class UMyGameUserSettings {
+    The player's own settings, c4b51bd
+    Picked by GameUserSettingsClassName
+    in DefaultEngine.ini
+  }
+  UGameUserSettings <|-- UMyGameUserSettings
+```
+
+### The PIE harness and the proxy classes in pt_guard.py
+
+```mermaid
+classDiagram
+  direction TB
+  class LaunchSh["launch.sh"] {
+    <<shell script>>
+    launch.sh [map]
+    Refuses while another editor runs
+    Starts UnrealEditor on the clone
+    ExecCmds: py pt_boot.py
+    Airship and beam splash: 13 GB scope
+    Waits for the inbox and idle shaders
+  }
+  class InboxSh["inbox.sh"] {
+    <<shell script>>
+    inbox.sh name script [timeout]
+    Writes name.py into Saved/ClaudeInbox
+    Prints name.out, or TIMEOUT
+    Never leaves a request behind
+  }
+  class LockSh["lock.sh"] {
+    <<shell script>>
+    take what, release [owner], owner
+    Waits until no Unreal runs
+    Lock directory .ue_lock with an owner file
+    Logs takes and releases to .ue_lock_log
+  }
+  class QuitSh["quit_and_release.sh"] {
+    <<shell script>>
+    Closes the asset editors, quits
+    Ends a hung editor after 180 s
+    Releases the lock when nothing of ours runs
+  }
+  class PtBoot["pt_boot.py"] {
+    <<editor Python>>
+    _PT_INBOX, Saved/ClaudeInbox
+    _PT_NS, one shared namespace
+    _pt_tick(dt) every 0.3 s
+  }
+  class PtGuard["pt_guard.py"] {
+    <<editor Python>>
+    _IL_WHY, each blocked call and why
+    _il_import(name) returns the proxy
+  }
+  class ILUnreal["_ILUnreal"] {
+    On types.ModuleType
+    +#95;#95;getattr#95;#95;(n)
+  }
+  class ILClassProxy["_ILClassProxy"] {
+    +#95;#95;init#95;#95;(cls, blocked)
+    +#95;#95;getattr#95;#95;(n)
+    +#95;#95;call#95;#95;(a, k)
+  }
+  class ILInstProxy["_ILInstProxy"] {
+    +#95;#95;init#95;#95;(obj, blocked)
+    +#95;#95;getattr#95;#95;(n)
+  }
+  class ILExporter["_ILExporter"] {
+    +#95;#95;getattr#95;#95;(n)
+  }
+  LaunchSh ..> PtBoot : starts the editor with
+  LaunchSh ..> InboxSh : alive probe
+  QuitSh ..> InboxSh : quit script
+  QuitSh ..> LockSh : releases through
+  PtBoot ..> PtGuard : runs first in _PT_NS
+  PtGuard *-- ILUnreal : unreal in the inbox
+  ILUnreal ..> ILClassProxy : two libraries
+  ILUnreal ..> ILExporter : Exporter
+  ILUnreal ..> ILInstProxy : one subsystem
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `ClearConnectedRootConstants`, `GClearConnectedRootConstants` | function, `FAutoConsoleCommand` | `Source/Aura/Private/StaticLib/AuraMaterialFixCommand.cpp` | `Aura.ClearConnectedRootConstants` (`ce1125d`): for each material path, clears `UseConstant` on every connected one of the 11 root inputs in `UMaterialEditorOnlyData`, recompiles and logs what it cleared |
+| `LoadCollection`, `FinishEdit`, the six `Mat*` functions and their `GMat*` objects | functions, `FAutoConsoleCommand` | `Source/Aura/Private/StaticLib/AuraMaterialGraphCommands.cpp` | The six `Aura.Mat*` commands (`ce1125d`). `LoadCollection` returns the expression collection of a `UMaterial` or a `UMaterialFunction`, and `FinishEdit` calls `PreEditChange`, `PostEditChange` and `MarkPackageDirty`. `MatLinkReroutes` gives a declaration a `VariableGuid` when it has none |
+| `UMechSentinelReplicationProcessor` | `UMassReplicationProcessor` | `MechSwarm/Replication/MechSentinelReplicationProcessor.h` | Does the engine processor's work with a registered `ClientReplicationQuery`, so the processing queue no longer asserts (`6d1bd6b`). The engine constructor's setup stays: server only, PostPhysics, game thread. It runs only `UMechSentinelReplicator` itself and logs one error for any other replicator |
+| `UMechSentinelReplicator` | `UMassReplicatorBase` | `MechSwarm/Replication/MechSentinelReplicator.h` | Adds its requirements to that query and replicates the sentinels ([[MechSentinel Replication and Multiplayer]]) |
+| `UMyHexBridgeSettings` | `UDeveloperSettings` | `Actors/MyHexBridgeSettings.h` | Project Settings > Game > Hex Bridges. The first settings class: `17605e3` added it with the `DeveloperSettings` module and its `DefaultGame.ini` section |
+| `UMyHexMinimapSettings` | `UDeveloperSettings` | `Actors/MyHexMinimapSettings.h` | Game > Hex Minimap (`a3513e0`). It has no `DefaultGame.ini` section, so the code defaults apply |
+| `UMyMenuSettings` | `UDeveloperSettings` | `UI/Settings/MyMenuSettings.h` | Game > Aura Menu (`c4b51bd`). Its section, with the sound mix, five sound classes and `IMC_PlayerMappings`, came in `5d2fd5b` |
+| `UBurrowerSettings` | `UDeveloperSettings` | `Burrower/BurrowerSettings.h` | Game > Burrower (`a414ca9`). `5d5f2bc` added its section and the `/Game/Assets/Enemies/Burrower` cook directory |
+| `UAirshipSettings` | `UDeveloperSettings` | `Airship/AirshipSettings.h` | Game > Airship (`e4c98b7`). `90e164b` added its section (`AirshipClass`) and the `/Game/Assets/MyShip/Drivable` cook directory |
+| `UMyMatchSettings` | `UDeveloperSettings` | `Match/MyMatchSettings.h` | Game > Match (`1853bc6`). No section, so the code defaults apply |
+| `UMyGameUserSettings` | `UGameUserSettings` | `UI/Settings/MyGameUserSettings.h` | The player's own settings in `GameUserSettings.ini`, picked by `GameUserSettingsClassName` in `DefaultEngine.ini` (`c4b51bd`); see [[Redo3 Menus and Settings]] |
+| `pt_boot.py` | Python, started by `-ExecCmds` | `Docs/Burrower`, `Docs/Airship` and `Docs/BeamSplash`, each in `scripts/harness/` | Every 0.3 s it runs each `.py` in the clone's `Saved/ClaudeInbox` in one shared namespace and writes the output to `<name>.out`, after loading `pt_guard.py`. The three copies differ only in their paths |
+| `_ILUnreal`, `_ILClassProxy`, `_ILInstProxy`, `_ILExporter` | Python classes (`types.ModuleType`, plain objects) | `pt_guard.py`, the same three copies | The `unreal` module the inbox scripts see. `_ILUnreal` hands out `_ILClassProxy` for `MaterialEditingLibrary` and `EditorStaticMeshLibrary`, `_ILExporter` for `Exporter` and `_ILInstProxy` for the `StaticMeshEditorSubsystem`; a blocked call raises an error that says what crashed and what to do instead. The three copies are identical |
+| `launch.sh`, `inbox.sh`, `lock.sh`, `quit_and_release.sh` | shell scripts | `scripts/harness/` of each feature | Start the test editor, drive it, take and release the shared lock, and quit; [[#Test harnesses and the shared Unreal lock]] lists each feature's copy |
+
+The material commands are compiled only into editor builds (`#if WITH_EDITOR` wraps each file), so a packaged game has none of them. `UMassReplicationProcessor` stays in the engine: `DefaultMass.ini` only keeps it out of the processing phases, and its comment says to remove both sections once the engine is fixed. The settings classes are read through their class default objects, so a value changed in Project Settings is saved to `DefaultGame.ini` for everyone, while `UMyGameUserSettings` saves per player. `pt_guard.py` blocks four `MaterialEditingLibrary` calls (`get_material_property_input_node`, `get_material_property_input_node_output_name` and the two that delete expressions in a material function), `has_vertex_colors` in `EditorStaticMeshLibrary` and `StaticMeshEditorSubsystem`, and texture exports through `Exporter.run_asset_export_task` and `run_asset_export_tasks`. The airship harness has no `lock.sh`; its `quit_and_release.sh` releases an airship-owned lock itself.
+
 ## Renderer settings: Nanite on, dynamic GI off
 
 `[/Script/Engine.RendererSettings]` and `[ConsoleVariables]` in `Config/DefaultEngine.ini` at origin/redo3:
@@ -124,13 +457,13 @@ flowchart TD
 
 Lines 90 to 93 are older and unchanged: Linux targets `SF_VULKAN_SM5` and `SF_VULKAN_SM6` (the editor runs SM6, which Nanite needs) and `bGenerateNaniteFallbackMeshes=True`.
 
-**The "Where Nanite is disabled" research (2026-10-17 to 10-18).** Talal asked "where have I disabled nanite, in my settings, tell me all the places", then where he had disabled Lumen. A read-only session on his PC searched every config file, saved override, device profile, plugin config, the `.uproject`, the Target and Build files and the user-level UE 5.8 settings. The only Nanite switch was `DefaultEngine.ini:52` `r.Nanite.ProjectEnabled=False`, present since `dbd916d` (2026-07-03, before the baseline) and confirmed in the editor log. Other lines mention Nanite without disabling it: the SM5 and SM6 targets, `bGenerateNaniteFallbackMeshes=True`, and `bBuildNanite=True` in `EditorPerProjectUserSettings.ini` (new meshes import with Nanite). Config precedence was checked too: `Saved/Config` overrides `Default*.ini`, and `ConsoleVariables.ini` and device profiles override both, but none of them set a Nanite cvar. Per-asset Nanite flags were left out of the list: earlier that day the "Overlapping Geometry Collections" thread had turned Nanite off on its 18 new tile prop GCs, which have no fallback mesh, because collapsing props looked like they vanished (see [[Redo3 Hex Tile Props]]).
+**The "Where Nanite is disabled" research (2026-10-17 to 10-18).** Talal asked "where have I disabled nanite, in my settings, tell me all the places", then where Lumen had been disabled. A read-only session on Talal's PC searched every config file, saved override, device profile, plugin config, the `.uproject`, the Target and Build files and the user-level UE 5.8 settings. The only Nanite switch was `DefaultEngine.ini:52` `r.Nanite.ProjectEnabled=False`, present since `dbd916d` (2026-07-03, before the baseline) and confirmed in the editor log. Other lines mention Nanite without disabling it: the SM5 and SM6 targets, `bGenerateNaniteFallbackMeshes=True`, and `bBuildNanite=True` in `EditorPerProjectUserSettings.ini` (new meshes import with Nanite). Config precedence was checked too: `Saved/Config` overrides `Default*.ini`, and `ConsoleVariables.ini` and device profiles override both, but none of them set a Nanite cvar. Per-asset Nanite flags were left out of the list: earlier that day the "Overlapping Geometry Collections" thread had turned Nanite off on its 18 new tile prop GCs, which have no fallback mesh, because collapsing props looked like they vanished (see [[Redo3 Hex Tile Props]]).
 
 For Lumen, the first answer wrongly said GI method 2 is Lumen. The thread struck it through and corrected it: in UE 5.8 (`EngineTypes.h:454`) 2 is Screen Space GI, so line 47 is what kept Lumen GI off, and the log shows the SSGI deprecation warning. The thread also noted that `r.ReflectionMethod=1` gives Lumen reflections, which are meant to be used with Lumen GI.
 
 **When Nanite went on.** The dates come from three sources, and they do not give one clean switch-on:
 
-- After the research, Talal turned Nanite on himself, uncommitted. The lag report dates the change to `DefaultEngine.ini` at 2026-10-22 00:21 UTC, and the worse frame times of 10-22 coincided with it.
+- After the research, Talal turned Nanite on by hand, uncommitted. The lag report dates the change to `DefaultEngine.ini` at 2026-10-22 00:21 UTC, and the worse frame times of 10-22 coincided with it.
 - The LOD analysis of 10-24 describes the project with Nanite disabled.
 - The ArtStation material thread switched it on for the Nanite snow displacement on the bottom pillars. [[Redo3 Hex Look and Atmosphere]] dates that to 2026-11-01.
 
@@ -154,7 +487,7 @@ The editor runs on Linux under X11 with the i3 window manager, on an RTX 4060 wi
 
 **Swapchain crash (2026-10-18).** The "Rocks and ruins on hex tiles" thread traced editor crashes to that assert. It happened when i3 hid the editor window, for example on a workspace switch. The thread suggested `r.Vulkan.KeepSwapChain=0` in `[SystemSettings]` but did not commit it.
 
-**Second-run lag (2026-10-22 to 10-23).** Talal asked why PIE keeps lagging after the first run. He thought the bottom bridge GCs were too heavy. The "CPU profile during play" thread logged VRAM live over several PIE runs and read the engine source:
+**Second-run lag (2026-10-22 to 10-23).** Talal asked why PIE keeps lagging after the first run, suspecting that the bottom bridge GCs were too heavy. The "CPU profile during play" thread logged VRAM live over several PIE runs and read the engine source:
 
 ```mermaid
 flowchart TD
@@ -183,11 +516,11 @@ The evidence table from `PIE_Second_Run_Lag_2026-10-23.md`, frame time for the s
 
 PIE 2 used less VRAM than PIE 1 (6.06 to 6.33 GB against 6.82 to 6.89 GB) and logged no allocation failures. That is what happens when new textures go to system RAM. The bridges were ruled out as the VRAM cause: with both bridge classes set to None, PIE 2 still ran at 217 ms. The stone bridge GCs cost frame time instead: a median 25 m bridge collapse spawns about 87 GC actors and about 8.9M non-Nanite triangles, 72% of them from the depth rocks. That is covered on [[Redo3 Hex Bridges]].
 
-After Talal said "Yes add all the variables to the ini", the thread added the eviction and pool cvars to his `DefaultEngine.ini`, uncommitted. `e5d0fec` commits them together with the swapchain workaround.
+After Talal said "Yes add all the variables to the ini", the thread added the eviction and pool cvars to Talal's `DefaultEngine.ini`, uncommitted. `e5d0fec` commits them together with the swapchain workaround.
 
 ## CPU profiling during play
 
-Talal asked to "run cpu profiler when i Next play in editor and list the top events during gameplay taking the most computation". A session on his PC started a CPU trace through the editor's trace control port, with the channels cpu, frame, bookmark, log and region. The traces are stored in `~/UnrealEngine/UnrealTrace/Store/001/`, and the thread analysed them with headless Unreal Insights. The three reports are in the shared folder ([[Redo3 Files - Profiling Reports]]).
+Talal asked to "run cpu profiler when i Next play in editor and list the top events during gameplay taking the most computation". A session on Talal's PC started a CPU trace through the editor's trace control port, with the channels cpu, frame, bookmark, log and region. The traces are stored in `~/UnrealEngine/UnrealTrace/Store/001/`, and the thread analysed them with headless Unreal Insights. The three reports are in the shared folder ([[Redo3 Files - Profiling Reports]]).
 
 **Profile 1, 2026-10-20** (`PIE_CPU_Profile_2026-10-20.md`): one listen-server PIE in StartupMap, 207 s long with 3,445 frames. The game thread averaged 60.8 ms per frame (median 45.7 ms, 248 frames over 100 ms).
 
@@ -304,7 +637,7 @@ On 10-10 the minimap thread's merge into redo3 was blocked by untracked older `G
 
 This section covers the Blender MCP setup and the static ship of 2026-10-30 and 10-31. The rig, the deck props, the turrets and the round 3 detail that followed from 2026-11-22 are on [[Redo3 Airship Model and Rig]], and the static ship's working files (blockouts, hull sheets, comic ink passes, UV layouts, comparisons with the concept) are in [[Redo3 Files - Airship]].
 
-Talal asked to "download everything needed to set up mcp with blender on my PC and set it up", then to "model a game ready asset" from Leo Li's yellow sky-pirate airship on Pinterest. He added "Don't make procedural material in blender, make textures that can be imported in unreal".
+Talal asked to "download everything needed to set up mcp with blender on my PC and set it up", then to "model a game ready asset" from Leo Li's yellow sky-pirate airship on Pinterest, and added "Don't make procedural material in blender, make textures that can be imported in unreal".
 
 **Setup (2026-10-30):**
 
@@ -318,8 +651,8 @@ The addon starts its server when Blender opens. Claude Code connects through uv 
 **Modelling (10-30 to 10-31),** in `/mnt/new_partition/BlenderProjects/StylizedAirship`:
 
 - A 12-part blockout (about 31k triangles), a critique round with three reviewers, then Talal's edits: cabin and keel removed, four lift thrusters added.
-- Three hull concept sheets (A, B, C), after which Talal edited the mesh himself.
-- A balloon cluster that he later removed, a rusted steampunk pass, and comic ink textures.
+- Three hull concept sheets (A, B, C), after which Talal edited the mesh by hand.
+- A balloon cluster that Talal later removed, a rusted steampunk pass, and comic ink textures.
 - A line-art shader, then a UV overlap fix: every face got its own UV space, and coverage of the 4K map fell from about 59% to 46%.
 - The final comic ink line set: navy outlines heavier on the shadow side, solid black in deep gaps, tapered hatching.
 
@@ -403,7 +736,7 @@ See [[Redo3 Branches and PRs]].
 
 **Other fixes on the PC that the threads made or advised:**
 
-- **Disk full (10-17 to 10-18).** The build failure Talal pasted (`ENOSPC`) was a full 98 GB root disk. Two Ubuntu apport core dumps of UnrealEditor (15.3 GB and 8.2 GB) in `/var/lib/apport/coredump` filled it. The thread gave the `sudo rm` command and `sudo systemctl disable --now apport`, plus `systemctl mask apport` and `enabled=0` in `/etc/default/apport` so that upgrades do not turn it back on. The dumps belong to root, so Talal had to delete them himself.
+- **Disk full (10-17 to 10-18).** The build failure Talal pasted (`ENOSPC`) was a full 98 GB root disk. Two Ubuntu apport core dumps of UnrealEditor (15.3 GB and 8.2 GB) in `/var/lib/apport/coredump` filled it. The thread gave the `sudo rm` command and `sudo systemctl disable --now apport`, plus `systemctl mask apport` and `enabled=0` in `/etc/default/apport` so that upgrades do not turn it back on. The dumps belong to root, so Talal had to delete them.
 - **Screen blanking.** `xset s off -dpms` while the editor runs (see the profiling section).
 - **Blender workspace.** An i3 rule, `assign [class="(?i)^blender"] workspace 1`, keeps Blender off the Unreal capture workspace. It was added by the ArtStation material thread, with a backup at `~/.config/i3/config.bak-before-blender-assign`.
 - **Editor memory.** One editor was shared by several threads. An earlier out-of-memory kill happened at 14.6 GB, and the beam thread saw the editor at 13.6 to 14.6 GB with PC freezes on 10-22. The rule after that was small batches with saves, and a restart before every capture.
@@ -420,7 +753,7 @@ See [[Redo3 Branches and PRs]].
 - **2026-10-18 12:02** `cedd511`: ignore the AncientTechCity and FrozenNorseEnvironment packs (4.3 GB of Fab content in a public repo).
 - **2026-10-20**: first CPU profile, 60.8 ms per frame, physics and debris bound.
 - **2026-10-22**: Talal's uncommitted switch to Nanite on. Vulkan allocation failures start in the 12:00 editor session.
-- **2026-10-23**: second CPU profile, 184 ms per frame and GPU-memory bound. The second-run lag report explains the VRAM eviction redirect, and Talal confirms it with `r.Vulkan.EvictionLimitPercentage 100`. The 07:11 crash is the Dataflow editor teardown assert. The eviction and pool cvars go into his `DefaultEngine.ini` (uncommitted).
+- **2026-10-23**: second CPU profile, 184 ms per frame and GPU-memory bound. The second-run lag report explains the VRAM eviction redirect, and Talal confirms it with `r.Vulkan.EvictionLimitPercentage 100`. The 07:11 crash is the Dataflow editor teardown assert. The eviction and pool cvars go into Talal's `DefaultEngine.ini` (uncommitted).
 - **2026-10-24 to 10-25**: the LOD analysis (Nanite off at that point) and the optimisation pass, with GPU time roughly halved. The DPMS crash is found and avoided with `xset`.
 - **2026-10-25 to 11-06**: the "Fix and extend the hex ink lines" thread writes the six `Aura.Mat*` commands and uses them on its materials (uncommitted).
 - **2026-10-30 to 10-31**: Blender MCP is set up and the airship is modelled, then imported into `/Game/Assets/MyShip` on 10-31 (uncommitted).
@@ -439,6 +772,7 @@ See [[Redo3 Branches and PRs]].
 - **2026-11-21 16:45** `a414ca9` (Burrower, context): `AIModule` in `Aura.Build.cs`, and `7fa2585` adds `SourceArt/Burrower`. The swarm and Burrower threads start sharing Unreal through `.ue_lock`.
 - **2026-11-21**: the sleep blocks, PID 33142 and then PID 14859 after the reboot.
 - **2026-11-22 00:45** `5d5f2bc` (Burrower, context): the first committed harness, `Docs/Burrower/scripts/harness` (`launch.sh`, `inbox.sh`, `pt_boot.py`, `pt_guard.py`) and `pie/bw_pie_test.py`.
+- **2026-11-22 06:47** `dbdf818` (Burrower, context): `inbox.sh` never leaves a request behind, after a stale quit request ran at a later editor start.
 - **2026-11-22 15:40**: a new sleep block, PID 22946, after the restart. The coordinator tells the working threads to run one editor at a time through the lock. After another restart at 21:42, PID 11104.
 - **2026-11-22 18:10** `4c724ee` (Burrower, context): `lock.sh`, with logged takes and releases and an owner-checked release.
 - **2026-11-23 01:26** `e4c98b7` (airship, context): `ControlRig`, `RigVM` and `PhysicsCore` in `Aura.Build.cs`. `ae99560` adds `SourceArt/Airship`, `8f01bca` the airship editor scripts and PIE harness, and `90e164b` adds `[/Script/Aura.AirshipSettings]` and the `/Game/Assets/MyShip/Drivable` cook directory to `DefaultGame.ini`.
@@ -447,26 +781,176 @@ See [[Redo3 Branches and PRs]].
 - **2026-11-25**: the block moves into the `claude-keepawake` user service at 07:54 and is released at 13:39. The airship harness starts running the test editor under a 13 GB memory cap (`ea3b3a1`, 13:39).
 - **2026-11-27 10:01 and 11-28 16:52**: sleep blocks PID 14768 and, after a restart, PID 36869, each with a 48 h limit.
 - **2026-11-29 12:00** `b06b7e9` (beam splash, context): the beam splash PIE harness and results in `Docs/BeamSplash`.
+- **2026-11-29 15:36** `34c1bf8` (beam splash, context): the harness reads the arc particles through a sim cache, because UE 5.8 dropped `GetNiagaraParticlePositions_DebugOnly`.
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Where Nanite is disabled|Where Nanite is disabled]]: found the only Nanite and GI switches, corrected its Lumen answer, and traced the full disk to apport dumps.
-- [[Redo3 Threads#Rocks and ruins on hex tiles|Rocks and ruins on hex tiles]]: explained the Vulkan swapchain assert and suggested `r.Vulkan.KeepSwapChain=0`.
-- [[Redo3 Threads#CPU profile during play|CPU profile during play]]: the two Insights profiles, the second-run lag report, the 07:11 crash, and the eviction and pool cvars.
-- [[Redo3 Threads#Add far-break ISMs for distant tiles|Add far-break ISMs for distant tiles]]: the LOD analysis, the optimisation pass and the DPMS crash fix.
-- [[Redo3 Threads#Beam and gunshot Niagara effects|Beam and gunshot Niagara effects]]: `Aura.ClearConnectedRootConstants`, written for `M_MasterMechDissolve`.
-- [[Redo3 Threads#Fix and extend the hex ink lines|Fix and extend the hex ink lines]]: the six `Aura.Mat*` commands, and `pt_guard.py` against two crashing Python calls.
-- [[Redo3 Threads#Build material from ArtStation reference|Build material from ArtStation reference]]: turned Nanite on for the snow displacement, and added the i3 rule for Blender.
-- [[Redo3 Threads#Overlapping Geometry Collections|Overlapping Geometry Collections]]: raised the FrozenNorse materials problem and worked in the shared MCP editor.
-- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: Blender MCP setup and `SM_Airship`, then the airship clone, the 13 GB memory cap, the `as_*` harnesses and the flight bench.
-- [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]: `AIModule`, `SourceArt/Burrower`, the `_BurrowerWork` clone and `lock.sh`.
-- [[Redo3 Threads#Unpushed commits count|Unpushed commits count]]: the 10-18 commit round, with `7a178e9` and `cedd511`.
-- [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: the 2026-11-15 batch, which holds six of this page's commits.
-- [[Redo3 Threads#Hex platform and bridge minimap|Hex platform and bridge minimap]]: committed `b9a224f` with Talal's local work on 10-10.
-- [[Redo3 Threads#Keep PC awake until tasks finish (1st)|Keep PC awake until tasks finish (1st)]] and [[Redo3 Threads#Keep PC awake until tasks finish (2nd)|Keep PC awake until tasks finish (2nd)]]: the two `systemd-inhibit` blocks of 11-21.
-- [[Redo3 Threads#Keep PC awake until tasks finish (3rd)|Keep PC awake until tasks finish (3rd)]]: the blocks after the two restarts on 11-22, and Talal's ask to coordinate the editor.
-- [[Redo3 Threads#Keep PC awake until tasks finish (4th)|Keep PC awake until tasks finish (4th)]]: the blocks from 11-24 to 11-28, and the `claude-keepawake` user service.
-- [[Redo3 Threads#sentinel swarm waves|sentinel swarm waves]]: `MassGameplay`, the Mass modules, `DefaultMass.ini` and the Mech Sentinel source art.
+Twenty threads, oldest first. This is the main page of the two research threads, "Where Nanite is disabled" and "CPU profile during play", and the place where the two commit rounds and the four sleep blocks are covered in full. The others wrote the editor tools, harnesses, settings and source art described here, or hit the editor and PC problems this page records. Some threads are not listed: the double jump and platform collapse threads only took turns through the shared lock, the threads that opened or merged a PR only carried this page's context commits, and the two early threads that described Talal's `9c04634` did not mention its plugins. The full record of each thread is on [[Redo3 Threads]].
+
+### Hex platform and bridge minimap
+
+2026-10-09 to 2026-10-10 · branch `claude/project-thread-13pepw`, then straight on redo3 · [[Redo3 Threads#Hex platform and bridge minimap|full thread record]] · main page [[Redo3 Hex Minimap]]
+
+- **For this page.** Asked to "comit and push with proper comments", it committed Talal's remaining local work as five commits after the merge into redo3. The last, `b9a224f` (2026-10-10 11:28), is only `StartupMap`.
+- **Problems.** The merge into redo3 was blocked by untracked older `GA_GrappleSwing2.cpp/.h` copies, an old `Docs/GA_GrappleSwing2.md` draft and uncommitted `Aura.Build.cs` and `MultiplayerSessionsSubsystem.h`; the copies were moved to `~/premerge` and redo3 was fast-forwarded. The code was compiled in a git worktree, because the grapple swing thread was building in the main checkout, and the worktree only had Git LFS placeholders. With the Unreal MCP connection down, `M_HexMinimap` was authored in a headless editor run.
+- **Left open.** The stale branches `lucid-merkle`, `modest-wu` and `worktree-bridge-*` were not deleted. The two `GA_GrappleSwing2 (copy)` files stayed untracked on Talal's PC; Talal's own `808d60c` committed them on 2026-10-16.
+
+### Beam and gunshot Niagara effects
+
+2026-10-13 to 2026-11-01 · no branch of its own, committed in October and in the 2026-11-15 batch · [[Redo3 Threads#Beam and gunshot Niagara effects|full thread record]] · main page [[Redo3 Beam and Gun FX]]
+
+- **For this page.** Wrote `Aura.ClearConnectedRootConstants` (`AuraMaterialFixCommand.cpp`, in git as `ce1125d`). `M_MasterMechDissolve`, the masked copy of `M_MasterMech` for the mech's death, ignored its opacity mask and glow because the inline constants saved on its unwired outputs won over the wires added later. The record does not give the day.
+- **Problems.** The editor was shared with other threads (`PCG_Bridge`, the collapsing bridges, the platform PCG walkthrough), so the coordinator scheduled restarts and PIE. The editor reached 13.6 to 14.6 GB, ran out of memory at 14.6 GB while the gun-shot emitters were built, and the PC froze on 10-22 at about 17:27 and 18:09; each check found no unsaved work lost. The rules afterwards were small batches with saves and a restart before every capture.
+
+### Rocks and ruins on hex tiles
+
+2026-10-16 to 2026-10-22, this page's part 2026-10-18 · branch `claude/project-thread-pca24g`, merged as `e71e986` and later `8874616` · [[Redo3 Threads#Rocks and ruins on hex tiles|full thread record]] · main page [[Redo3 Hex Tile Props]]
+
+- **For this page.** Traced editor crashes to the Vulkan assert `RecreateInfo.Surface == nullptr` in `FVulkanViewport::RecreateSwapchain` (`VulkanViewport.cpp:351`), hit when i3 hid the editor window, and suggested `r.Vulkan.KeepSwapChain=0` under `[SystemSettings]`. It was not committed here; it shipped in `e5d0fec`.
+- **Problems.** Its helper `gc_tools.py` lived in `Saved/ClaudeTools`, which git ignores, and first failed because it lacked its registration line.
+
+### Where Nanite is disabled
+
+2026-10-17 to 2026-10-18 · no code, an answer only · [[Redo3 Threads#Where Nanite is disabled|full thread record]]
+
+- **Asked.** "where have I disabled nanite, in my settings, tell me all the places", then "where have I disabled lumen" (twice), and why an AuraEditor build failed with `ENOSPC`.
+- **Found.** After the folder link failed twice, a read-only Remote Control session searched every config file, saved override, device profile, plugin config, the `.uproject`, the Target and Build files and the user-level UE 5.8 settings. The only Nanite switch was `DefaultEngine.ini:52` `r.Nanite.ProjectEnabled=False`, there since `dbd916d` and applied in the editor log; nothing overrides it. Lumen GI was off through line 47, `r.DynamicGlobalIlluminationMethod=2`, which in UE 5.8 is Screen Space GI (`EngineTypes.h:454`), confirmed by the SSGI deprecation warning in `Aura.log`. The build failure was a full 98 GB root disk, filled by two apport core dumps of UnrealEditor (15.3 GB and 8.2 GB) in `/var/lib/apport/coredump`.
+- **Decided.** The 18 tile prop GCs whose Nanite the "Overlapping Geometry Collections" thread had turned off that day are per-asset settings, so they were left out of the list. Talal then turned Nanite on, uncommitted; `82f5399` holds the final state.
+- **Problems.** The first Lumen answer said method 2 is Lumen. It was struck through in place, with an edit pointing to the corrected reply. The core dumps belong to root, so Talal had to delete them; the thread gave the `sudo rm` command and the steps that keep apport off after reboots and upgrades.
+- **Left open.** `Saved/tmpcheck.txt`, a scratch file, was left on Talal's PC to delete.
+
+### Overlapping Geometry Collections
+
+2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz`, later PR #5 · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]] · main page [[Redo3 Hex Tile Props]]
+
+- **For this page.** Turned Nanite off on its 18 new tile prop GCs, which have no fallback mesh, because collapsing props looked like they vanished. It also raised that the new props needed the FrozenNorse materials (about 556 MB): they had to be copied into Props or the pack pushed. `cedd511` later made git ignore the pack instead.
+- **Problems.** The editor was shared with the Niagara thread through one MCP server on port 8000, so restarts went through the coordinator. An earlier out-of-memory kill had happened at 14.6 GB, the editor was at 10.5 GB, and it crashed once at about 11:58 on 10-17. On 11-15 its project writes waited until the push thread had pushed Talal's local work.
+
+### Unpushed commits count
+
+2026-10-18 · straight on redo3 · [[Redo3 Threads#Unpushed commits count|full thread record]]
+
+- **Asked.** "how many commits are there, that have not been pushed yet", then "commit and push with proper comments all the work, break into parts if necessary".
+- **Found.** 0 unpushed commits, because redo3 matched origin/redo3 after a fetch, but about 4.8 GB of uncommitted work, about 4.3 GB of it the AncientTechCity and FrozenNorseEnvironment Fab packs.
+- **Built.** 17 commits on redo3: 9 from an earlier thread branch kept as they were, and 8 new topic commits at 11:59, ending with `7a178e9` (StartupMap and the asset preview environment). `cedd511` followed at 12:02 and made git ignore the two packs. redo3 was pushed, and the working tree was clean at the end.
+- **Decided.** The packs are Fab content that may not be redistributed, the repository is public, and they would have added about 4.3 GB to about 6 GB of LFS. Talal said "just add to gitignore".
+- **Left open.** A fresh clone must reimport both packs from Fab, or the ice cliff and rock props lose their materials.
+
+### CPU profile during play
+
+2026-10-19 to 2026-10-23 · no branch, the cvars in git as `e5d0fec` · [[Redo3 Threads#CPU profile during play|full thread record]]
+
+- **Asked.** "run cpu profiler when i Next play in editor and list the top events during gameplay taking the most computation". On 2026-10-22 Talal asked for a fresh profile, said "the problem is with the bottom bridges, may be the bottom bridges GCs are too heavy", and asked why PIE keeps lagging after the first run "even if I close and play again without restarting the editor". Talal also asked about that morning's crash and what the suggested cvars do, and then said "Yes add all the variables to the ini".
+- **Built on Talal's PC.** CPU traces through the editor's trace control port (channels cpu, frame, bookmark, log and region; `20261020_065642.utrace` and `20261023_065646.utrace`), read with headless Unreal Insights, and live VRAM logging over several PIE runs. It added `r.Vulkan.EvictionLimitPercentage=100`, `r.Streaming.PoolSize=500` and `r.RenderTargetPoolMin=100` under `[SystemSettings]` in Talal's `DefaultEngine.ini`, uncommitted; `e5d0fec` commits them.
+- **Measured.** Profile 1 (10-20): 207 s with 3,445 frames and 60.8 ms per frame on the game thread, led by waiting on Chaos physics (17.3 ms, about 160 live debris GCs), the render thread (6.6 ms) and the falling pillars (6.4 ms). Profile 2 (10-23): 184 ms per frame, stuck in Vulkan allocation, with 378 "Failed to allocate Device Memory" warnings. In five back-to-back pairs the second PIE ran 2.5 to 4x slower.
+- **Found.** Past 70% VRAM the Vulkan RHI puts every new texture in system RAM and only stops below about 42%, which the idle editor never reaches (`VulkanMemory.cpp`, lines 2980 to 3008). Talal confirmed it with `r.Vulkan.EvictionLimitPercentage 100`. The bridges were ruled out as the VRAM cause, though the stone bridge GCs cost frame time. The 07:11 crash on 10-23 was an engine assert in the Dataflow editor teardown.
+- **Published.** `PIE_CPU_Profile_2026-10-20.md`, `PIE_CPU_Profile_2026-10-23.md` and `PIE_Second_Run_Lag_2026-10-23.md` ([[Redo3 Files - Profiling Reports]]).
+- **Left open.** The 10-20 fixes were not made in this thread. What holds 1.1 to 1.5 GB of VRAM after PIE stops was not named, because the memory dumps it asked for never came. The 10-20 report inferred that `BrokenPropImpulse` was never applied, but the code uses it as the debris GC's initial velocity.
+
+### Add far-break ISMs for distant tiles
+
+2026-10-24 to 2026-10-25 · nothing committed in the thread; the work is in the 2026-11-15 batch · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
+
+- **For this page.** Answered the LOD question with a doc and two measured playtests: StartupMap was GPU-bound at about 64 ms, and hiding every instanced mesh saved 37 to 40 ms ([[Redo3 Artifact - Hex platforms - LODs vs switching instances off]]). Its optimisation pass took GPU time from 60 to 68 ms down to 33 to 36 ms.
+- **Found and fixed.** DPMS screen blanking after 10 minutes made the graphics driver drop Unreal's GPU and crash the editor. The fix was `xset s off -dpms` while the editor runs, with the 600 s timeout restored afterwards.
+- **Decided.** Talal asked to be told before each playtest and to keep an eye on memory, so the thread ran one reader at a time and checked free RAM.
+
+### Fix and extend the hex ink lines
+
+2026-10-25 to 2026-11-06 · no branch, committed in the 2026-11-15 batch · [[Redo3 Threads#Fix and extend the hex ink lines|full thread record]] · main page [[Redo3 Hex Look and Atmosphere]]
+
+- **For this page.** Talal's rules for the material work included comment boxes and named reroutes, a backup of the level and of every iteration, a sleep block, and Unreal closed when not in use. The Python material API cannot make real comment boxes, link named reroutes, add Set Material Attributes pins or move the root node, so the thread wrote the six `Aura.Mat*` commands in `AuraMaterialGraphCommands.cpp` (in git as `ce1125d`).
+- **Problems.** Two Python calls crashed the editor: a SIGSEGV in `UMaterialEditingLibrary::GetMaterialPropertyInputNode`, and an assert on a PNG export of an EXR. Its `pt_guard.py` blocks both, and a crash watchdog relaunched the editor and was paused whenever Talal used it. Talal's idle editor launched from Rider (PID 12419) blocked the work; the PC's safety check refused to close an editor the session had not started, so Talal asked for it to be killed, and it stopped cleanly with nothing saved.
+- **Left open.** The comment boxes and named reroutes in `M_HexGroundFog` and `M_Mist_HexFog` still need tidying with `Aura.MatResizeComment` and `Aura.MatLinkReroutes`.
+
+### Build full main menu system
+
+2026-10-30 · PR #2, merged locally on 2026-11-15 as `a22e41b` · [[Redo3 Threads#Build full main menu system|full thread record]] · main page [[Redo3 Menus and Settings]]
+
+- **For this page.** `c4b51bd` added the `Slate`, `SlateCore` and `EngineSettings` modules to `Aura.Build.cs`, set `GameUserSettingsClassName` to `UMyGameUserSettings` in `DefaultEngine.ini`, and turned on `bEnableUserSettings` in `DefaultInput.ini` for key rebinding. On Talal's PC the clang build also needed `CoreOnline` (`f2ddd92`).
+
+### Set up Blender MCP and model airship
+
+2026-10-30 to 2026-11-29 · `b895169` straight on redo3, then branch `claude/project-thread-0emzt1`, PRs #16, #19, #20 and #22 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main pages [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]]
+
+- **Asked (for this page).** "download everything needed to set up mcp with blender on my PC and set it up", then "model a game ready asset" of Leo Li's yellow sky-pirate airship, with "textures that can be imported in unreal" instead of procedural materials.
+- **Built on Talal's PC.** It found Blender 4.5.3 in OldDownloads, installed uv 0.13.6 into `~/.local/bin` without sudo, installed and enabled the blender-mcp addon (published as mcp-for-blender 2.2.6) after backing up the Blender prefs, registered the MCP server with Claude Code at user scope with `DISABLE_TELEMETRY=true`, and put `blender` on PATH. The static ship of 10-30 and 10-31 was exported as `SM_Airship.fbx` and imported into `/Game/Assets/MyShip` by a background Unreal process, so Talal's open editor was not touched (`b895169`).
+- **Tested.** From 2026-11-22 the drivable ship was built in the `_AirshipWork` clone under the shared lock. `8f01bca` committed the editor scripts and PIE harness, `d91215e` the offline flight bench and `ea3b3a1` the round 2 harness. Its `launch.sh` starts the test editor without the MCP server, because Talal's own editor may hold port 8000.
+- **Problems.** The test editor crashed twice on 2026-11-25, at 02:31 and 08:05: the turret effects script made about 530 Niagara editing calls that each leak about 25 MB, the editor reached 16 GB, and it took the Claude app down with it. The script was cut to targeted edits, and since `ea3b3a1` the test editor runs in a systemd scope capped at 13 GB. "The host's gun hits nothing" turned out to be the harness sending both players' clicks to one window.
+
+### Build material from ArtStation reference
+
+2026-10-31 to 2026-11-05 · no branch, committed in the 2026-11-15 batch and as `1e23b9d` · [[Redo3 Threads#Build material from ArtStation reference|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
+
+- **For this page.** Switched Nanite on (`r.Nanite.ProjectEnabled=True`) for the snow displacement along the bottom platforms' edges, the state that `82f5399` commits. Its `organize_pillar_mat.py` laid out `M_SmallPillarLines` (12 comment boxes, 16 named reroutes) with an editor-only C++ helper for comment boxes and reroute links; the record does not name the helper, and the `Aura.Mat*` commands are the editor-only code in git that does both. It added the i3 rule `assign [class="(?i)^blender"] workspace 1`, so Blender stays off the Unreal capture workspace, with a backup at `~/.config/i3/config.bak-before-blender-assign`.
+- **Problems.** The ArtStation page returned 403, so Talal pasted the maps, and the `T_GlacierIce_*` textures were held back until the licence question was answered (then pushed as `1e23b9d`). On 11-05 the PC crashed from low memory, Unreal asserted when a script deleted `M_Pillar2`'s snow nodes, and after the PC slept the GPU device was lost on wake, which closed Unreal.
+
+### Model, rig and export the burrower creature
+
+2026-11-05 to 2026-11-29, this page's part 2026-11-21 to 11-29 · branch `claude/project-thread-78otz4`, PRs #8, #14 and #23 · [[Redo3 Threads#Model, rig and export the burrower creature|full thread record]] · main page [[Redo3 Burrower]]
+
+- **For this page.** `a414ca9` (2026-11-21 16:45) added `AIModule` to `Aura.Build.cs` and `ControlRigPhysics` to `Aura.uproject`, and `7fa2585` the `SourceArt/Burrower` folder. All editor work ran in `_BurrowerWork`, a clone with its LFS objects hard-linked from AuraRedo3, because Talal's AuraRedo3 had uncommitted edits. `5d5f2bc` (2026-11-22 00:45) committed the first harness (`launch.sh`, `inbox.sh`, `pt_boot.py`, `pt_guard.py` and `pie/bw_pie_test.py`); `dbdf818` made `inbox.sh` never leave a request behind, after a stale quit request ran at a later editor start; and `4c724ee` (18:10) added `lock.sh`, after the coordinator saw release lines with no matching take.
+- **Problems.** An open Animation Blueprint editor crashed Unreal at shutdown, so `quit_and_release.sh` closes the Burrower editors first. Test players kept dying in the orbit runs because the swarm shot them, so the harness keeps them alive. For the PR #23 update the PC's safety check would not change Talal's tree on a card tap alone, so the thread backed up the 20 modified files and Talal ran the update script.
+- **Left open.** The `_BurrowerWork` clone and the backups `_AuraRedo3_backup_20261121T224938Z` and `_AuraRedo3_backup_20261129T035043Z` can be deleted once Talal is happy with the result.
+
+### Push local changes to GitHub
+
+2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l`, then redo3 fast-forwarded to `1e23b9d` · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
+
+- **Asked.** Push every local, uncommitted change in Talal's AuraRedo3 (`/mnt/new_partition/UnrealProjects/AuraRedo3`) to GitHub "with proper commits and comments".
+- **Built.** It sorted about 440 changed files by system. First it merged three Claude branches that had never been merged locally: `a22e41b` (MainMenu3, PR #2), `8874616` (tile props 3) and `69cdf95` (pillar turn). Then came 31 topic commits, all stamped 2026-11-15 14:18, from `9dd0d5d` to `32a308e`; six are on this page (`e5d0fec`, `ce1125d`, `02703a2`, `b895169`, `82f5399` and `cd6db8b`). It added 9 code comments and fixed one that named a function that does not exist.
+- **Published.** It pushed `claude/project-thread-weyt5l` with 308 LFS objects (288 MB). After Talal answered the licence questions ("1. yes 2.yes 3. ok"), it pushed the glacier textures as `1e23b9d`, and redo3 on GitHub was fast-forwarded to it, which also closed PR #2 as merged.
+- **Decided.** 49 backup and test copies stayed untracked on purpose. The bottom pillar GC files staged by the "Overlapping Geometry Collections" thread were left alone, and that thread waited for this push. A sleep block request that reached it only through the coordinator was not acted on, because it was not in Talal's own words.
+- **Left open.** On 11-21 the coordinator relayed Talal's ask for a document of every change since `fc9a077`, which became these pages. It had not started when the record ends.
+
+### sentinel swarm waves
+
+2026-11-15 to 2026-11-29 · branches `claude/project-thread-mwyd6w` and `claude/project-thread-8slvix`, PRs #3, #6, #7, #9 to #12 and #21 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[MechSentinel Index]]
+
+- **For this page.** `8dce75b` (2026-11-15 14:14) enabled `MassGameplay` and added the seven public Mass modules to `Aura.Build.cs`. `d1b8b03` (14:27) added `SourceArt/MechSentinel`, made by a Blender script run in the cloud; its `.gitattributes` turns LFS off for the PNG and FBX files, because that session could not reach the LFS server. `6d1bd6b` (21:30) added `Config/DefaultMass.ini` and `UMechSentinelReplicationProcessor`, because the UE 5.8.2 Mass replication processor asserts once a client connects.
+- **Problems.** Assets and tests ran in the clone `_MechSentinelAssetsCommit`, which lacks the two ignored Fab packs (about 323 load errors in StartupMap) and where the DarkerNodes plugin rewrites 4 of its own materials at every start; those 4 files were never committed. The PC's safety check refused pushes and fast-forwards of Talal's tree when the approval came through the agent, so Talal ran `update_redo3.sh` and `update_redo3_pr7.sh` by hand. From 2026-11-21 it shared Unreal with the Burrower thread, and later the platform collapse and airship threads, through `.ue_lock`; from 2026-11-27 the threads ran one at a time.
+
+### Keep PC awake until tasks finish (1st)
+
+2026-11-21 · no code · [[Redo3 Threads#Keep PC awake until tasks finish (1st)|full thread record]]
+
+- **Asked.** "block sleep until tasks done", while the swarm and Burrower threads were working.
+- **Built on Talal's PC.** A `systemd-inhibit` block for sleep and idle in block mode, listed as "Claude (MechMania)", PID 33142. No permanent power settings were changed; `kill 33142` would release it.
+- **Problems.** The PC rebooted at about 19:47 (11:47 UTC), which ended the block; the coordinator noticed, and the 2nd thread started a new one. The screen still blanked after 10 minutes, which does not stop running work.
+
+### Keep PC awake until tasks finish (2nd)
+
+2026-11-21 · no code · [[Redo3 Threads#Keep PC awake until tasks finish (2nd)|full thread record]]
+
+- **Asked.** After the reboot Talal asked for fresh sessions ("just start fresh sessions"), so the block had to be started again.
+- **Built on Talal's PC.** It checked that PID 33142 was gone, then started a new `systemd-inhibit` block, PID 14859, for suspend, idle sleep and the lid switch. No Unreal or AuraRedo3 files were touched.
+- **Left open.** `kill 14859` once the tasks were done. The restart on 2026-11-22 ended it instead.
+
+### Keep PC awake until tasks finish (3rd)
+
+2026-11-22 · no code · [[Redo3 Threads#Keep PC awake until tasks finish (3rd)|full thread record]]
+
+- **Asked.** At 15:38, after a usage limit and a PC restart: "block sleep again and make all the working threads coordinate with the editor and in general".
+- **Built on Talal's PC.** Through a Remote Control session, a detached `systemd-inhibit` blocker (sleep and idle in block mode, running `sleep infinity`) as PID 22946 at 15:40, and PID 11104 after another restart at 21:42.
+- **Decided.** The coordinator handled the editor part in the project chat: the Burrower, sentinel swarm, double jump, airship and small-platform destruction threads were told to run one Unreal editor at a time through the shared `.ue_lock`. At that moment no editor was running and about 15 GB of memory was free.
+- **Problems.** The thread resolved itself after the first blocker, and the coordinator reopened it twice: for a lock check and after the second restart.
+- **Left open.** No release of PID 11104 is recorded, and the coordinator's 17:49 read-only check of the lock owner, the lock log, the running Unreal processes and free memory has no recorded answer.
+
+### Keep PC awake until tasks finish (4th)
+
+2026-11-24 to 2026-11-28 · no code · [[Redo3 Threads#Keep PC awake until tasks finish (4th)|full thread record]]
+
+- **Asked.** At 20:20 on 11-24: "block sleep until all work is done". The coordinator scoped it to the beam splash and airship threads, and later relayed Talal's asks to block sleep again until all threads were done.
+- **Built on Talal's PC.** PID 27637 at 20:22 (sleep, idle and the lid, with a 24 h ceiling). After that blocker died with a Claude app restart, the `claude-keepawake` systemd user service (PID 114422) at 07:54 on 11-25, which survives app restarts; it was released at 13:39. Then PID 14768 at 10:01 on 11-27 with a 48 h limit, and PID 36869 after the PC restart at 16:52 on 11-28, also with 48 h.
+- **Decided.** "All work" was read literally: the block stays on until any thread that starts before the named ones finish is done too. It was released early on 11-25 because Talal had paused the airship work for the usage limit and nothing was running; a fallback would have ended it at 14:39 anyway.
+- **Left open.** No release of PID 36869 is recorded; its 48 h limit ends it about 2026-11-30 16:52.
+
+### Add beam splash damage and effects
+
+2026-11-24 to 2026-11-29 · branch `claude/project-thread-3mmyku`, PRs #18, #24 and #25 · [[Redo3 Threads#Add beam splash damage and effects|full thread record]] · main page [[Redo3 Beam Splash]]
+
+- **For this page.** Each round was built in its own clone, `_BeamSplashWork`, under the shared `.ue_lock`, and tested in PIE on `L_MechSentinelDemo` (solo and a 2-player listen server) with a Python harness. `b06b7e9` (2026-11-29 12:00) committed that harness, with `PIE_RESULTS.md` and screenshots: shell scripts copied from the airship harness (`launch.sh` with the 13 GB cap), a copy of the Burrower's `lock.sh`, and a `build.sh` that only builds while the lock is held. `34c1bf8` reads the arc particles through a sim cache capture, because UE 5.8 dropped `GetNiagaraParticlePositions_DebugOnly`.
+- **Problems.** On 2026-11-27 the coordinator paused the thread, because Talal wanted threads run one at a time. Each update of Talal's tree came after a backup folder per PR (`_pr18`, `_pr24` and `_pr25`).
 
 ## Artifacts and files
 
@@ -521,7 +1005,7 @@ See [[Redo3 Branches and PRs]].
 - With the eviction limit at 100, expect more "Failed to allocate" warnings when VRAM is full. The report also listed fixes that are not in the config: Scalability High in the editor, `r.Shadow.Virtual.MaxPhysicalPages=2048`, `r.TSR.History.ScreenPercentage=100` and `r.Streaming.DropMips=2`.
 - The Dataflow editor teardown assert is an engine bug: close GC editor tabs before quitting the editor.
 - The four `(copy)` source files are still tracked.
-- `Saved/tmpcheck.txt`, a scratch file from the Nanite research, was left on Talal's PC for him to delete.
+- `Saved/tmpcheck.txt`, a scratch file from the Nanite research, was left on Talal's PC to delete.
 - `PCGNiagaraInterop` is enabled, but no thread records a graph that uses it.
 - The two `DefaultMass.ini` sections should go once the engine's Mass replication processor is fixed.
 - Static `SM_Airship`: the silhouette outlines need an outline post-process in Unreal, the comic lines get ragged up close (about 39 pixels per metre), and only about 46% of the 4K texture is used. The drivable ship shows `SK_Airship` instead (its open items are on [[Redo3 Airship Model and Rig]]).
