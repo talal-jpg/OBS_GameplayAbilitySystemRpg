@@ -12,49 +12,82 @@ The first version of these notes stopped at `2c7d311` (PR #8, 2026-11-22 06:48).
 
 ## Mind map
 
+Everything on this page in one map: the ways work reached `redo3`, every branch and pull request, the merge commits, the two long-lived branches and what is still open. The tables below give the full branch names, commits and times.
+
 ```mermaid
 mindmap
   root((redo3 and its branches))
+    How work reached redo3
+      Straight commits
+      Merges on Talal's PC
+      Pull requests on GitHub
+      The 11-15 batch
+      main untouched at 8136fa2
     Straight on redo3
       Spell menu fixes
       Hex path and bridges
-      HexRadius scaling 6klx6h
-      Minimap fixes gbr4lv
-      Wooden bridge 6oj0y2
-      Stone bridges and tile props 2
-      Oct 18 push
-      Bridge collapse rbw5mj
+      HexRadius, also on 6klx6h
+      Minimap fixes, also on gbr4lv
+      PCG and wooden bridge, 6oj0y2
+      Stone bridges and props 2, 2426yz
+      10-18 push and Fab ignore
+      Bridge collapse, rbw5mj
       Hard landing afc2918
     Merged on the PC
-      Minimap 13pepw
-      Grapple swing 9166ug
-      Platform activation 8o9mos
-      Swing animation 99vjzu
-      Beam impacts 8c5juy and dii6qf
-      Tile props pca24g
-      Pillars face outward er95f6
-      MainMenu3 hlg7ft
+      10-10 minimap 13pepw
+      10-10 grapple swing 9166ug
+      10-10 activation 8o9mos
+      10-10 to 10-11 swing animation 99vjzu
+      10-11 beam impacts 8c5juy
+      10-16 tile props pca24g
+      11-15 MainMenu3, props 3, pillars
+    The 11-15 batch, weyt5l
+      Three old branches merged
+      31 topic commits at 14:18
+      Glacier ice 1e23b9d
+      redo3 fast-forwarded
     Pull requests
-      PR 1 hard landing, closed
-      PR 2 MainMenu3
-      PR 3 Mech Sentinel swarm
-      PR 4 respawn
-      PR 5 bottom pillar GC
-      PR 6 swarm crash fix
-      PR 7 segment waves
-      PR 8 Burrower
-    Batch push weyt5l
-      31 topic commits
-      Glacier ice textures
-      PR 9 to 12 sentinel numbers XP and orbit
-      PR 13 and 17 double jump
-      PR 14 and 23 Burrower updates
-      PR 15 collapse order
-      PR 16 19 20 22 airship and matches
-      PR 18 24 25 beam splash
-      PR 21 sentinel lanes
-    Not merged
-      059571e airship harness note
+      PRs 1 to 8
+        PR 1 hard landing, closed
+        PR 2 MainMenu3
+        PR 3 sentinel swarm
+        PR 4 respawn
+        PR 5 bottom pillar GC
+        PR 6 swarm crash fix
+        PR 7 segment waves
+        PR 8 Burrower
+      PRs 9 to 25
+        PR 9 to 12 sentinel updates
+        PR 13 and 17 double jump
+        PR 14 and 23 Burrower
+        PR 15 collapse order
+        PR 16, 19, 20, 22 airship
+        PR 18, 24, 25 beam splash
+        PR 21 sentinel lanes
+    46 merge commits
+      24 PR merges
+      12 branch merges on the PC
+      8 merges of redo3 into branches
+      e5ba6a5 PR B into the airship branch
+      a1f1cc2 joins beam splash copies
+    Long-lived branches
+      Burrower 78otz4
+        Separate project copy
+        From 21ba7cc, before PR 7
+        dacbbda, no conflicts
+        PRs 8, 14 and 23
+      Airship 0emzt1
+        PR 16 pawn and controls
+        PR 19 turrets and crew
+        PR 20 matches and lobby
+        PR 22 round 3 ship
+        059571e not merged
+    Open items
+      059571e, no PR or PIE run
+      q3b3hx can be deleted
+      Merged branches still on origin
+      Burrower work copy and backup
+      main still at 8136fa2
 ```
 
 ## How it fits together
