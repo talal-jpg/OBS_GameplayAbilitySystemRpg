@@ -6,7 +6,7 @@ AuraRedo3 · redo3 · 17605e3..67ba819 · 2026-10-03 to 2026-11-29
 
 Neighbouring hex platforms on the endless path are joined by bridges. A server-only world subsystem, `UMyHexBridgeSubsystem`, collects the platforms as the segment PCG graph spawns them, plans which open tile sides to join, and spawns one replicated `AMyHexBridge` per bridge. Each bridge is a spline from one edge tile's open side to the other's plus a PCG component, which builds the bridge locally on every machine: a wooden bridge with end towers (`PCG_Bridge`) on the upper chain (and between the chains when cross-chain bridges are on), and a stone bridge (`PCG_Bridge2`) between two lower-chain platforms. A platform may only start collapsing once its bridges exist, and when an end tile breaks the bridge falls apart from that end, stone into Geometry Collections and wood into physics meshes. Since PR #23 a Burrower whose body touches any piece of a bridge brings the whole bridge down, from the touch point both ways, and the planner never builds a bridge on those two edges again.
 
-Talal's asks, in order: on 2026-10-05 "the placement of bridges does not seem natural at all, please fix it and can revise the logic also by which the platforms are paired" ("do rewriting with ultra effort"); on 2026-10-07 rails that follow the spline and "a scaling factor that scales the whole system of Hexplatform and bridge spawning"; on 2026-10-13 a wooden bridge from two reference images with supports only at the ends; on 2026-10-17 a stone bridge that looks natural, straight on the bottom chain, with the dip kept on top bridges; on 2026-10-22 stone bridges three times as wide that break into Geometry Collections "from the side whose tile broke first", and top bridges that do the same with simulated static meshes; on 2026-10-31 the stone bridge back at its narrow v1 width with torches at both ends; and on 2026-11-01 torches that keep their light but lose the fire. On 2026-11-27, in the Burrower thread, he asked that "as soon as burrower overlaps any part of the bridge the whole bridge should also collapse".
+Talal's asks, in order: on 2026-10-05 "the placement of bridges does not seem natural at all, please fix it and can revise the logic also by which the platforms are paired" ("do rewriting with ultra effort"); on 2026-10-07 rails that follow the spline and "a scaling factor that scales the whole system of Hexplatform and bridge spawning"; on 2026-10-13 a wooden bridge from two reference images with supports only at the ends; on 2026-10-17 a stone bridge that looks natural, straight on the bottom chain, with the dip kept on top bridges; on 2026-10-22 stone bridges three times as wide that break into Geometry Collections "from the side whose tile broke first", and top bridges that do the same with simulated static meshes; on 2026-10-31 the stone bridge back at its narrow v1 width with torches at both ends; and on 2026-11-01 torches that keep their light but lose the fire. On 2026-11-27, in the Burrower thread, Talal asked that "as soon as burrower overlaps any part of the bridge the whole bridge should also collapse".
 
 State now (origin/redo3): all of it shipped. The planner is the path-flow rewrite of `e7a2588` with lengths scaled by `HexRadius`, the stone bridges are back at v1 width with their own GCs and end torches (`0cc1993`), the torches have no Niagara fire (`08a123a`), and the settings in `DefaultGame.ini` are Talal's tuning plus the 2026-11-15 hunk that turned debug drawing and cross-chain bridges off. PR #23 (merged 2026-11-29 11:49) added `AMyHexBridge::CollapseWholeFrom`, a replicated whole-bridge collapse that reuses the end-tile collapse, an exact piece test the Burrower calls (`FindGeometricTouch`) and the planner's blocked edges ([[#Whole-bridge collapse on a Burrower touch]]). `PCG_Bridge` and `PCG_Bridge2` are binary assets, so their node detail here comes from the commit messages and the thread notes.
 
@@ -664,7 +664,7 @@ Built on 2026-10-17 by the "Overlapping Geometry Collections" thread from the ha
 - **3x (2026-10-22, `8d98fd7`).** Talal asked for bottom bridges three times as wide with fractured meshes. The thread made `SM_Bridge2_Span_01_W`, `SM_Bridge2_Span_02_W` and `SM_Bridge2_Landing_W` (Y x3), spread the lateral offsets, walk colliders and depth rocks x3, added denser depth rocks and more snow, and fractured the 11 stone meshes into GCs (`GC_Bridge2_Span_01_W`, `GC_Bridge2_Span_02_W`, `GC_Bridge2_Landing_W`, `GC_Boulder_01`, `GC_Cliff_02` to `GC_Cliff_05`, `GC_Snow_Pile`, `GC_Snow_Pile_03`, `GC_Snow_Pile_04`).
 - **The catch.** The planner still spaced bridge ends for the old width (`MinEndSpacingRadii` is 3 HexRadius), so two 8.7 m decks leaving one platform could overlap. The CPU profile of 2026-10-23 also found a stone collapse spawned about 87 debris actors and 8.9 million triangles, 72% of them from the depth rocks.
 - **Lighter GCs (2026-10-24, committed in `3d05747`).** The 11 GCs were rebuilt from `*_Lite` render-LOD copies in `Props/Bridge2/GCSource` with box implicits, and the debris limits above were added.
-- **Back to v1 (2026-10-31, committed in `0cc1993`).** Talal asked to "fix the bottom bridge to the v1 narrower mode and replace all SMs and GCs spawns". The "Restore narrower v1 bottom bridge" thread found what v1 meant and, at his request, handed the job to the thread that built the wide version. `PCG_Bridge2` went back to `SM_Bridge2_Span_01/02` and `SM_Bridge2_Landing` at v1 spacing, the fog-fade material moved to the slot that renders (the narrow meshes have an extra slot), and `GC_Bridge2_Span_01`, `GC_Bridge2_Span_02` and `GC_Bridge2_Landing` were fractured from light copies of the narrow meshes. `BP_MyHexBridge2` breaks into them and writes the deck spline ends to custom primitive data for the fog fade (its `ApplyDeckFogData`). The `_W` meshes and their GCs are still in the project, unused.
+- **Back to v1 (2026-10-31, committed in `0cc1993`).** Talal asked to "fix the bottom bridge to the v1 narrower mode and replace all SMs and GCs spawns". The "Restore narrower v1 bottom bridge" thread found what v1 meant and, at Talal's request, handed the job to the thread that built the wide version. `PCG_Bridge2` went back to `SM_Bridge2_Span_01/02` and `SM_Bridge2_Landing` at v1 spacing, the fog-fade material moved to the slot that renders (the narrow meshes have an extra slot), and `GC_Bridge2_Span_01`, `GC_Bridge2_Span_02` and `GC_Bridge2_Landing` were fractured from light copies of the narrow meshes. `BP_MyHexBridge2` breaks into them and writes the deck spline ends to custom primitive data for the fog fade (its `ApplyDeckFogData`). The `_W` meshes and their GCs are still in the project, unused.
 
 ### Torches
 
@@ -681,7 +681,7 @@ The planner of `17605e3` gave a straight bridge to every pair of platforms withi
 - Two short PIE runs captured 308 platforms and the 500 bridges the old logic built. A Python simulator outside the project ported Unreal's Perlin noise, `BuildHexGrid` (307 of 308 platforms identical) and the bridge rules, and rebuilt all 500 bridges to the millimetre.
 - Four competing pairing designs were scored by three judges (path flow won 2 of 3, an organic curved design won the visual judge), merged, checked by a critic, ported to C++ and reviewed; three medium logic issues were fixed. The critic's find, a segment bridged in two batches never re-checking its first-batch bridges, became `bRevalidateBridges`.
 - Against the old logic on Talal's level: 0 vs 82 crossing bridges, 0 vs 83 bridges passing over another platform, at most 6 vs 17 bridges on one platform, 0 vs 53 bridges between the chains, and both chains fully reachable (the old logic split the upper chain in 3).
-- Accepted trade-off: about 30% of platforms, mostly small side ones, end up with one bridge (89 dead ends against 35). The old logic also built about 50 steep ramps between the chains by accident; the new one builds none by default (`bAllowCrossChain` false), and Talal did not say whether he wanted a few.
+- Accepted trade-off: about 30% of platforms, mostly small side ones, end up with one bridge (89 dead ends against 35). The old logic also built about 50 steep ramps between the chains by accident; the new one builds none by default (`bAllowCrossChain` false), and Talal did not say whether a few were wanted.
 
 ## HexRadius scaling
 
@@ -749,7 +749,7 @@ Seventeen threads built, tuned, measured or committed the bridges, oldest first.
 
 ### Mind map of hex collapse changes
 
-2026-10-04 · [[Redo3 Threads#Mind map of hex collapse changes|full thread record]]
+2026-10-04 · [[Redo3 Threads#Mind map of hex collapse changes|full thread record]] · main page [[Redo3 Hex Path and Ranking]]
 
 - **For this page.** Replayed the earlier session's 22 uncommitted edits on `9c04634` and mapped them in [[Redo3 Artifact - Lead-Landing Collapse Map]]. The bridge parts: `ProcessPendingPlatforms` calls `NotifyBridgesReady()` instead of `StartCollapsing()` (the root cause of platforms collapsing about 0.1 s after spawning); a bridge binds to both end platforms' `OnEndPlay` and dies with either; platforms keep a list of their bridges so a player within 300 cm of one keeps both ends alive (the mid-bridge jump fix). All of it landed in `e7a2588`.
 
@@ -774,7 +774,7 @@ Seventeen threads built, tuned, measured or committed the bridges, oldest first.
 
 ### platform and bridge system uptill hex radius scale
 
-2026-10-07 to 2026-10-13 · [[Redo3 Threads#platform and bridge system uptill hex radius scale|full thread record]]
+2026-10-07 to 2026-10-13 · [[Redo3 Threads#platform and bridge system uptill hex radius scale|full thread record]] · main page [[Redo3 Hex Platform PCG]]
 
 - **Scaling.** Bridge lengths (`MaxEdgeGap`, `MaxBridgeLength`, `LoopMaxLength`, `IsletMaxLength`, `RouteMaxLength`, `MaxSplineDistanceJump` and the planner's horizontal constants) scale with `GetLengthScale()` (`a7bd059`); the trace offsets scale too after the radius 200 test found only 10 bridges (`55f9c66`); the unity build clash between the subsystem's trace constants and `MyHexBridgeBuilder.cpp` was fixed by qualifying them (`5bec016`). Radius 200 then gave 197 bridges with no fallback or rescue.
 - **Wooden bridge (`4c227a0`, 2026-10-13).** Built `PCG_Bridge` from two reference images with supports only at the ends that end inside the platform's edge pillar, plus `M_BridgeWood` and `B_BridgeTorchFire`, tested on straight, sloped and curved splines. The editor ran out of memory twice (Rider about 6 GB and the editor about 12 GB of 23 GB).
@@ -789,7 +789,7 @@ Seventeen threads built, tuned, measured or committed the bridges, oldest first.
 
 ### Overlapping Geometry Collections
 
-2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]]
+2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]] · main page [[Redo3 Hex Tile Props]]
 
 - **Asked (bridge parts).** A stone bridge that should look natural, straight stone bridges on the bottom chain (a `bIsBottomBridge` flag), the dip kept on top bridges without bad bends, sunken edge rocks and landings, and landings that do not hang over the void.
 - **Built.** `PCG_Bridge2`, the `Props/Bridge2` meshes and `BP_MyHexBridge2` from the hall span in FrozenNorse's `L_Showcase` (`669297e`), reworked after Talal found it "not looking natural"; `bIsBottomBridge` and `BottomBridgeClass` with the dip moved into `ApplyEnds` as `SagRatio` on a split cubic, because the inserted point made S-bends (`de9336e`); `World_Bridges` selecting every `MyHexBridge` (`86539d1`); edge stones set into the deck (`2b8f15a`); landings sunk and kept on the tile, then the narrow landing Talal chose on a card (`ccb8ddf`, `19f78da`).
@@ -817,7 +817,7 @@ Seventeen threads built, tuned, measured or committed the bridges, oldest first.
 
 ### Add far-break ISMs for distant tiles
 
-2026-10-24 to 2026-10-25 · committed 2026-11-15 in `3d05747` · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]]
+2026-10-24 to 2026-10-25 · committed 2026-11-15 in `3d05747` · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
 
 - **For this page.** In the optimisation pass: `DebrisMaxDepth`, `DebrisMinRadius`, `MaxDebrisPieces`, `bDebrisCastShadow` and `MaxDrawDistance` on the bridge (no debris from stone pieces more than 6 m below the deck or smaller than 60 cm, at most 24 pieces per stone bridge and 40 per wooden one, drawn to 800 m), the 11 stone GCs rebuilt from `*_Lite` copies with box implicits, LODs on the wide meshes, and unshadowed torch lights with a 60 m draw distance.
 
@@ -898,12 +898,12 @@ Seventeen threads built, tuned, measured or committed the bridges, oldest first.
 
 - No clean close-up of the wooden bridge collapse was ever captured.
 - The unused 3x wide `SM_Bridge2_*_W` meshes and their GCs could be deleted.
-- Talal said he would check the stone bridge torch placement himself; no result is recorded.
+- Talal planned to check the stone bridge torch placement; no result is recorded.
 - The pure yellow torch light (255, 241, 0 at 100,000) is unchanged; the suggested warmer, weaker light was not applied.
 - Collapsing stone bridge pieces fall without the fog fade, which the atmosphere thread says needs a 2-line C++ change.
 - At angled bridges a corner of the stone landing can poke about 5 cm past the bevelled tile rim; trimming the width to 2.4 m would clear it.
 - `PCG_Bridge` was tested only between 3-ring platforms at HexRadius 300; its tower posts may poke out under small upper-chain platforms with thin edges.
-- The planner leaves more dead ends than the old logic (89 vs 35), no in-engine playtest result of the rewrite was reported in its thread, and Talal never said whether he wanted a few ramps between the chains.
+- The planner leaves more dead ends than the old logic (89 vs 35), no in-engine playtest result of the rewrite was reported in its thread, and Talal never said whether to build a few ramps between the chains.
 - The 2026-10-20 profile's suggestion to turn off collision on the wooden bridge cubes was not made in that thread, and no later thread records it.
 - Talal's unconnected Add node is still in `PCG_SplineISMs`, and the backup `PCG_SplineISMs_BeforeTangentOffset` is kept.
 - The `SelectLeadPawn` header comment is out of date (see Gotchas).
@@ -925,6 +925,6 @@ Seventeen threads built, tuned, measured or committed the bridges, oldest first.
 - [[Redo3 Engine Tools and Assets]]: the profiling and Vulkan findings.
 - [[MechSentinel Movement and Avoidance]]: what the swarm steers around.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].
-- Talal's notes: [[HexPlatform]] (how a platform builds its grid and activates its tiles on the server), [[05-10-2026]] (his to-do "fix bridge building logic, keep optimized", crossed off), [[12-10-2026]] ("bridges pcg", crossed off), [[StoneBridge]] (three pasted bridge reference images, 2026-10-13).
+- Talal's notes: [[HexPlatform]] (how a platform builds its grid and activates its tiles on the server), [[05-10-2026]] (Talal's to-do "fix bridge building logic, keep optimized", crossed off), [[12-10-2026]] ("bridges pcg", crossed off), [[StoneBridge]] (three pasted bridge reference images, 2026-10-13).
 
 [[Redo3 Hex Platform PCG]] ← → [[Redo3 Path Paving]]

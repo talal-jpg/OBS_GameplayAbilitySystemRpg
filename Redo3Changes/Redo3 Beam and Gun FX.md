@@ -732,7 +732,7 @@ Ten threads, oldest first. Each entry says where its work landed. The full recor
 
 ### Commit and push current state
 
-2026-10-06 · on redo3 as `e7a2588` · [[Redo3 Threads#Commit and push current state|full thread record]] · main page [[Redo3 Hex Bridges]]
+2026-10-06 · on redo3 as `e7a2588` · [[Redo3 Threads#Commit and push current state|full thread record]]
 
 - **For this page.** "commit and push current state with detailed commit message": 54 files in `e7a2588`, among them the damage numbers (`MyAttributeSet.cpp`, both controllers, the `NiagaraDamageNumbers` folder with backups) and the muzzle smoke (`NS_MuzzleFlash`, its backup, `M_SmokeRibbon_Wisp`, `NS_GunWispySmoke`, `PS_Fire_Explosion_Niagara`).
 
@@ -772,7 +772,7 @@ Ten threads, oldest first. Each entry says where its work landed. The full recor
 
 ### sentinel swarm waves
 
-2026-11-15 to 2026-11-29 · PR #6, #9 and #10 for this page · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[Redo3 Mech Sentinel Updates]]
+2026-11-15 to 2026-11-29 · PR #6, #9 and #10 for this page · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main pages [[MechSentinel Index]] and [[Redo3 Mech Sentinel Updates]]
 
 - **For this page.** PR #6 made `GA_GunShoot` damage Mech Sentinels with a capsule sweep on the server; PR #9 (`72e821e`) moved the damage number write into `WriteDamageNumber` and batched sentinel numbers; PR #10 (`9cbedcf`) answered Talal's question why `GE_GunShootDamage` did not change sentinel damage, by reading the base damage from `DamageEffectClass`.
 - **Left open.** `GE_GunShootDamage` is 1 in git; Talal's 1000 is a local change.

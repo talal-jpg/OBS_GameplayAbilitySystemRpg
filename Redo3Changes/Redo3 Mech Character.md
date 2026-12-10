@@ -689,7 +689,7 @@ Thirteen threads, oldest first. Most of the mech's death and respawn effects cam
 
 ### Recent CR_Mech changes
 
-2026-10-10 · on redo3, no new commit · [[Redo3 Threads#Recent CR_Mech changes|full thread record]] · main page [[Redo3 Mech Swing Animation]]
+2026-10-10 · on redo3, no new commit · [[Redo3 Threads#Recent CR_Mech changes|full thread record]]
 
 - **For this page.** Found the one real change in a 12:43 save of `CR_Mech` (a deleted getter, inferred to read `PhysicsStateSetDuration`) by comparing bytes with `e97868b`, and restored the committed copy with git once the editor was closed, keeping the 12:43 copy in `Saved/Backup/ClaudeRestore`.
 
@@ -738,7 +738,7 @@ Thirteen threads, oldest first. Most of the mech's death and respawn effects cam
 
 ### Set up Blender MCP and model airship
 
-2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, PR #16 and PR #20 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main page [[Redo3 Airship Model and Rig]]
+2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, PR #16 and PR #20 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main pages [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]]
 
 - **For this page.** `fedfc4e` (PR #16) guards shared code against a controller whose pawn is the airship ([[#Non-character pilots]]); PR #20 added the spawn protection and lobby damage gates in `UMyAttributeSet` and the match respawn spots in `FindRespawnSpot` ([[Redo3 Matches and Lobby]]).
 - **Left open.** XP that arrives while piloting is dropped, and there are no XP or damage numbers while flying.
@@ -761,7 +761,7 @@ Thirteen threads, oldest first. Most of the mech's death and respawn effects cam
 
 ### sentinel swarm waves
 
-2026-11-15 to 2026-11-29 · PR #3, #4 (merge), #11 and later · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[Redo3 Mech Sentinel Updates]]
+2026-11-15 to 2026-11-29 · PR #3, #4 (merge), #11 and later · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main pages [[MechSentinel Index]] and [[Redo3 Mech Sentinel Updates]]
 
 - **For this page.** Merged the respawn PR #4. In PR #11 (`acc9404`) gave `BP_MyCharMech` `GA_ListenForAttribEvents`, because without it the mech ignored every XP event; Talal had uncommitted lighting-channel edits in the Blueprint and chose "take the PR's version", with a backup kept.
 - **Found.** In a listen server the second player cannot spawn in StartupMap once platforms cover the PlayerStart.

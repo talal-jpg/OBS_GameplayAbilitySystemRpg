@@ -707,7 +707,7 @@ Fifteen threads, oldest first. Most of the pillar work was done on Talal's PC be
 
 ### Overlapping Geometry Collections
 
-2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz`, PR #5 merged as `25efc1e` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]]
+2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz`, PR #5 merged as `25efc1e` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]] · main page [[Redo3 Hex Tile Props]]
 
 - **Asked (for this page).** On 2026-11-15, relayed from "Make hex platform bottom pillars breakable": GCs for the bottom pillars, activated like the top ones, multiplayer-safe, as a PR.
 - **Waited.** Held all project writes until the push thread had pushed Talal's local work up to `32a308e`, which already had the top pillar break (`613707b`), then built on it.
@@ -722,7 +722,7 @@ Fifteen threads, oldest first. Most of the pillar work was done on Talal's PC be
 
 ### CPU profile during play
 
-2026-10-19 to 2026-10-23 · answers and reports; the cvars in git as `e5d0fec` · [[Redo3 Threads#CPU profile during play|full thread record]]
+2026-10-19 to 2026-10-23 · answers and reports; the cvars in git as `e5d0fec` · [[Redo3 Threads#CPU profile during play|full thread record]] · main page [[Redo3 Engine Tools and Assets]]
 
 - **Asked.** Run the CPU profiler on the next PIE and list the top events; later a fresh profile, whether the bottom bridge GCs were too heavy, and why PIE keeps lagging after the first run.
 - **Measured.** A 207 s PIE (3,445 frames) at 61 ms a frame on the game thread: 17.3 ms waiting on Chaos (about 160 live debris GCs that never settle), 6.4 ms for about 82 falling `HexPillarRbd` pillars with 23 kinematic bodies each, 2.7 ms of platform timers, and PCG hitches up to 466 ms ([[#CPU profile findings]]). The 2026-10-23 profile ran at 184 ms, render-bound on Vulkan memory.

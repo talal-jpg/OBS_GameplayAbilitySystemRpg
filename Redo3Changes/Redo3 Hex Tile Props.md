@@ -598,7 +598,7 @@ Thirteen threads built, measured, explained or committed the tile props, oldest 
 
 ### Break effects only near the player
 
-2026-10-20 · no branch: a Remote Control session on Talal's PC, in git as `b5ff0ef` · [[Redo3 Threads#Break effects only near the player|full thread record]]
+2026-10-20 · no branch: a Remote Control session on Talal's PC, in git as `b5ff0ef` · [[Redo3 Threads#Break effects only near the player|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
 
 - **Asked.** Only spawn the broken tile animation and the prop GCs when the tile is within a distance of the locally controlled player.
 - **Built.** `BreakEffectsMaxDistance` (5000 cm) and `GetLocalPlayerDistance2D` (the pawn, or the camera without one). With no local player nothing spawns, which replaced the dedicated-server check in `BreakTileProps`. It compiled; it was not played or committed in the thread.
@@ -613,20 +613,20 @@ Thirteen threads built, measured, explained or committed the tile props, oldest 
 
 ### Hex grid instances face outward
 
-2026-10-20 to 2026-10-21 · branch `claude/project-thread-er95f6`, merged as `69cdf95` · [[Redo3 Threads#Hex grid instances face outward|full thread record]]
+2026-10-20 to 2026-10-21 · branch `claude/project-thread-er95f6`, merged as `69cdf95` · [[Redo3 Threads#Hex grid instances face outward|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
 
 - **For this page.** Turned every pillar so +X faces away from the centre (`6a10353`), while `BuildTileInfos` keeps an identity rotation for `LocalBounds` and actor-space `OpenSideBits`, so the tile data the scatter node reads did not change.
 
 ### Hex PCG graph walkthroughs
 
-2026-10-22 · documentation only · [[Redo3 Threads#Hex PCG graph walkthroughs|full thread record]]
+2026-10-22 · documentation only · [[Redo3 Threads#Hex PCG graph walkthroughs|full thread record]] · main page [[Redo3 Hex Platform PCG]]
 
 - **For this page.** After Talal switched it from the platform graph, wrote [[Redo3 Artifact - Tile Props PCG Walkthrough]]: `PCG_HexTileProps3` node by node, 122 nodes in 18 stages with 21 diagrams and the 5 cluster patterns, cross-checked against a graph dump.
 - **Found.** `Jitter_Flake` is not wired to `Spawn_Flake`, so no flakes spawn; spires, shards and clumps can move about 1.6 m sideways; `AttributeMathsOp_1` has no second input; the graph was not yet on redo3.
 
 ### Add far-break ISMs for distant tiles
 
-2026-10-24 to 2026-10-25 · no branch, in git as `3d05747`, `b5ff0ef` and `613707b` · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]]
+2026-10-24 to 2026-10-25 · no branch, in git as `3d05747`, `b5ff0ef` and `613707b` · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
 
 - **Measured.** Answered "LODs or switching instances off" with [[Redo3 Artifact - Hex platforms - LODs vs switching instances off]]: 21,648 ice, snow and path floor instances at 60.4M triangles, `SM_SnowMound_01` alone 6,358 instances.
 - **Built.** The optimisation pass: LODs at 100/50/25/10% on 21 prop and bridge meshes and props drawn to 600 m ([[Redo3 Artifact - Hex platform optimization - what changed]]); the fog and snow FX placed through `PCG_HexTileProps3`; and the far breaks for props, `FarPropMeshes` and the `Near`, `Far` and `RemoveOnly` modes, with the speed from the Z scale ([[Redo3 Artifact - Far-break ISMs]]).
@@ -654,7 +654,7 @@ Thirteen threads built, measured, explained or committed the tile props, oldest 
 
 ### Tune platform collapse and build order
 
-2026-11-01 to 2026-11-23 · branch `claude/project-thread-8j5n1r`, PR #15, merged as `7e9b39b` · [[Redo3 Threads#Tune platform collapse and build order|full thread record]]
+2026-11-01 to 2026-11-23 · branch `claude/project-thread-8j5n1r`, PR #15, merged as `7e9b39b` · [[Redo3 Threads#Tune platform collapse and build order|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
 
 - **Asked (for this page).** On 2026-11-22, build nearer platforms and their props first.
 - **Built.** `UMyHexTilePropsScheduler`, `RequestTileProps`, `RunQueuedTileProps` and `IsGeneratingTileProps` (`f98d37d`).

@@ -4,7 +4,7 @@
 
 0 artifacts · 1 shared-folder note (1 files)
 
-The images Talal attached to his messages in the project threads.
+The images Talal attached to messages in the project threads.
 
 ## Mind map
 

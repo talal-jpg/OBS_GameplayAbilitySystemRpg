@@ -808,7 +808,7 @@ Ten threads built or touched what this page describes, oldest first. The page it
 
 ### ASC tag changed delegate
 
-2026-10-10 · answer only, no code · [[Redo3 Threads#ASC tag changed delegate|full thread record]] · main page [[Redo3 Mech Swing Animation]]
+2026-10-10 · answer only, no code · [[Redo3 Threads#ASC tag changed delegate|full thread record]] · main page [[Redo3 Mech Character]]
 
 - **Asked.** "tag changed delegate on ASC in GAS what is it called".
 - **For this page.** Named `UAbilitySystemComponent::RegisterGameplayTagEvent` (bound with `AddUObject`, `NewOrRemoved` or `AnyCountChange`, `RegisterGenericGameplayTagEvent` for every tag) and pointed at the project's own uses for `State_Shooting` and `State_Boosting`. Another thread used the same call for `Event.Swing` about 27 minutes later (`3a3b09f`).
@@ -823,7 +823,7 @@ Ten threads built or touched what this page describes, oldest first. The page it
 
 ### Set up Blender MCP and model airship
 
-2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, PRs #16, #19 and #20 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main page [[Redo3 Airship Flight and Controls]]
+2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, PRs #16, #19 and #20 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main pages [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]]
 
 - **For this page.** Wrote `Docs/Airship/research_cpp.md`, whose section 1 maps the project's GAS ownership and damage pipeline and rejects a small airship attribute set in favour of `UMyAttributeSet` ([[#The airship]]).
 - **Built.** PR #16 (`e4c98b7`, `fedfc4e`): `AAirshipPawn` with its own ASC and set, `RefreshAbilityActorInfo` at every change of controller, `CancelPilotAbilities`, and the guards in shared code for a pilot whose pawn is not their character. PR #19 (`d670ae1`): `AAirshipTurret` with its own ASC, the crew share as specs from the ship's ASC, gunners as instigators, and the pilot's vitals read at exit instead of boarding. PR #20 (`1853bc6`, `53d7a06`): the spawn protection and lobby gates in `UMyAttributeSet`, the Burrower's level from the match difficulty, and fixed damage to team ships and turrets through their own ASCs.
@@ -846,31 +846,31 @@ Ten threads built or touched what this page describes, oldest first. The page it
 
 ### Push local changes to GitHub
 
-2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l` · [[Redo3 Threads#Push local changes to GitHub|full thread record]] · main page [[Redo3 Engine Tools and Assets]]
+2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l` · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
 
 - **For this page.** Committed the death delegate fixes from Talal's working copy as `9dd0d5d` in the 14:18 batch: null startup abilities skipped and `bIsDead` set on every machine.
 
 ### sentinel swarm waves
 
-2026-11-15 to 2026-11-29 · PRs #3, #6, #7, #9 to #12 and #21 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[Redo3 Mech Sentinel Updates]]
+2026-11-15 to 2026-11-29 · PRs #3, #6, #7, #9 to #12 and #21 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main pages [[MechSentinel Index]] and [[Redo3 Mech Sentinel Updates]]
 
 - **For this page.** `8dce75b` (PR #3): the server-only `AMechSentinelGASProxy` with its plain ASC, `UMechSentinelAttributeSet` and the `SourceAttributeSet` ([[#Mech Sentinels]]). `acc9404` (PR #11): `GA_ListenForAttribEvents` among `BP_MyCharMech`'s passive startup abilities, without which the mech took no XP at all.
 
 ### Open airship draft PR
 
-2026-11-23 · PR #16 · [[Redo3 Threads#Open airship draft PR|full thread record]]
+2026-11-23 · PR #16 · [[Redo3 Threads#Open airship draft PR|full thread record]] · main page [[Redo3 Airship Flight and Controls]]
 
 - **For this page.** Opened PR #16 as a draft with the first six airship commits, the airship's ASC and the pilot guards among them, and assigned Talal.
 
 ### Open airship PR A for review
 
-2026-11-28 · PR #19, merged as `5d178bf` · [[Redo3 Threads#Open airship PR A for review|full thread record]]
+2026-11-28 · PR #19, merged as `5d178bf` · [[Redo3 Threads#Open airship PR A for review|full thread record]] · main page [[Redo3 Airship Turrets and Crew]]
 
 - **For this page.** Opened and, on Talal's approval, merged PR #19 with the turrets' ASCs and the crew share.
 
 ### Open airship PR B for review
 
-2026-11-28 · PR #20, merged as `88ce97f` · [[Redo3 Threads#Open airship PR B for review|full thread record]]
+2026-11-28 · PR #20, merged as `88ce97f` · [[Redo3 Threads#Open airship PR B for review|full thread record]] · main page [[Redo3 Matches and Lobby]]
 
 - **For this page.** Opened and, at Talal's request, merged PR #20 with the spawn protection, the lobby damage gate and the Burrower's difficulty level.
 

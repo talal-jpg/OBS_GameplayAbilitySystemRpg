@@ -646,7 +646,7 @@ Nine threads, oldest by start date first. Apart from the edge mask, which Talal 
 
 ### Hex grid instances face outward
 
-2026-10-20 to 2026-10-21 · branch `claude/project-thread-er95f6`, merged as `69cdf95` · [[Redo3 Threads#Hex grid instances face outward|full thread record]]
+2026-10-20 to 2026-10-21 · branch `claude/project-thread-er95f6`, merged as `69cdf95` · [[Redo3 Threads#Hex grid instances face outward|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
 
 - **For this page.** `6a10353` turned each pillar to face outward and rotated the open-side bits into the pillar's frame, so the edge mask and the ink still find the open faces. `M_Pillar1`'s top textures, projected in pillar space, now jump at tile borders; Fix, World or Leave was never chosen.
 

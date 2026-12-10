@@ -695,7 +695,7 @@ Seven threads worked on what this page describes, oldest first. The airship thre
 
 ### Set up Blender MCP and model airship
 
-2026-10-30 to 2026-11-29, the model work 2026-10-30 to 10-31 and 2026-11-22 to 11-29 · branch `claude/project-thread-0emzt1`, PRs #16, #19, #20 and #22 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]]
+2026-10-30 to 2026-11-29, the model work 2026-10-30 to 10-31 and 2026-11-22 to 11-29 · branch `claude/project-thread-0emzt1`, PRs #16, #19, #20 and #22 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main page [[Redo3 Airship Flight and Controls]]
 
 - **Asked.** On 2026-10-30, to "download everything needed to set up mcp with blender on my PC and set it up", then to "model a game ready asset" of Leo Li's yellow sky-pirate airship with "textures that can be imported in unreal". On 2026-11-22, to rig the four bottom thrusters, the two rear fans, a new pirate steering wheel and four deck cannons, looking at the Burrower rig for conventions. On 2026-11-24, a wheel "smaller to the size of the character", the five deck pieces Talal marked with arrows on a top view removed, bigger cannonballs, two machine-gun turrets in front, and, for the empty local physics asset, "no make a proper PA for ship". On 2026-11-27, "the ship right now is too low poly": the Burrower's level of detail in the style of reference image 1, keeping the general shape. The flight, turret and match work of the same thread is on [[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]] and [[Redo3 Matches and Lobby]].
 - **Built the static ship** (2026-10-30 and 10-31). Blender MCP on Talal's PC (Blender 4.5.3, uv 0.13.6, the blender-mcp addon, the server registered with Claude Code), a blockout and critique rounds, Talal's own hull edits, then `SM_Airship` with 8 UCX hulls, `M_Airship` and the 4096 comic ink textures, imported into `/Game/Assets/MyShip` by a background Unreal process. The modelling rounds and their decisions are on [[Redo3 Engine Tools and Assets#SM_Airship from Blender, through Blender MCP]].
@@ -715,7 +715,7 @@ Seven threads worked on what this page describes, oldest first. The airship thre
 
 ### Push local changes to GitHub
 
-2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l`, redo3 fast-forwarded to it · [[Redo3 Threads#Push local changes to GitHub|full thread record]] · main page [[Redo3 Engine Tools and Assets]]
+2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l`, redo3 fast-forwarded to it · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
 
 - **Asked.** Talal asked for all local, uncommitted changes in the AuraRedo3 project to be pushed to GitHub "with proper commits and comments".
 - **Published.** Among its 31 topic commits, all stamped 2026-11-15 14:18, `b895169` "Add SM_Airship, a stylized comic-ink airship modelled in Blender": `SM_Airship`, `M_Airship`, `T_Airship_ComicLines` and `T_Airship_ComicMask` in `/Game/Assets/MyShip`, the static ship every later round builds on. The final StartupMap of the same push (`32a308e`) has the airship among its test placements. redo3 was fast-forwarded to the pushed head, so the static ship came in without a PR.

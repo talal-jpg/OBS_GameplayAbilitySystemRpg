@@ -16,7 +16,7 @@ Explained on: [[Redo3 Airship Model and Rig]], [[Redo3 Airship Turrets and Crew]
 | `helm_34.png` | 1.1 MB | 2026-11-22 | [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | First model of the pirate steering wheel (about 3.1 m across with handles), preview colours, 2026-11-22. |
 | `review_cannon_34.png` | 1.6 MB | 2026-11-22 | [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | First model of the deck cannon (2.6 m barrel), preview colours, 2026-11-22. |
 | `xcheck_posed_aft_quarter.png` | 1.6 MB | 2026-11-22 | [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | Test pose of the 118-bone SK_Airship rig from the aft quarter, each moving part in its own colour. |
-| `xcheck_sketch3_marks.png` | 447.1 KB | 2026-11-22 | [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | The four cannon positions overlaid on Talal's deck sketch, used to match the cannons to his marks. |
+| `xcheck_sketch3_marks.png` | 447.1 KB | 2026-11-22 | [[Redo3 Threads#Set up Blender MCP and model airship\|Set up Blender MCP and model airship]] | The four cannon positions overlaid on Talal's deck sketch, used to match the cannons to Talal's marks. |
 
 ## Related
 

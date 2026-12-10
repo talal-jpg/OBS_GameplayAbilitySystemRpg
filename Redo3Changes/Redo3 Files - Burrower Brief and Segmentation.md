@@ -17,7 +17,7 @@ Explained on: [[Redo3 Burrower]].
 
 | File | Size | Date | Thread | What it is |
 |---|---|---|---|---|
-| `Burrower/brief/brief.md` | 595 B | 2026-11-05 | [[Redo3 Threads#Model, rig and export the burrower creature\|Model, rig and export the burrower creature]] | Talal's brief, copied into the thread at his request from his vault note "horizon fish like burrower". |
+| `Burrower/brief/brief.md` | 595 B | 2026-11-05 | [[Redo3 Threads#Model, rig and export the burrower creature\|Model, rig and export the burrower creature]] | Talal's brief, copied into the thread on request from the vault note "horizon fish like burrower". |
 | `Burrower/brief/ref1_side_front.png` | 1.0 MB | 2026-11-05 | [[Redo3 Threads#Model, rig and export the burrower creature\|Model, rig and export the burrower creature]] | Talal's reference image from the vault note: side and front. |
 | `Burrower/brief/ref2_side_head.png` | 1.1 MB | 2026-11-05 | [[Redo3 Threads#Model, rig and export the burrower creature\|Model, rig and export the burrower creature]] | Talal's reference image from the vault note: side of the head. |
 | `Burrower/brief/ref3_ingame_leap.png` | 1.8 MB | 2026-11-05 | [[Redo3 Threads#Model, rig and export the burrower creature\|Model, rig and export the burrower creature]] | Talal's reference image from the vault note: in-game leap. |

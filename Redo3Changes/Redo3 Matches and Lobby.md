@@ -1398,7 +1398,7 @@ Four threads worked on what this page describes, oldest first. The airship threa
 
 ### sentinel swarm waves
 
-2026-11-15 to 2026-11-29, this page's part 2026-11-27 to 11-28 · branch `claude/project-thread-mwyd6w`, PR #21 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[Redo3 Mech Sentinel Updates]]
+2026-11-15 to 2026-11-29, this page's part 2026-11-27 to 11-28 · branch `claude/project-thread-mwyd6w`, PR #21 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main pages [[MechSentinel Index]] and [[Redo3 Mech Sentinel Updates]]
 
 - **Asked.** On 2026-11-27, a spawn interval ("the higher the more segments it skips before the next spawn") and kill XP set per wave.
 - **Decided.** On 2026-11-28 Talal picked the option where skipped segments use up no wave numbers, so the wave curves move one step per wave that actually spawns.

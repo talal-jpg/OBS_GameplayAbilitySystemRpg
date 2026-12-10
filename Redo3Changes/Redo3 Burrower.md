@@ -1089,7 +1089,7 @@ Twelve threads touched the Burrower, oldest first. One thread built all of it; t
 
 ### sentinel swarm waves
 
-2026-11-15 to 2026-11-29, this page's part 2026-11-21 to 11-28 · branches `claude/project-thread-mwyd6w` and `claude/project-thread-8slvix` · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[Redo3 Mech Sentinel Updates]]
+2026-11-15 to 2026-11-29, this page's part 2026-11-21 to 11-28 · branches `claude/project-thread-mwyd6w` and `claude/project-thread-8slvix` · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main pages [[MechSentinel Index]] and [[Redo3 Mech Sentinel Updates]]
 
 - **Shared the editor.** From 2026-11-21 the two threads shared Unreal on Talal's PC through the `.ue_lock` directory and its log; the swarm went first, and the Burrower session released the lock between steps.
 - **For this page.** PR #7 (`68dd9e7`, 2026-11-21) came into the Burrower branch as `dacbbda` before PR #8 with no conflicts: both changed `MyHexPlatform.h` and `.cpp`, in other functions, and PR #7's sentinel obstacle refresh in `ActivateHexLocal` follows the tiles the rotor cuts too. PR #11 (`96ce1fe`, 2026-11-22 08:29) gave `BP_MyCharMech` its `GA_ListenForAttribEvents`; before it the mech ignored every XP event, Burrower kills included. PR #14's branch restarted from `96ce1fe`, PR #12 came in with `229e9dd`, and PR #23's branch restarted from `f25622e`, the merge of PR #21.

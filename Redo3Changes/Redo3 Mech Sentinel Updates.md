@@ -705,7 +705,7 @@ Fourteen threads touched these updates, oldest first. The sentinel swarm thread 
 
 ### sentinel swarm waves
 
-2026-11-15 to 2026-11-29, this page's part 2026-11-22 to 11-28 · branches `claude/project-thread-8slvix` (PRs #9 to #12) and `claude/project-thread-mwyd6w` (PR #21) · [[Redo3 Threads#sentinel swarm waves|full thread record]]
+2026-11-15 to 2026-11-29, this page's part 2026-11-22 to 11-28 · branches `claude/project-thread-8slvix` (PRs #9 to #12) and `claude/project-thread-mwyd6w` (PR #21) · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[MechSentinel Index]]
 
 - **Asked.** On 2026-11-22: why raising `GE_GunShootDamage` did not change the damage sentinels take, damage numbers on sentinel hits "through the Niagara data channel", XP for the player who kills a sentinel, and sentinels that "start circling around like the matrix swarm and fire bullets". On 2026-11-27: a spawn interval ("the higher the more segments it skips before the next spawn") and kill XP set per wave. The thread's earlier asks, from 2026-11-15, built the swarm itself in PRs #3, #6 and #7.
 - **Built PR #9** (`72e821e`, merged 2026-11-22 07:51 as `22f9a62`). `OnSentinelDamagedNative` and `FMechSentinelDamageEvent`, the unclipped damage in the attribute set and the proxy's `ReadBack`, and the batched `Client_ShowSentinelDamageNumbers` with `WriteDamageNumber` split out of `ShowDamageNumber_2`.

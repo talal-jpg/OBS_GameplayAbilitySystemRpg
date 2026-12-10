@@ -421,6 +421,6 @@ No artifact was published for the minimap.
 - [[Redo3 Hex Pillars and Breaking]]: what happens to a tile when `OnHexTileActivated` fires.
 - [[Redo3 Mech Character]]: the respawn change to `InitOverlay`.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]].
-- Talal's notes: [[HexPlatform]] (how a platform builds its grid and activates tiles), [[Hud]] (his HUD to-do list).
+- Talal's notes: [[HexPlatform]] (how a platform builds its grid and activates tiles), [[Hud]] (Talal's HUD to-do list).
 
 [[Redo3 Hex Look and Atmosphere]] ← → [[Redo3 Grapple Swing]]

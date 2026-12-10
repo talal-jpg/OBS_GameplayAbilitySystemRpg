@@ -2,12 +2,78 @@
 
 # Timeline
 
-AuraRedo3 · 234 commits since `fc9a077` · `fc9a077`..`9085161` · 2026-10-03 to 2026-11-29 · times in UTC+8 (the PC's clock)
+AuraRedo3 · 273 commits since `fc9a077` · `fc9a077`..`9085161` · 2026-10-03 to 2026-11-29 · times in UTC+8 (the PC's clock)
 
-Every commit made since the baseline commit `fc9a077` "before start using claude." (2026-10-03 15:46), oldest first, with the page that explains it. All of them except `059571e` are on `redo3`, with 39 merge commits between them; the last, `9085161`, merged the beam splash follow-up (PR #25) on 2026-11-29 15:55. How the branches and pull requests fit together is on [[Redo3 Branches and PRs]], and which thread did what is on [[Redo3 Threads]].
+Every commit made since the baseline commit `fc9a077` "before start using claude." (2026-10-03 15:46), oldest first, with the page that explains it. All of them except `059571e` are on `redo3`, with 46 merge commits between them; the last, `9085161`, merged the beam splash follow-up (PR #25) on 2026-11-29 15:55. How the branches and pull requests fit together is on [[Redo3 Branches and PRs]], and which thread did what is on [[Redo3 Threads]].
 
 > [!note] The 2026-11-15 batch
 > 31 commits are stamped 2026-11-15 14:18, and one more (`1e23b9d`, the glacier ice textures) 15:09. They hold work done on the PC between about 2026-10-18 and 2026-11-15 that had not been committed yet. The "Push local changes to GitHub" thread split it into one commit per topic on that day, so the commit time is when it was saved to git, not when the work happened. The topic pages give the real work dates from the threads.
+
+## Mind map
+
+```mermaid
+mindmap
+  root((Timeline since fc9a077))
+    The run
+      Baseline fc9a077, 3 Oct 15:46
+      273 commits, 46 of them merges
+      25 pull requests, PR 1 closed
+      Last merge 9085161, 29 Nov 15:55
+      059571e not merged
+      Times in UTC+8
+    Phases
+      Start, 3 to 7 Oct
+        Server side spell menu
+        Growing hex path and bridges
+      Swing, minimap and beam impacts, 8 to 13 Oct
+        GA_GrappleSwing2
+        Hex minimap
+        Four branches merged into redo3
+      Tile props and stone bridges, 16 to 22 Oct
+        Rocks, ruins and ice cliffs
+        PCG_Bridge2 stone bridge
+        Collapsing bridges
+      Menus and the PC batch, 30 Oct to 15 Nov
+        MainMenu3, PR 2
+        31 topic commits of local work
+        Swarm, respawn and pillar GCs, PRs 3 to 5
+      Swarm and Burrower, 16 to 22 Nov
+        Swarm fixes and waves, PRs 6 and 7
+        Burrower, PRs 8 and 14
+        Sentinel updates, PRs 9 to 12
+        Double jump, PR 13
+      Airship, beam splash and matches, 23 to 29 Nov
+        Drivable airship, PR 16
+        Beam splash, PRs 18, 24 and 25
+        Turrets, teams and lobby, PRs 19 and 20
+        Detailed ship, PR 22
+        Collapse behind the leader, PR 15
+        Air jump on a swing, PR 17
+        Sentinel lanes and XP, PR 21
+        Burrower orbits, PR 23
+    The 11-15 batch
+      31 commits stamped 14:18
+      Glacier textures at 15:09
+      Work from about 18 Oct to 15 Nov
+      Real work dates on the topic pages
+    Work streams
+      Hex world
+      Mech
+      Front end
+      Enemies and tools
+      Airship and matches
+    Busiest days
+      15 Nov, 61 commits
+      22 Nov, 30 commits
+      10 Oct, 28 commits
+      29 Nov, 24 commits
+    Busiest pages
+      Mech Sentinel swarm, 32
+      Grapple Swing and Burrower, 22 each
+      Hex Bridges, 20
+      Airship Flight and Controls, 19
+      Beam and Gun FX, 17
+```
 
 ## The whole run at a glance
 
@@ -111,7 +177,7 @@ gantt
 | [[Redo3 Beam Splash]] | 13 | `d416ce8` 2026-11-24 | `7098715` 2026-11-29 |
 | [[Redo3 Mech Character]] | 11 | `ab6e9c4` 2026-10-10 | `fedfc4e` 2026-11-23 |
 | [[Redo3 Mech Sentinel Updates]] | 6 | `72e821e` 2026-11-22 | `6ddfaab` 2026-11-28 |
-| [[Redo3 Menus and Settings]] | 12 | `9c04634` 2026-10-04 | `4ff6078` 2026-11-28 |
+| [[Redo3 Menus and Settings]] | 13 | `9c04634` 2026-10-04 | `4ff6078` 2026-11-28 |
 | [[Redo3 Airship Flight and Controls]] | 19 | `e4c98b7` 2026-11-23 | `58ff237` 2026-11-28 |
 | [[Redo3 Airship Turrets and Crew]] | 10 | `d670ae1` 2026-11-25 | `1a1379e` 2026-11-28 |
 | [[Redo3 Airship Model and Rig]] | 11 | `ec329ad` 2026-11-23 | `5ef99b3` 2026-11-29 |
@@ -162,7 +228,7 @@ The big `e7a2588` commit carries several days of work from the first threads (br
 | Time | Commit | What changed | Page |
 |---|---|---|---|
 | 07:23 | `09decfd` | Add GA_GrappleSwing2, a rewritten grapple swing (v1 untouched) | [[Redo3 Grapple Swing]] |
-| 07:36 | `0060049` | Fix GA_GrappleSwing2 compile errors on UE 5.8 | [[Redo3 Grapple Swing]] |
+| 07:36 | `0060049` | Fix GA_GrappleSwing2 compile errors on UE 5.8 | [[Redo3 Grapple Swing]], [[Redo3 Menus and Settings]] |
 | 08:11 | `12423b1` | Add NetCore dependency for GA_GrappleSwing2's SerializePackedVector | [[Redo3 Grapple Swing]] |
 | 08:23 | `3c35d35` | Add GA_GrappleSwing2 search diagnostics behind bDrawDebug | [[Redo3 Grapple Swing]] |
 | 08:27 | `9d4ae99` | Fix GA_GrappleSwing2 review findings | [[Redo3 Grapple Swing]] |

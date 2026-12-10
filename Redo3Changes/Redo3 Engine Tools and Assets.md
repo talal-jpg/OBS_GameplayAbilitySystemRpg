@@ -905,7 +905,7 @@ Twenty threads, oldest first. This is the main page of the two research threads,
 
 ### sentinel swarm waves
 
-2026-11-15 to 2026-11-29 · branches `claude/project-thread-mwyd6w` and `claude/project-thread-8slvix`, PRs #3, #6, #7, #9 to #12 and #21 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[MechSentinel Index]]
+2026-11-15 to 2026-11-29 · branches `claude/project-thread-mwyd6w` and `claude/project-thread-8slvix`, PRs #3, #6, #7, #9 to #12 and #21 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main pages [[MechSentinel Index]] and [[Redo3 Mech Sentinel Updates]]
 
 - **For this page.** `8dce75b` (2026-11-15 14:14) enabled `MassGameplay` and added the seven public Mass modules to `Aura.Build.cs`. `d1b8b03` (14:27) added `SourceArt/MechSentinel`, made by a Blender script run in the cloud; its `.gitattributes` turns LFS off for the PNG and FBX files, because that session could not reach the LFS server. `6d1bd6b` (21:30) added `Config/DefaultMass.ini` and `UMechSentinelReplicationProcessor`, because the UE 5.8.2 Mass replication processor asserts once a client connects.
 - **Problems.** Assets and tests ran in the clone `_MechSentinelAssetsCommit`, which lacks the two ignored Fab packs (about 323 load errors in StartupMap) and where the DarkerNodes plugin rewrites 4 of its own materials at every start; those 4 files were never committed. The PC's safety check refused pushes and fast-forwards of Talal's tree when the approval came through the agent, so Talal ran `update_redo3.sh` and `update_redo3_pr7.sh` by hand. From 2026-11-21 it shared Unreal with the Burrower thread, and later the platform collapse and airship threads, through `.ue_lock`; from 2026-11-27 the threads ran one at a time.

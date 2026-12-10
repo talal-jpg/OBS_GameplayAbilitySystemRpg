@@ -801,7 +801,7 @@ Nine threads, oldest first. The swing itself came from one thread between 2026-1
 
 ### Set up Blender MCP and model airship
 
-2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, PR #16, #19, #20 and #22 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main page [[Redo3 Airship Model and Rig]]
+2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, PR #16, #19, #20 and #22 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main pages [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]]
 
 - **Found.** Through round 1 and part A of round 2 the grapple could not hook the ship, because the search rejects pawns; boarding was by hover and boost or a running jump.
 - **Built.** The ship hook reel as part B7 of `Docs/Airship/round2/SPEC_B.md`, in the WIP commit `1853bc6` (2026-11-25): `FRootMotionSource_GrappleReel2`, `EvaluateShipHit`, `FindShipDeckTarget`, `ServerValidateReel`, the server drift check with `NotifyIncomingReel`, the `Arrived` end reason, the `AlignClientTime` helper, the match rule `bGrappleShips` and the "AIM + GRAPPLE" HUD hint, plus section 10 of `Docs/GA_GrappleSwing2.md`.

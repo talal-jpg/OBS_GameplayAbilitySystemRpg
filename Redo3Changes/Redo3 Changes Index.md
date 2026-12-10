@@ -8,7 +8,7 @@ These notes cover every change made to AuraRedo3 since the commit "before start 
 
 The game it describes: players race mechs along an endless path of floating hex platforms that grows ahead of them and collapses behind them. The platforms are built by PCG, joined by bridges, dressed with ice, rocks and snow, and break apart into Geometry Collections. The mechs boost, double jump, hover, grapple-swing and fight with a gun and a beam whose charged shot splashes onto every enemy nearby, while swarms of Mech Sentinels circle them and shoot in waves and a Burrower cuts tiles from below. Players can also take the helm of a rigged airship with cannons and machine-gun turrets, and play team matches on airships, set up in a lobby inside StartupMap. The front end, settings and pause menu were rebuilt as MainMenu3.
 
-There is one page per system. Each has a mind map, a flow diagram of how it works at runtime, the classes, assets and settings involved, a dated list of every commit that changed it, the threads that worked on it, and what is still open. Start with [[Redo3 Timeline]] for the order things happened in, or pick a system from the mind map below. The Mech Sentinel swarm already had its own notes before this set was written, so it is linked here rather than repeated.
+There is one page per system. Each opens with a mind map of the whole page and a flow diagram of how the system works at runtime. A "Class structure" section follows, with class diagrams of every class involved and a table of what each one does there. Then come the details, settings and assets, a dated list of every commit that changed it, an entry for each thread that worked on it (what it was asked, what it built, found and tested, and what it left open), and the page's open items. Start with [[Redo3 Timeline]] for the order things happened in, or pick a system from the mind map below. The Mech Sentinel swarm already had its own notes before this set was written, so it is linked here rather than repeated.
 
 ## Whole-project mind map
 
@@ -113,9 +113,9 @@ flowchart TD
 
 **History**
 
-1. [[Redo3 Timeline]]: every commit by day since `fc9a077`, with a timeline and a chart of when each area was worked on.
+1. [[Redo3 Timeline]]: a mind map of the run, then every commit by day since `fc9a077`, with a timeline and a chart of when each area was worked on.
 2. [[Redo3 Branches and PRs]]: the 24 Claude branches, the 25 pull requests and the merges.
-3. [[Redo3 Threads]]: all 65 threads, oldest first: what each was asked, what it did, its commits, artifacts and open items.
+3. [[Redo3 Threads]]: all 65 threads, oldest first: what each was asked, what it did, its commits, artifacts and open items, and the pages that cover its work.
 
 **Systems**
 
@@ -182,6 +182,8 @@ Those pages describe the swarm as it was at PR #7, when the sentinels still clos
 
 - **What happened when**: [[Redo3 Timeline]], then [[Redo3 Branches and PRs]].
 - **Why something was built the way it was**: the system page's "How it changed" section, then the thread on [[Redo3 Threads]].
+- **The classes behind a system**: the system page's "Class structure" section, with its class diagrams and table.
+- **Everything one thread did**: its entry under "Threads that worked on it" on each system page it touched, or its full record on [[Redo3 Threads]], which lists those pages.
 - **Changing the size of the path, platforms and bridges**: [[Redo3 Hex Path and Ranking#One HexRadius scales everything]].
 - **Who leads and when platforms collapse**: [[Redo3 Hex Path and Ranking#Player ranking]] and [[Redo3 Hex Path and Ranking#Platform activation and collapse]].
 - **Tuning the bridges**: [[Redo3 Hex Bridges#UMyHexBridgeSettings]].

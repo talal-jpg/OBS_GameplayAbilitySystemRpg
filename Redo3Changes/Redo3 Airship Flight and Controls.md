@@ -929,7 +929,7 @@ Five threads worked on what this page describes, oldest first. All of the flight
 
 ### Set up Blender MCP and model airship
 
-2026-10-30 to 2026-11-29, the flight work 2026-11-22 to 2026-11-28 · branch `claude/project-thread-0emzt1`, PRs #16, #19 and #20 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]]
+2026-10-30 to 2026-11-29, the flight work 2026-11-22 to 2026-11-28 · branch `claude/project-thread-0emzt1`, PRs #16, #19 and #20 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main page [[Redo3 Airship Model and Rig]]
 
 - **Asked.** On 2026-11-22, to rig the four bottom thrusters, the two rear fans, a new pirate steering wheel and four deck cannons for a ship the player drives (the research brief: "drivable, possessable, GAS, Control Rig, Niagara, listen server"). On 2026-11-23, to "do 3 iterations of the controls of the ship and judge a winner and implement it". On 2026-11-25, that "the player should only be able to drive mount the ship when close enough to hold steering wheel" and that the character "should keep its position in front of the steering wheel" when leaving. The model side of the same thread is on [[Redo3 Airship Model and Rig]].
 - **Built in v1** (2026-11-22, committed 2026-11-23 01:26). `research_flight.md` and `research_cpp.md` first, then `e4c98b7` (the pawn, the flight, pilot and HUD components, the subsystem, the anim instance, the settings and the types, 19 files and 8367 lines), `fedfc4e` (the four guards in shared code), `90e164b` (`BP_AirshipPawn`, `ABP_Airship`, `CR_Airship`, the input and Niagara assets, `PM_AirshipHull`, `L_AirshipTest`) and `8f01bca` (the editor scripts, the PIE harness, the reports and `CPP_NOTES.md`).

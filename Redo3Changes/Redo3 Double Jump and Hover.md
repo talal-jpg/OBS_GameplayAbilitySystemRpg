@@ -490,7 +490,7 @@ Four threads, oldest first. One thread built and tested everything in a separate
 
 ### Set up Blender MCP and model airship
 
-2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, this part in PR #19 (`7e082ba`) · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main page [[Redo3 Airship Model and Rig]]
+2026-10-30 to 2026-11-29 · branch `claude/project-thread-0emzt1`, this part in PR #19 (`7e082ba`) · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main pages [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]]
 
 - **Found.** In the round 2 tests a jump on a deck flying at 48 m/s slid 1.7 m on landing, and an air jump with a direction key threw the mech off the ship. `GA_BoostBP` only flies in `MOVE_Flying`, so the way up to a flying deck is the hover: Space three times, then Shift and W.
 - **Built.** `bStayOnVehicleInAir`, `CarriedBaseVelocity` and the `SetPostLandedPhysics` change on `UMyCharacterMovementComponent` (`7e082ba`, 2026-11-27, merged with PR #19 on 2026-11-28), documented in `Docs/Airship/CPP_NOTES.md` section 15.10 ([[#Jumps on a moving deck]]).
