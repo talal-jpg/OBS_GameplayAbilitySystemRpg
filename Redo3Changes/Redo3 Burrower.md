@@ -8,82 +8,145 @@ The Burrower is a 20 m fish-like burrowing machine with a spinning cutter rotor 
 
 It was built in two halves by one thread, [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]. From 2026-11-05 to 2026-11-12 the creature was modelled and rigged in Blender in the cloud from Talal's vault note [[horizon fish like burrower]]: segmentation in three passes, a 45-part model, a USD for Houdini and a 5-joint rig. On 2026-11-21 Talal asked for the Unreal side: a rotor bone, an import, and a C++ enemy deriving from `AMyEnemyChar` that spawns behind each player, follows them, uses GAS, ragdolls in the Control Rig, swings its pipes with Control Rig dynamics, waves its body like the third part of the YouTube video `_Fp2nJuU7Q0` at 5:40, and collapses hex tiles with a padded box on the rotor. The C++ and the FBX were written in the cloud (`7fa2585`, `a414ca9`); the import, physics asset, Control Rig, Anim Blueprint, Blueprint and a scripted PIE test were done on Talal's PC in a separate copy of the project (`5d5f2bc`, `a52a516`, `9727f1d`).
 
-Two playtest rounds followed. On 2026-11-22 Talal asked that the ragdoll keep the velocity it was travelling at, that the body bend when it turns up and down (and more when it turns sideways), and reported an `AttachTo` warning he suspected of making corpses fall through the platforms (PR #14). On 2026-11-27 he asked that it circle the player once near, circle the ship with a bigger radius "when ship is being driven by the player or the player is on the ship", and that "as soon as burrower overlaps any part of the bridge the whole bridge should also collapse" (PR #23).
+Two playtest rounds followed. On 2026-11-22 Talal asked that the ragdoll keep the velocity it was travelling at, that the body bend when it turns up and down (and more when it turns sideways), and reported an `AttachTo` warning Talal suspected of making corpses fall through the platforms (PR #14). On 2026-11-27 Talal asked that it circle the player once near, circle the ship with a bigger radius "when ship is being driven by the player or the player is on the ship", and that "as soon as burrower overlaps any part of the bridge the whole bridge should also collapse" (PR #23).
 
-State now: the Burrower is **in redo3** through three pull requests from the same branch. PR #8 (`2c7d311`, 2026-11-22 06:48) brought the enemy. PR #14 (`ff9d9b9`, 2026-11-22 18:11) made the corpse keep its travel velocity and turn on both ragdolls, made the body follow the head's path, and fixed the fall-through (the hex tiles are WorldDynamic, which neither ragdoll blocked). PR #23 (`efceb90`, 2026-11-29 11:49) added the player and ship circles, the whole-bridge collapse on touch and the match switch `bTargetShipBorneDuringMatch`, after four review rounds. Each PR passed listen-server PIE runs, and after each Talal's local AuraRedo3 was updated with his uncommitted changes kept. One follow-up, `059571e` (the airship thread's match harness and docs for PR #23), is **not merged**. The mesh still has one grey material and no UVs, and Nanite is off on it. The `.uasset` files are binary: their detail here comes from the commit messages, the build scripts, the docs in `Docs/Burrower/` and the build report.
+State now: the Burrower is **in redo3** through three pull requests from the same branch. PR #8 (`2c7d311`, 2026-11-22 06:48) brought the enemy. PR #14 (`ff9d9b9`, 2026-11-22 18:11) made the corpse keep its travel velocity and turn on both ragdolls, made the body follow the head's path, and fixed the fall-through (the hex tiles are WorldDynamic, which neither ragdoll blocked). PR #23 (`efceb90`, 2026-11-29 11:49) added the player and ship circles, the whole-bridge collapse on touch and the match switch `bTargetShipBorneDuringMatch`, after four review rounds. Each PR passed listen-server PIE runs, and after each Talal's local AuraRedo3 was updated with the uncommitted changes kept. One follow-up, `059571e` (the airship thread's match harness and docs for PR #23), is **not merged**. The mesh still has one grey material and no UVs, and Nanite is off on it. The `.uasset` files are binary: their detail here comes from the commit messages, the build scripts, the docs in `Docs/Burrower/` and the build report.
 
 ## Mind map
 
 ```mermaid
 mindmap
   root((Burrower))
-    Blender pipeline
-      Brief and references
-      Segmentation in three passes
-      Segmented model of 45 parts
+    Asks and Blender
+      Asks
+        Brief from horizon fish like burrower
+        Segment, model, rig for Houdini
+        Unreal enemy on AMyEnemyChar
+        Ragdoll keeps its speed, body bends
+        Circle the player and the ship
+        Whole bridge collapses on touch
+      Segmentation
+        Three passes of 7, 21 and 45
+        Legs and claws left out
+      Model
+        Burrower.blend, 45 fine meshes
+        About 1.24M triangles
+        24 renders and 5 sheets
       USD for Houdini
-      Renders at three levels
-    Rig
-      Rig v1 with five joints
-      Hard and soft weights
-      Rig v2 with the Rotor bone
-      Eight pipe chains
-      UE FBX in centimetres
-    Gameplay
-      BurrowerCharacter
-      BurrowerSpawnSubsystem
-      BurrowerSettings
-      Rotor box tile cutting
-      ActivateTilesInWorldBox
-      GAS and death
-    Ability system
-      Built on AMyEnemyChar
-      ASC and UMyAttributeSet inherited
-      InitAbilityActorInfo in BeginPlay
-      No abilities
-      Attributes at CharacterLevel
-      Level from the match difficulty
-      Warrior XP reward
-    Orbit
-      Player circle of 25 m
-      Ship circle round the hull
-      SteerToward
-      Ship chase to the tangent point
-      Spawn behind the ship
-      bTargetShipBorneDuringMatch
-    Bridge touch
-      Body capsules and rotor box
-      Overlap pass on WorldStatic
-      Geometric pass FindGeometricTouch
-      CollapseWholeFrom
-      Server bone refresh
-    Death motion
-      Inherited velocity and turn
-      Death kick in the rig
-      Ragdoll blocks WorldDynamic tiles
-    Animation
-      BurrowerAnimInstance
-      ABP_Burrower with 19 pins
-      CR_Burrower
-      Path follow bend
-      Body wave
-      Rotor spin
-      Hose and wire dynamics
-      Control Rig ragdoll
-    Assets
-      SK_Burrower and SKEL_Burrower
-      PA_Burrower
-      BP_Burrower
-      M_Burrower_Grey
-    Tooling
-      Editor scripts
-      PIE test harness and variants
-      Shared Unreal lock and lock script
-      Docs folder
-    State
-      Merged in PRs 8 14 and 23
-      Corpse lands on the tiles
-      Airship harness follow up not merged
+        73 groups
+        Post-export attribute step
+      Rig v1
+        Five joints
+        Hard and soft weights
+        Three FBX readers agree
+      Rig v2
+        root and Rotor bones
+        Eight pipe chains on J1
+        Burrower_UE.fbx, 71 bones
+    In the game
+      Spawning
+        One per player, 30 m behind
+        First after 10 s, then every 30 s
+        Behind the ship when aboard
+      Following
+        SteerToward at 40 deg/s
+        1400 to 3200 cm/s
+        No navmesh, AI controller only
+      Circling
+        Player circle of 25 m
+        Ship circle of about 43.5 m
+        Circle speed from the ship speed
+        Chase to the tangent point
+      Rotor cutting
+        Padded box every 0.05 s
+        ActivateTilesInWorldBox
+        Exact hex prism test
+      Bridge touch
+        Capsules and the rotor box
+        Overlap pass and geometric pass
+        CollapseWholeFrom
+        Server bone refresh
+    Body and death
+      Ability system
+        ASC and set from AMyEnemyChar
+        InitAbilityActorInfo in BeginPlay
+        No abilities
+        Attributes at CharacterLevel
+        Level 1 to 4 in a match
+      Death
+        Die once, Warrior XP
+        Death motion kept
+        Corpse lands on the tiles
+      Animation
+        UBurrowerAnimInstance, 19 values
+        Path follow trail
+        Body wave
+        Rotor spin
+        CR_Burrower ragdoll and death kick
+        Rigid upper hoses
+        Wire cables and side hoses
+    Build and tools
+      Assets
+        SK_Burrower and SKEL_Burrower
+        PA_Burrower capsules
+        CR_Burrower and ABP_Burrower
+        BP_Burrower
+        M_Burrower_Grey
+      Tooling and tests
+        Separate BurrowerWork clone
+        Shared editor lock and lock.sh
+        Inbox harness
+        Editor scripts bw_02 to bw_07
+        PIE checks a to i
+        Turns, landing and orbit runs
+      Where it lives
+        Source Aura Burrower folder
+        Docs and scripts in Docs Burrower
+        SourceArt Burrower FBX
+        Enemies Burrower assets
+        DefaultGame.ini settings
+        Build report and six file pages
+    Classes and threads
+      Classes
+        ABurrowerCharacter
+        UBurrowerSpawnSubsystem
+        UBurrowerSettings
+        UBurrowerAnimInstance
+        AMyEnemyChar and AMyCharBase
+        Hex platform and bridge hooks
+        Airship subsystem and pawn
+        Match difficulty presets
+      Threads
+        Model, rig and export the burrower
+        Airship thread
+        sentinel swarm waves
+        Collapse and beam splash threads
+        PR B opener
+        Keep PC awake, four threads
+        Showreel and round 3 PR
+    History and limits
+      How it changed
+        Model and rigs, 11-05 to 11-21
+        PR 8, the enemy, 11-22
+        PR 14, death motion and path, 11-22
+        PR 20, match rules, 11-28
+        PR 23, circles and bridges, 11-29
+        059571e not merged
+      Gotchas
+        Hex tiles are WorldDynamic
+        Server does not refresh bones
+        Two ragdolls fight over bones
+        Blueprint must not init attributes
+        Dedicated server crash
+        FBX is not in LFS
+      Open items
+        Build check after PR 23
+        LFS pointer files
+        Clone and backups to delete
+        Fast ships escape
+        Pilot level crash
+        No UVs, Nanite off
+        XP paid again on a corpse
 ```
 
 ## How it works
@@ -141,6 +204,410 @@ sequenceDiagram
   SP->>SP: next Poll drops it, Countdown at least SpawnInterval
   Note over C: a late joiner gets bBurrowerDead and runs the same death in BeginPlay or OnRep_BurrowerDead
 ```
+
+## Class structure
+
+Four views of the same enemy: the character and its ability system, the server side that follows, circles, cuts tiles and touches bridges, the spawner with its settings and the match, and the animation with the assets. Access on the C++ classes is as in the headers: + public, # protected, - private. Only the members this page talks about are listed; `ABurrowerCharacter` has about 55 settings and about 50 private and transient state values in all.
+
+### The Burrower and its ability system
+
+```mermaid
+classDiagram
+  direction TB
+  class ACharacter {
+    <<engine>>
+  }
+  class AAIController {
+    <<engine>>
+  }
+  class IAbilitySystemInterface {
+    <<interface>>
+  }
+  class IMyCombatInterface {
+    <<interface>>
+  }
+  class IMyHighlightInterface {
+    <<interface>>
+  }
+  class AMyCharBase {
+    +ECharacterClass CharacterClass
+    #UMyAbilitySystemComponent MyAbilitySystemComponent
+    #UMyAttributeSet MyAttributeSet
+    #TArray StartupAbilities
+    #bool bIsDead
+    +Dissolve()
+    #GetAbilitySystemComponent() UAbilitySystemComponent
+    #Die()
+    #MulticastHandleDeath()
+  }
+  class AMyEnemyChar {
+    +int32 CharacterLevel
+    +float LifeSpan
+    +UWidgetComponent HealthBarWidgetComponent
+    #BeginPlay()
+    +Die()
+    +GetLevel_Implementation() int32
+  }
+  class ABurrowerCharacter {
+    #TObjectPtr~APawn~ TargetPlayer
+    #bool bBurrowerDead
+    #TSubclassOf~UGameplayEffect~ PrimaryAttributesEffect
+    #TSubclassOf~UGameplayEffect~ SecondaryAttributesEffect
+    #TSubclassOf~UGameplayEffect~ VitalAttributesEffect
+    #bool bUseMeshRagdollFallback
+    #bool bHideHealthBarOnDeath
+    +Die()
+    +SetTargetPlayer(NewTarget)
+    +IsBurrowerDead() bool
+    #BeginPlay()
+    #MulticastHandleDeath_Implementation()
+    #OnRep_BurrowerDead()
+    #BP_OnBurrowerDied()
+    -InitializeBurrowerAttributes()
+    -HandleBurrowerDeath()
+    -SampleDeathMotion()
+    -CaptureDeathMotion()
+    -ApplyDeathMotionToMeshBodies()
+  }
+  class BP_Burrower {
+    <<Blueprint>>
+    SK_Burrower with ABP_Burrower
+    WBP_HealthBar at 100 x 20
+    No startup abilities
+    bUseMeshRagdollFallback false
+  }
+  class UMyAbilitySystemComponent {
+    Replicated, Mixed mode
+    Owner and avatar: the Burrower
+  }
+  class UMyAttributeSet {
+    Health, MaxHealth, Armor and the rest
+    IncomingDamage and IncomingXP meta
+    +PostGameplayEffectExecute(Data)
+  }
+  class AMyGameMode {
+    +UDA_MyEnemyCharacterClassInfo DA_MyEnemyCharacterClassInfo
+  }
+  class UDA_MyEnemyCharacterClassInfo {
+    +TArray EnemyCharClassInfos
+    +SecondaryAttributesEffect
+    +VitalAttributesEffect
+    +GetInfoForClass(Class) FEnemyCharClassInfo
+  }
+  ACharacter <|-- AMyCharBase
+  IAbilitySystemInterface <|.. AMyCharBase
+  IMyCombatInterface <|.. AMyCharBase
+  AMyCharBase <|-- AMyEnemyChar
+  IMyHighlightInterface <|.. AMyEnemyChar
+  AMyEnemyChar <|-- ABurrowerCharacter
+  ABurrowerCharacter <|-- BP_Burrower
+  AMyEnemyChar *-- UMyAbilitySystemComponent : constructor
+  AMyEnemyChar *-- UMyAttributeSet : constructor
+  AAIController ..> ABurrowerCharacter : possesses, no GAS step
+  ABurrowerCharacter ..> AMyGameMode : effects when unset
+  AMyGameMode --> UDA_MyEnemyCharacterClassInfo
+```
+
+### Following, circling, cutting and touching bridges
+
+```mermaid
+classDiagram
+  direction TB
+  class UBoxComponent {
+    <<engine>>
+  }
+  class FBridgeTouchCapsule {
+    <<struct>>
+    +int32 BoneIndex
+    +FTransform Local
+    +FTransform RefPoseBone
+    +float Radius
+    +float HalfCore
+  }
+  class ABurrowerCharacter {
+    Server side, from Tick
+    #TObjectPtr~UBoxComponent~ RotorBox
+    #uint8 OrbitMode
+    #FVector OrbitCentre
+    #float OrbitRadius
+    #int32 OrbitDirection
+    -TArray~FBridgeTouchCapsule~ BridgeTouchCapsules
+    -double BridgeBodyLength
+    +static IsLivingTarget(Pawn, bRequireCombatInterface) bool
+    +static GetShipHullCircle(Ship, OutCentre, OutHalfDiagonal) bool
+    +GetShipCaptureRadius(HullHalfDiagonal) double
+    -UpdateFollow(DeltaTime)
+    -ResolveOrbitCircle(Target, OutMode, OutCentre, ...)
+    -SteerToward(Goal, DeltaTime) FRotator
+    -FindNearestLivingPlayer() APawn
+    -CheckRotorTiles(DeltaTime)
+    -CheckBridgeTouch()
+    -BuildBridgeTouchShapes()
+    -UpdateBridgePoseRefresh(DeltaTime)
+    -IsLiveBridgeNear(DeltaTime) bool
+  }
+  class AMyHexPlatform {
+    +ActivateTilesInWorldBox(BoxToWorld, BoxExtent) int32
+    +CouldWorldBoxTouchTiles(BoxToWorld, BoxExtent) bool
+    +IsTileCollapsed(Coord) bool
+    +IsBottomPlatform() bool
+    #ActivateHex(...)
+    -FBox TilesLocalBounds
+    -bool bBridgesReady
+  }
+  class AMyHexBridge {
+    +CollapseWholeFrom(WorldPoint)
+    +IsCollapsingOrCollapsed() bool
+    +static GetLiveBridges(World, Out)
+    +GetPiecesBounds() FBox
+    +FindGeometricTouch(Capsules, BoxToWorld, ...) bool
+  }
+  class UMyHexBridgeSubsystem {
+    +NotifyBridgeCollapsing(Bridge)
+    Blocked edges are never bridged again
+  }
+  class UAirshipSubsystem {
+    +static FindShipCarrying(Pawn) AAirshipPawn
+    +static IsShipBorne(Pawn) bool
+  }
+  class AAirshipPawn {
+    +HasPilot() bool
+    +IsRiding(Character) bool
+    +IsAirshipDead() bool
+    +GetHull() UStaticMeshComponent
+  }
+  class UMyTeamLibrary {
+    +static IsMatchActive(WorldContext) bool
+  }
+  class UBurrowerSettings {
+    +bool bTargetShipBorneDuringMatch
+  }
+  UBoxComponent --* ABurrowerCharacter : RotorBox
+  FBridgeTouchCapsule --* ABurrowerCharacter : from PA_Burrower
+  ABurrowerCharacter ..> AMyHexPlatform : CheckRotorTiles
+  ABurrowerCharacter ..> AMyHexBridge : CheckBridgeTouch
+  AMyHexBridge ..> UMyHexBridgeSubsystem : on a whole collapse
+  ABurrowerCharacter ..> UAirshipSubsystem : circle and target rule
+  UAirshipSubsystem ..> AAirshipPawn : finds
+  ABurrowerCharacter ..> AAirshipPawn : hull circle
+  UMyTeamLibrary <.. ABurrowerCharacter : target rule
+  UBurrowerSettings <.. ABurrowerCharacter : target rule
+```
+
+### The spawner, its settings and the match
+
+```mermaid
+classDiagram
+  direction TB
+  class UWorldSubsystem {
+    <<engine>>
+  }
+  class APlayerState {
+    <<engine>>
+  }
+  class UBurrowerSpawnSubsystem {
+    -TArray~FPlayerEntry~ Entries
+    -float SpawnIntervalScale
+    -int32 MaxAlivePerPlayerOverride
+    -int32 CharacterLevelOverride
+    -bool bSpawningPaused
+    +static Get(WorldContextObject) UBurrowerSpawnSubsystem
+    +OnWorldBeginPlay(InWorld)
+    +SpawnNow(PlayerIndex) int32
+    +KillAll() int32
+    +GetNumAliveFor(PlayerState) int32
+    +SetDifficultyOverride(IntervalScale, MaxAlive, Level)
+    +SetSpawningPaused(bPaused)
+    +GetSpawnInterval() float
+    +GetMaxAlivePerPlayer() int32
+    -Poll()
+    -UpdateEntryBurrowers(Entry, LivingPawn, Settings)
+    -SpawnBehind(Entry, Pawn, Settings) ABurrowerCharacter
+    -ResolveBurrowerClass() UClass
+    -IsMapAllowed(Settings) bool
+    -HasEnemyClassInfo() bool
+  }
+  class FPlayerEntry {
+    <<struct>>
+    +TWeakObjectPtr~APlayerState~ PlayerState
+    +TWeakObjectPtr~APawn~ Pawn
+    +TArray Burrowers
+    +float Countdown
+    +int32 NumDied
+    +bool bHadPawn
+  }
+  class UBurrowerSettings {
+    On UDeveloperSettings, Config Game
+    Project Settings, Game, Burrower
+    +bool bEnabled = true
+    +TSoftClassPtr BurrowerClass = BP_Burrower in the ini
+    +TArray AllowedMaps = every map
+    +float FirstSpawnDelay = 10
+    +float SpawnInterval = 30
+    +float PlayerRespawnGrace = 5
+    +float SpawnDistanceBehind = 3000
+    +float SpawnHeightOffset = -150
+    +float MinSpeedForVelocityDirection = 150
+    +int32 MaxAlivePerPlayer = 1
+    +bool bRespawnAfterDeath = true
+    +float DespawnDistance = 0
+    +bool bOnlyCombatPawns = true
+    +bool bTargetShipBorneDuringMatch = true
+    +float PollInterval = 0.25
+  }
+  class ABurrowerCharacter {
+    +MarkSpawnedBySubsystem()
+    +SetTargetPlayer(NewTarget)
+    +IsBurrowerDead() bool
+    +static IsLivingTarget(Pawn, bRequireCombatInterface) bool
+    +static GetBehindDirection(Pawn, MinSpeed) FVector
+    +static GetShipHullCircle(Ship, OutCentre, OutHalfDiagonal) bool
+  }
+  class AMyGameMode {
+    -ApplySwarmDifficulty()
+    -StopSwarm()
+    -ResumeSwarm()
+  }
+  class UMyMatchSettings {
+    +TArray SwarmDifficulties
+    +GetSwarmDifficulty(Difficulty) FMySwarmDifficultyPreset
+  }
+  class FMySwarmDifficultyPreset {
+    <<USTRUCT>>
+    +float BurrowerSpawnIntervalScale
+    +int32 BurrowerMaxAlivePerPlayer
+    +int32 BurrowerLevel
+    and the sentinel values
+  }
+  class UAirshipSubsystem {
+    +static FindShipCarrying(Pawn) AAirshipPawn
+  }
+  UWorldSubsystem <|-- UBurrowerSpawnSubsystem
+  UBurrowerSpawnSubsystem *-- FPlayerEntry : one per player
+  FPlayerEntry --> APlayerState : weak key
+  UBurrowerSpawnSubsystem ..> UBurrowerSettings : reads
+  UBurrowerSpawnSubsystem ..> ABurrowerCharacter : SpawnActorDeferred
+  UBurrowerSpawnSubsystem ..> UAirshipSubsystem : spawn behind the ship
+  AMyGameMode ..> UBurrowerSpawnSubsystem : difficulty and pause
+  AMyGameMode ..> UMyMatchSettings : preset
+  UMyMatchSettings *-- FMySwarmDifficultyPreset
+```
+
+### Animation and the assets
+
+```mermaid
+classDiagram
+  direction TB
+  class UAnimInstance {
+    <<engine>>
+  }
+  class ABurrowerCharacter {
+    Rotor, Body Wave and Path Follow settings
+    +float RotorSpinSpeed
+    +float BodyWaveAmplitudeDeg
+    +float PathFollowStrength
+    +IsBurrowerDead() bool
+    +GetDeathVelocity() FVector
+    +GetDeathAngularVelocity() FVector
+  }
+  class UBurrowerAnimInstance {
+    19 values named like the rig variables
+    +float RotorAngleDeg
+    +float RotorSpinSpeed
+    +float WaveTime
+    +float WaveAmplitudeDeg
+    +float WavePitchAmplitudeDeg
+    +float WavePhasePerJointDeg
+    +float Speed
+    +bool bIsDead
+    +float DeathTime
+    +float FollowYawDeg1 to FollowYawDeg4
+    +float FollowPitchDeg1 to FollowPitchDeg4
+    +FVector DeathVelocity
+    +FVector DeathAngularVelocity
+    +NativeInitializeAnimation()
+    +NativeUpdateAnimation(DeltaSeconds)
+    +NativeThreadSafeUpdateAnimation(DeltaSeconds)
+    -TObjectPtr~ABurrowerCharacter~ Burrower
+    -FInputs Inputs
+    -TArray~FVector~ Trail
+    -UpdatePathFollow(Character, MeshComp)
+    -SampleTrail(HeadPoint, BackDirection, ...)
+  }
+  class FInputs {
+    <<struct>>
+    Game thread copies of the values
+    the worker thread integrates from
+  }
+  class ABP_Burrower {
+    <<Anim Blueprint>>
+    One Control Rig node into Output Pose
+    19 pins bound to the properties
+  }
+  class CR_Burrower {
+    <<Control Rig>>
+    293 nodes, ControlRigPhysics and Dynamics
+    Path bend and wave on J1 to J4
+    Ragdoll step with the death kick
+    Rotor spin, rigid upper hoses
+    Wire cables and side hoses, end re-pin
+  }
+  class SK_Burrower {
+    <<Skeletal mesh>>
+    45 parts in one mesh, 1,232,914 triangles
+    No UVs, Nanite off
+  }
+  class SKEL_Burrower {
+    <<Skeleton>>
+    71 bones: root, J0_Head to J4_Tail
+    Rotor under root, 8 pipe chains on J1
+  }
+  class PA_Burrower {
+    <<Physics asset>>
+    Capsules on J0 to J4
+    4 constraints at 20 degrees
+    The bridge check reads the capsules
+  }
+  class M_Burrower_Grey {
+    <<Material>>
+  }
+  class BP_Burrower {
+    <<Blueprint>>
+  }
+  UAnimInstance <|-- UBurrowerAnimInstance
+  UBurrowerAnimInstance <|-- ABP_Burrower
+  UBurrowerAnimInstance *-- FInputs
+  UBurrowerAnimInstance ..> ABurrowerCharacter : reads each frame
+  ABP_Burrower ..> CR_Burrower : Control Rig node
+  CR_Burrower ..> PA_Burrower : ragdoll bodies
+  SK_Burrower --> SKEL_Burrower
+  SK_Burrower --> PA_Burrower
+  SK_Burrower --> M_Burrower_Grey : every slot
+  ABurrowerCharacter <|-- BP_Burrower
+  BP_Burrower --> SK_Burrower : mesh
+  BP_Burrower --> ABP_Burrower : anim class
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `ABurrowerCharacter` | `AMyEnemyChar` | `Burrower/BurrowerCharacter.h` | The enemy: follows and circles its target on the server, cuts tiles with `RotorBox`, collapses bridges it touches, samples and hands on its death motion, sets up its attributes. Namespace `BurrowerCharacterPrivate` in the `.cpp` holds the CVars, `OrbitCircleSpeed`, `IsShipOrbitTarget` and `FindOwningBridge` |
+| `BP_Burrower` | `ABurrowerCharacter` | `/Game/Assets/Enemies/Burrower/` | The class the spawner spawns: mesh, anim class, health bar widget, Control Rig ragdoll only |
+| `AMyEnemyChar` | `AMyCharBase`, `IMyHighlightInterface` | `Character/MyEnemyChar.h` | Makes the ASC and the attribute set, runs `InitAbilityActorInfo(this, this)` in `BeginPlay`, holds `CharacterLevel`, `LifeSpan` and the health bar. Not changed by this work |
+| `AMyCharBase` | `ACharacter`, `IAbilitySystemInterface`, `IMyCombatInterface` | `Character/MyCharBase.h` | `CharacterClass` (Warrior for the XP reward), the empty `StartupAbilities`, the base `Die` and `MulticastHandleDeath`, `Dissolve`. Not changed |
+| `UMyAbilitySystemComponent`, `UMyAttributeSet` | `UAbilitySystemComponent`, `UAttributeSet` | `AbilitySystem/` | The project's GAS classes, shared with every enemy and player; `PostGameplayEffectExecute` turns damage into death and XP. Not changed |
+| `AAIController` | engine | | Possesses the Burrower so its movement component runs; no steering, no navmesh |
+| `UBurrowerSpawnSubsystem` | `UWorldSubsystem` | `Burrower/BurrowerSpawnSubsystem.h` | Server only: polls the players, keeps one `FPlayerEntry` each, spawns behind them or their ship, re-arms after a death, takes the match's difficulty and pause. Namespace `BurrowerSpawnPrivate`: `FindShipSpawn`, `IsBeyondDespawnDistance` |
+| `UBurrowerSettings` | `UDeveloperSettings` | `Burrower/BurrowerSettings.h` | The 15 project settings of the spawner and the ship-borne target switch |
+| `UBurrowerAnimInstance` | `UAnimInstance` | `Burrower/BurrowerAnimInstance.h` | Parent of `ABP_Burrower`: turns speed, dead flag, the head's path and the death motion into the 19 rig values |
+| `AMyHexPlatform` | `AActor` | `Actors/MyHexPlatform.h` | Gained `ActivateTilesInWorldBox` and `CouldWorldBoxTouchTiles` (namespace `HexBoxTest` in the `.cpp`) for the rotor ([[Redo3 Hex Pillars and Breaking]]) |
+| `AMyHexBridge`, `UMyHexBridgeSubsystem` | `AActor`, `UWorldSubsystem` | `Actors/MyHexBridge.h`, `Actors/MyHexBridgeSubsystem.h`, `Actors/MyHexGeometry.h` | Gained the whole-bridge collapse, the live bridge list, the pieces box and the geometric touch test for PR #23 ([[Redo3 Hex Bridges]]) |
+| `UAirshipSubsystem`, `AAirshipPawn` | `UWorldSubsystem`, `APawn` | `Airship/` | Which ship carries the target, whether it is driven, ridden or dead, and the hull for the circle ([[Redo3 Airship Flight and Controls]]) |
+| `UMyTeamLibrary` | `UBlueprintFunctionLibrary` | `Match/MyTeamLibrary.h` | `IsMatchActive` for the ship-borne target rule |
+| `AMyGameMode`, `UMyMatchSettings`, `FMySwarmDifficultyPreset` | `AGameModeBase`, `UDeveloperSettings`, struct | `MyGameMode.h`, `Match/` | Hold the enemy class info the attributes read, and in a match set the Burrower's interval scale, count and level and pause the spawner ([[Redo3 Matches and Lobby]]) |
+| `ABP_Burrower`, `CR_Burrower` | `UBurrowerAnimInstance`, Control Rig | `/Game/Assets/Enemies/Burrower/` | One Control Rig node; the rig bends, waves, spins the rotor, swings the hoses and runs the ragdoll |
+| `SK_Burrower`, `SKEL_Burrower`, `PA_Burrower`, `M_Burrower_Grey` | assets | `/Game/Assets/Enemies/Burrower/` | The imported mesh, its skeleton, the five capsules the ragdoll and the bridge check use, and the one grey material |
+
+`FBridgeTouchCapsule` and `FPlayerEntry` are plain structs inside the two classes, not `USTRUCT`s. The death runs through the base classes on purpose: `ABurrowerCharacter::Die` calls `Super::Die`, which ends in the base `MulticastHandleDeath`, and the Burrower's override of its `_Implementation` adds the once per machine `HandleBurrowerDeath`. No base class was changed for the Burrower; the open items about the dedicated server crash and the XP paid again on a corpse are in that shared code.
 
 ## From the brief to the segmented model
 
@@ -243,7 +710,7 @@ How it steers: `SteerToward(Goal, DeltaTime)` (shared by the chase and both circ
 
 ## Orbit round the player or the ship
 
-Talal's ask of 2026-11-27, built in `738e235` and reworked in four review rounds (`a864479`, `ace3456`, `78598a7`, `67ba819`). He chose "Level with the player" for the circle height, so the rotor cuts a ring of tiles round a player who stands still. All of it runs on the server inside `UpdateFollow`; with `bOrbitEnabled` off it is the old chase exactly.
+Talal's ask of 2026-11-27, built in `738e235` and reworked in four review rounds (`a864479`, `ace3456`, `78598a7`, `67ba819`). Talal chose "Level with the player" for the circle height, so the rotor cuts a ring of tiles round a player who stands still. All of it runs on the server inside `UpdateFollow`; with `bOrbitEnabled` off it is the old chase exactly.
 
 `ResolveOrbitCircle(Target)` picks the circle each update:
 
@@ -354,7 +821,7 @@ In the last PIE run (on `67ba819`, check `u_circle_pose`) the circling refresh r
 - A new pawn counts as a respawn: the countdown becomes at least `PlayerRespawnGrace` and the Burrowers are retargeted. A player with no living pawn leaves their Burrower waiting with a null target. A player who leaves takes their living Burrowers with them.
 - Auto-spawning needs `bEnabled`, an allowed map, and a GameMode that is an `AMyGameMode` with `DA_MyEnemyCharacterClassInfo` set (`HasEnemyClassInfo`, one warning otherwise), because the attributes and the kill's XP read it.
 - `SpawnBehind` uses `SpawnActorDeferred` with `AlwaysSpawn` and calls `MarkSpawnedBySubsystem()` and `SetTargetPlayer()` before `FinishSpawning`. `ResolveBurrowerClass` loads the class synchronously when it is set but not loaded, and warns once when it is unset. When a spawn fails for any reason (no class, or no actor), the tick tries again after 1 s instead of `SpawnInterval`.
-- **Behind the ship** (`67ba819`). For a player aboard a live ship (`FindShipCarrying`: the ship itself for its pilot, or the ship a gunner or deck rider is on) `SpawnBehind` measures from the ship circle's centre instead: the larger of `SpawnDistanceBehind` and `GetShipCaptureRadius` (about 51.5 m with the defaults, just outside the capture ring) behind the ship, against its velocity or its bow, as high above the ship circle as an on-foot spawn is above its chase goal. A gunner's velocity is 0 and a deck rider's leaves out the ship's motion, so "behind him" could be inside the hull. The orbit values come from the Burrower class defaults. `DespawnDistance` is then measured from the ship circle's centre and pushed out by the same amount. In PIE the ship-borne spawns appeared 52 m behind the ship.
+- **Behind the ship** (`67ba819`). For a player aboard a live ship (`FindShipCarrying`: the ship itself for its pilot, or the ship a gunner or deck rider is on) `SpawnBehind` measures from the ship circle's centre instead: the larger of `SpawnDistanceBehind` and `GetShipCaptureRadius` (about 51.5 m with the defaults, just outside the capture ring) behind the ship, against its velocity or its bow, as high above the ship circle as an on-foot spawn is above its chase goal. A gunner's velocity is 0 and a deck rider's leaves out the ship's motion, so "behind the player" could be inside the hull. The orbit values come from the Burrower class defaults. `DespawnDistance` is then measured from the ship circle's centre and pushed out by the same amount. In PIE the ship-borne spawns appeared 52 m behind the ship.
 - **Matches** (PR #20, [[Redo3 Matches and Lobby]]). The match drives the spawner at runtime only: `SetDifficultyOverride(SpawnIntervalScale, MaxAlivePerPlayer, CharacterLevel)` scales `SpawnInterval`, raises `MaxAlivePerPlayer` to the difficulty's value when that is higher, and sets the level of new Burrowers before their attribute effects apply; `SetSpawningPaused` holds the countdowns while the match waits, counts down or is over. `UBurrowerSettings` stays the base.
 
 `UBurrowerSettings` (`Config = Game`, `DefaultConfig`, Project Settings > Game > Burrower, header only):
@@ -374,7 +841,7 @@ In the last PIE run (on `67ba819`, check `u_circle_pose`) the circling refresh r
 | `bRespawnAfterDeath` | true | Off: a player whose Burrower died gets no new one |
 | `DespawnDistance` | 0 (never) | A Burrower further than this from its player is removed and comes back after `SpawnInterval`. Aboard a ship it is measured from the ship circle's centre and pushed out as far as the ship spawn is beyond `SpawnDistanceBehind` |
 | `bOnlyCombatPawns` | true | Only pawns with `IMyCombatInterface`, so menu and spectator pawns get none |
-| `bTargetShipBorneDuringMatch` | true (also `True` in `DefaultGame.ini`) | During a team match a player aboard an airship stays a target and his Burrower chases and circles the ship. Off: the old SPEC_B B5.5 rule, ship-borne players are no targets while a match runs (no spawn, their Burrower waits) |
+| `bTargetShipBorneDuringMatch` | true (also `True` in `DefaultGame.ini`) | During a team match a player aboard an airship stays a target and their Burrower chases and circles the ship. Off: the old SPEC_B B5.5 rule, ship-borne players are no targets while a match runs (no spawn, their Burrower waits) |
 | `PollInterval` | 0.25 s (min 0.05) | Seconds between the server's player checks |
 
 `bTargetShipBorneDuringMatch` is Talal's answer "Circle ships in matches too" of 2026-11-29 (`78598a7`). PR #20 had made `IsLivingTarget` skip every ship-borne player during a match, because a Burrower chasing a ship in the lanes about 225 m out carves a path through every platform in between; the flag puts that rule behind a switch that is on by default. `Docs/Burrower/scripts/notes_match_ship_orbit.md` (`ab580f7`) lists everything that relied on the old rule, including the airship thread's harness check, which `059571e` updates on its own branch (not merged).
@@ -534,7 +1001,7 @@ The branch was used twice more, each time restarted from the current redo3:
 
 - **PR #14** "Burrower: ragdoll keeps its travel velocity, body follows the head's path, corpse lands on tiles" (`ff9d9b9`, 2026-11-22 18:11). Branch from `96ce1fe` (PR #11); redo3 with PRs #12 and #13 merged into it as `229e9dd` before the PR. It changed `BurrowerCharacter` and `BurrowerAnimInstance` (C++), `CR_Burrower`, `ABP_Burrower` and `BP_Burrower`, the editor scripts, the PIE harness and `lock.sh`, and `cpp_notes.md`.
 - **PR #23** "Burrower circles players and ships; touching a bridge collapses it whole" (`efceb90`, 2026-11-29 11:49). Branch from `f25622e` (PR #21), so it already had the airship and match code of PRs #16, #19 and #20 (PR #22, the detailed airship, merged into redo3 while the branch was under review). It changed `BurrowerCharacter`, `BurrowerSpawnSubsystem` and `BurrowerSettings`, the bridge side (`MyHexBridge`, `MyHexBridgeSubsystem`, the new `MyHexGeometry.h`, and `UnregisterPathBridge` in `MyHexPlatform.cpp`), `bTargetShipBorneDuringMatch=True` in `DefaultGame.ini`, `cpp_notes.md`, `hex_api.md` sections 8 and 9, and the PIE harness. No `.uasset` changed.
-- After each, Talal's local AuraRedo3 was backed up and updated with his uncommitted changes kept. For PR #23 the PC-side safety check would not change his tree on a card tap alone, so the thread backed up his 20 modified files to `_AuraRedo3_backup_20261129T035043Z` and prepared `update_auraredo3_efceb90.sh`, which Talal ran himself.
+- After each, Talal's local AuraRedo3 was backed up and updated with the uncommitted changes kept. For PR #23 the PC-side safety check would not change Talal's tree on a card tap alone, so the thread backed up Talal's 20 modified files to `_AuraRedo3_backup_20261129T035043Z` and prepared `update_auraredo3_efceb90.sh`, which Talal ran on the PC.
 - **Not merged:** `059571e` (2026-11-29 11:51) on `claude/project-thread-0emzt1`, the airship branch. The airship thread's match harness (`as_74_pie_match.py` T5.2) now checks both settings of `bTargetShipBorneDuringMatch` (T5.2a on: the Burrower keeps the boarded player as its target; T5.2b off: the old rule), `as_70_matchlib.py` snapshots and restores the flag, and `SPEC_B.md` B5.5, B9.4 and the T5.2 row and `RESULTS_B.md` note the change. Not run in PIE yet ([[Redo3 Matches and Lobby]]).
 
 ## How it changed
@@ -542,7 +1009,7 @@ The branch was used twice more, each time restarted from the current redo3:
 - **2026-11-05**: the thread starts from [[horizon fish like burrower]]. The brief and five references are copied in, and the segmentation is drawn in three passes (7, 21 and 45 parts) with the legs and claws left out. Talal chose to go on to the modelling.
 - **2026-11-06**: `Burrower.blend` with 45 fine meshes (about 1.24M triangles) and the medium and coarse collections, the USD for Houdini with 73 groups and the post-export attribute step, 24 final renders and the level sheets, and a backup of the build code.
 - **2026-11-11 to 11-12**: rig v1: five joints, hard and soft weights, `Burrower_rig.fbx` and a test animation for Houdini's FBX Character Import, checked with three FBX readers, a round trip and a bend test. The thread hit its attachment limit while posting the rig files.
-- **2026-11-21**: Talal's Unreal request and his decision that the character derives from `AMyEnemyChar`. Rig v2 adds `root`, `Rotor` and the eight pipe chains. Several agents in the cloud wrote the research notes (`gas_patterns.md`, `hex_api.md`, `control_rig_recipe.md`) and the C++ from `Docs/Burrower/BRIEF.md`; a code review found 10 issues (a yaw stall in the follow, spawning without the GameMode's class info, the stop distance measured from the head, the dedicated server crash, the rotor timing, a physics query that depended on Blueprint collision, the skip check for collapsed tiles, a recipe step that contradicted the code, a shadowed `PlayerState`), and 9 led to changes before the commit.
+- **2026-11-21**: Talal's Unreal request and Talal's decision that the character derives from `AMyEnemyChar`. Rig v2 adds `root`, `Rotor` and the eight pipe chains. Several agents in the cloud wrote the research notes (`gas_patterns.md`, `hex_api.md`, `control_rig_recipe.md`) and the C++ from `Docs/Burrower/BRIEF.md`; a code review found 10 issues (a yaw stall in the follow, spawning without the GameMode's class info, the stop distance measured from the head, the dedicated server crash, the rotor timing, a physics query that depended on Blueprint collision, the skip check for collapsed tiles, a recipe step that contradicted the code, a shadowed `PlayerState`), and 9 led to changes before the commit.
 - **2026-11-21 16:45**, `7fa2585`: `SourceArt/Burrower/Burrower_UE.fbx` (45 skinned meshes, 71 bones, centimetres, root to J0_Head and Rotor, 8 pipe chains on J1) with `Burrower_rig_info.json`, as a plain git blob because the cloud session could not reach LFS.
 - **2026-11-21 16:45**, `a414ca9`: `ABurrowerCharacter`, `UBurrowerSpawnSubsystem`, `UBurrowerSettings`, `UBurrowerAnimInstance`, `ActivateTilesInWorldBox` and `CouldWorldBoxTouchTiles` on `AMyHexPlatform`, `AIModule`, `ControlRigPhysics`, and the six docs in `Docs/Burrower/`. Not compiled yet when committed; none of the later PR #8 commits change any C++ (PRs #14 and #23 do).
 - **2026-11-22 00:45**, `5d5f2bc`: on Talal's PC in the `_BurrowerWork` clone: `SK_Burrower`, `SKEL_Burrower`, `M_Burrower_Grey` and `PA_Burrower` imported and built, the settings in `DefaultGame.ini`, and the editor scripts for steps 2 to 8 with the inbox harness, the stub linter and the Control Rig API notes.
@@ -551,8 +1018,8 @@ The branch was used twice more, each time restarted from the current redo3:
 - **2026-11-22**, after `9727f1d`: the build report was published (2026-11-21 in UTC) and the branch was offered as a pull request.
 - **2026-11-22 06:36**, `dacbbda`: Talal asked to pull and update redo3 locally too. The thread first merged the new redo3 (PR #7, the swarm's segment waves) into the Burrower branch in `_BurrowerWork`. There were no conflicts; the only shared files were `MyHexPlatform.h` and `.cpp`, with independent additions. The editor build was clean and the 9 PIE checks passed again.
 - **2026-11-22 06:47**, `dbdf818`: `harness/inbox.sh` removes its request on timeout and `launch.sh` clears old requests, because a quit request queued while no editor ran had quit the next editor at startup.
-- **2026-11-22 06:48**, `2c7d311`: PR #8 "Burrower: per-player chaser with Control Rig wave, rotor tile cutting and ragdoll" merged into redo3. The thread then backed up Talal's uncommitted changes, fast-forwarded his AuraRedo3 to redo3, pulled the LFS files and rebuilt the editor; `GE_GunShootDamage` and the staged `MyHexPlatform.h` comment were kept.
-- **2026-11-22**: Talal's playtest: the ragdoll drops straight down instead of keeping its speed, the body is rigid when it turns up and down, and an `AttachTo` warning he suspected of the fall-through. The branch restarts from redo3 `96ce1fe`.
+- **2026-11-22 06:48**, `2c7d311`: PR #8 "Burrower: per-player chaser with Control Rig wave, rotor tile cutting and ragdoll" merged into redo3. The thread then backed up Talal's uncommitted changes, fast-forwarded Talal's AuraRedo3 to redo3, pulled the LFS files and rebuilt the editor; `GE_GunShootDamage` and the staged `MyHexPlatform.h` comment were kept.
+- **2026-11-22**: Talal's playtest: the ragdoll drops straight down instead of keeping its speed, the body is rigid when it turns up and down, and an `AttachTo` warning Talal suspected of the fall-through. The branch restarts from redo3 `96ce1fe`.
 - **2026-11-22 15:42**, `bcaf45d`: death motion captured before `StopMovementImmediately` on every machine (`bInheritVelocityOnDeath`, `DeathVelocityScale`, `bInheritTurnOnDeath`), given to the mesh fallback's bodies and passed to the rig as `DeathVelocity` and `DeathAngularVelocity`; the path-follow trail and `FollowYawDeg1..4`, `FollowPitchDeg1..4` with the `Burrower|Path Follow` settings; wave defaults 10 and 3 to 12 and 5 degrees; `BeamSplineMeshComponent` Movable, which clears the attach warning. `cpp_notes.md` gets the death velocity and path-follow sections.
 - **2026-11-22 16:38**, `310e4b6`: the review of `bcaf45d` found two client issues: a hovering corpse got its old braking velocity (`LastMovingVelocity` now expires after 0.5 s), and the client turn rate was a sawtooth (the time base stays on the last real rotation change). The mesh fallback now blocks WorldDynamic at death, because the hex tile ISMs are WorldDynamic: the real cause of the fall-through.
 - **2026-11-22 16:38**, `efdf04b`: `bw_04` adds the follow angles to the wave, raises J2's wave pitch weight from 0.15 to 0.45, adds the once-per-life death kick, switches the rig's ragdoll world collision from Static to All with a 2.5 bounds expansion and turns the wire solver's position reset off for a travelling corpse; `bw_04b` checks them; `bw_05` and `bw_05b` expose all 19 variables as pins; the turns PIE variant (checks j to o); `notes_cr_death_velocity.md` and `notes_cr_world_collision.md` from the 5.8 source.
@@ -560,9 +1027,9 @@ The branch was used twice more, each time restarted from the current redo3:
 - **2026-11-22 17:34**, `53e004b`: the landing PIE run kills at speed over intact tiles and judges a corpse that lands at once as a skid; `quit_and_release.sh` counts an exiting editor with an empty command line. Every turns and landing check passed; the corpses rest on the tile tops on server and client.
 - **2026-11-22 17:35**, `229e9dd`: redo3 with PRs #12 and #13 merged into the Burrower branch.
 - **2026-11-22 18:10**, `4c724ee`: `harness/lock.sh` with logged takes and owner-checked releases, after the coordinator saw release lines with no matching take.
-- **2026-11-22 18:11**, `ff9d9b9`: PR #14 merged on Talal's "Merge and update local"; his AuraRedo3 was updated with his changes kept.
+- **2026-11-22 18:11**, `ff9d9b9`: PR #14 merged on Talal's "Merge and update local"; Talal's AuraRedo3 was updated with the local changes kept.
 - **2026-11-25 and 2026-11-27** (in PR #20, merged 2026-11-28 20:09): the airship thread's part B made `IsLivingTarget` skip ship-borne players during a team match (SPEC_B B5.5) and gave the spawner `SetDifficultyOverride` and `SetSpawningPaused` ([[Redo3 Matches and Lobby]]).
-- **2026-11-27**: Talal asks for the player circle, the wider ship circle and the whole-bridge collapse on touch, and picks "Level with the player" for the circle height. He also asks that threads run one at a time, so the work waits for its turn (2026-11-28 23:38). The branch restarts from redo3 `f25622e`.
+- **2026-11-27**: Talal asks for the player circle, the wider ship circle and the whole-bridge collapse on touch, and picks "Level with the player" for the circle height. Talal also asks that threads run one at a time, so the work waits for its turn (2026-11-28 23:38). The branch restarts from redo3 `f25622e`.
 - **2026-11-29 00:29**, `738e235`: the orbit in `UpdateFollow` (player and ship modes, `SteerToward`, `Burrower|Orbit` settings, `Aura.Burrower.DebugOrbit`) and the bridge touch (body capsules and the swept rotor box against WorldStatic, then `CollapseWholeFrom`); on the bridge side `CollapseWholeFrom`, `IsCollapsingOrCollapsed`, the replicated whole collapse and the planner's blocked edges ([[Redo3 Hex Bridges]]).
 - **2026-11-29 00:29**, `ea04681`: the orbit PIE variant (checks p, r, q, s).
 - **2026-11-29 04:36**, `a864479`: review fixes. The ship circle broke when the ship moved near `OrbitSpeed` (circle speed now solved from the ship speed), the head flew through the hull centre on a head-on chase (now toward the near tangent point, capture by time to contact), the server used a stale pose for bridge touches (up to 5.8 m off at J4 while circling: the bone refresh switch), and the stone bridge's rock had no collision (the geometric pass with `FindGeometricTouch`, `GetLiveBridges` and `MyHexGeometry.h`); `BridgeCheckLastMs`, `MaxMs` and `Count`; the known limits in the docs.
@@ -576,10 +1043,111 @@ The branch was used twice more, each time restarted from the current redo3:
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]: did all of it, from the segmentation and the Blender model and rigs to the C++, the editor session in the separate clone, the PIE tests, the build report and the merge into redo3 in PR #8; then PR #14 (death motion, path follow, landing on the tiles) and PR #23 (player and ship circles, whole-bridge collapse on touch, `bTargetShipBorneDuringMatch`) with their review rounds, and the local updates of Talal's AuraRedo3.
-- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: built the airship the Burrower circles and the team-match rule of PR #20 that kept ship-borne players out of reach; after PR #23 it updated its match harness and SPEC_B for the new default in `059571e`, which is not merged.
-- [[Redo3 Threads#sentinel swarm waves|sentinel swarm waves]]: the Mech Sentinel thread that shared Unreal on Talal's PC through the `.ue_lock` protocol and went first.
-- [[Redo3 Threads#Keep PC awake until tasks finish (1st)|Keep PC awake until tasks finish (1st)]]: blocked sleep on Talal's PC while the swarm and Burrower threads worked.
+Twelve threads touched the Burrower, oldest first. One thread built all of it; the airship thread built the ship it circles and the match rules that drive it; the sentinel, collapse and beam splash threads shared the editor with it or changed how hits on it count; one thread opened and merged the PR that carried the match rules; and six more only kept the PC awake for it, mention it or show it. The full record of each thread is on [[Redo3 Threads]].
+
+### Set up Blender MCP and model airship
+
+2026-10-30 to 2026-11-29, this page's part 2026-11-22 to 11-29 · branch `claude/project-thread-0emzt1`, PRs #16, #19 and #20 and the unmerged `059571e` · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main pages [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]]
+
+- **Asked.** Nothing for the Burrower itself, which was a reference twice: on 2026-11-22 Talal asked for the airship rig "looking at the Burrower rig for conventions", and on 2026-11-27 for the ship at the Burrower's level of detail.
+- **Built the ship it circles.** PR #16 (2026-11-23) and PR #19 (2026-11-28): `AAirshipPawn` with its simulated hull, `UAirshipSubsystem`, the pilot, the gunner stations and the deck riders, whose roles decide when a Burrower circles a ship instead of its player ([[Redo3 Airship Flight and Controls]], [[Redo3 Airship Turrets and Crew]]).
+- **Built for the match.** In PR #20 (`1853bc6` on 2026-11-25, the review fixes `a8f2409` on 11-27): `UAirshipSubsystem::IsShipBorne` and `FindShipCarrying`; the SPEC_B B5.5 rule in `IsLivingTarget`, which skipped ship-borne players, at first always and after the reviews only while a team match runs, because a Burrower chasing a ship in the lanes about 225 m out carves a path through every platform in between; `SetDifficultyOverride` and `SetSpawningPaused` on the spawner; and the difficulty presets' `BurrowerSpawnIntervalScale`, `BurrowerMaxAlivePerPlayer` and `BurrowerLevel` (Easy 1 to Nightmare 4), which `AMyGameMode::ApplySwarmDifficulty` passes on, `StopSwarm` pauses and `ResumeSwarm` unpauses ([[Redo3 Matches and Lobby]]).
+- **Found.** Once PR #23 had made `bTargetShipBorneDuringMatch` the default, the match harness (`as_74` T5.2), `SPEC_B.md` B5.5 and B9.4 and `RESULTS_B.md` still assumed the old rule.
+- **Built after PR #23.** `059571e` (2026-11-29 11:51): T5.2a and T5.2b check both settings of the flag, `as_70_matchlib.py` snapshots and restores it, and the SPEC_B and RESULTS_B notes follow the new default.
+- **Left open.** `059571e` is not merged and its two checks have not run in PIE.
+
+### Tune platform collapse and build order
+
+2026-11-01 to 2026-11-23 · branch `claude/project-thread-8j5n1r`, PR #15, merged as `7e9b39b` · [[Redo3 Threads#Tune platform collapse and build order|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
+
+- **Shared the editor.** It used the shared `.ue_lock` with the Burrower, sentinel swarm, double jump and airship threads.
+- **For this page.** It told Talal that tiles vanishing under a player right after landing are the Burrower's rotor, not the collapse. Rotor cuts do not call `StartCollapsing`, so the reworked collapse timing leaves a bitten platform's own gate alone ([[Redo3 Hex Path and Ranking]]).
+
+### Model, rig and export the burrower creature
+
+2026-11-05 to 2026-11-29 · branch `claude/project-thread-78otz4`, PRs #8, #14 and #23 · [[Redo3 Threads#Model, rig and export the burrower creature|full thread record]]
+
+- **Asked.** On 2026-11-05, from Talal's note [[horizon fish like burrower]]: segment the reference first, each segment in its own colour, leave out the legs circled in blue, give three iterations with smaller segments, then model each segment as its own mesh in Blender. On 2026-11-11, a rig for Houdini. On 2026-11-21, the Unreal side: a rotor bone parented to the root, the import, and a C++ enemy deriving from `AMyEnemyChar` that spawns behind each player, follows them, uses GAS, ragdolls in the Control Rig, swings its pipes with Control Rig dynamics, waves its body like the YouTube video at 5:40 and collapses hex tiles with a padded box on the rotor. On 2026-11-22, after a playtest: keep the travel velocity in the ragdoll, bend the body when it turns up and down (more when it turns sideways), and the `AttachTo` warning Talal suspected of the fall-through. On 2026-11-27: circle the player once near, circle the ship with a bigger radius "when ship is being driven by the player or the player is on the ship", and collapse the whole bridge "as soon as burrower overlaps any part of the bridge".
+- **Built the model** (2026-11-05 to 11-06, Blender 5.0 in the cloud). The segmentation in three passes (7, 21 and 45 parts), `Burrower.blend` with the 45 fine meshes (about 1.24M triangles) and the medium and coarse collections, `Burrower_houdini.usdc` with 73 groups and its post-export attribute step, 24 final renders, 5 sheets and a backup of the build code ([[#From the brief to the segmented model]]).
+- **Built the rigs.** Rig v1 (2026-11-11 to 11-12): five joints, hard and soft weights, `Burrower_rig.fbx` and a test animation, checked with three FBX readers and a round trip. Rig v2 (2026-11-21): `root`, `Rotor` and eight pipe chains, exported as `Burrower_UE.fbx` with 71 bones in centimetres (`7fa2585`).
+- **Built the C++** (2026-11-21, `a414ca9`). The four Burrower classes, `ActivateTilesInWorldBox` and `CouldWorldBoxTouchTiles`, `AIModule` and `ControlRigPhysics`, and the six docs in `Docs/Burrower/`, written from research notes (`gas_patterns.md`, `hex_api.md`, `control_rig_recipe.md`) and `BRIEF.md`.
+- **Reviewed.** A code review before the commit checked 10 findings: 9 led to a change (a yaw stall in the follow, spawning without the GameMode's class info, the stop distance measured from the head, the dedicated server crash, the rotor timing, a physics query that depended on Blueprint collision, the skip check for collapsed tiles, a recipe step against the code, a shadowed `PlayerState`) and 1 was a note only (`cpp_notes.md`).
+- **Built in Unreal** (2026-11-22 00:45 to 01:26, in the `_BurrowerWork` clone on Talal's PC, all from editor scripts through the inbox harness). `SK_Burrower`, `SKEL_Burrower`, `M_Burrower_Grey`, `PA_Burrower` and the settings (`5d5f2bc`); `CR_Burrower`, `ABP_Burrower` and `BP_Burrower` (`a52a516`); the passing PIE test with the Control Rig ragdoll switched on (`9727f1d`).
+- **Tested for PR #8.** Listen server and one client: one Burrower per player spawned 30 m behind and closed to about 11 m, the tail waved 289 cm, the rotor spun at 720 deg/s, 31 tiles were cut with the same counts on both machines, gunfire took health from 220 to 217, `KillAll` ragdolled it on both machines and a new one came after 8 s.
+- **Published PR #8.** Redo3 with PR #7 merged into the branch first (`dacbbda`, no conflicts, the 9 checks passed again), the inbox fix `dbdf818`, then PR #8 (`2c7d311`, 2026-11-22 06:48) and the build report [[Redo3 Artifact - Burrower in Unreal - build report]]. Talal's AuraRedo3 was backed up, fast-forwarded and rebuilt with the uncommitted changes kept.
+- **Found and fixed for PR #14** (2026-11-22). The corpse dropped straight down: the death motion is now captured before the movement stops and given to both ragdolls (`bcaf45d`). The body turned rigidly: the head's path trail with the eight follow angles, and the wave raised to 12 and 5 degrees. The attach warning came from the static beam spline mesh and was harmless; it is Movable now. A review of `bcaf45d` found a hovering corpse's stale braking velocity and a sawtooth client turn rate (`310e4b6`). The fall-through was the channel: the hex tiles are WorldDynamic, which neither ragdoll blocked. `efdf04b` and `f28ec3c` rebuilt the rig with the follow angles, the death kick and world collision All, gave the ABP 19 pins and re-saved the Blueprint; `53e004b` added the landing run and `4c724ee` the lock script.
+- **Tested for PR #14.** A Burrower killed at 7 to 9.5 m/s carried 6.2 to 9.2 m in the first second and came to rest on the tile tops on server and client, and the tail's path error fell to about a third of a rigid body's.
+- **Published PR #14** (`ff9d9b9`, 2026-11-22 18:11) on Talal's "Merge and update local", with redo3's PRs #12 and #13 merged in first (`229e9dd`).
+- **Decided.** On 2026-11-05 Talal chose "Resume modeling now" instead of waiting for the segmentation sheets. The character derives from `AMyEnemyChar` on Talal's word ("This is fixed"). For PR #23 Talal picked "Level with the player" for the circle height and "Circle ships in matches too", which became `bTargetShipBorneDuringMatch`; the thread read "any part" of the body as the physics asset's capsules plus the rotor box.
+- **Built for PR #23** (2026-11-29 00:29 to 10:27). `738e235` (the circles and the bridge touch, with the bridge side's `CollapseWholeFrom`), `ea04681` (the orbit PIE variant), then four review rounds: `a864479`, `ab580f7`, `ace3456`, `78598a7` and `67ba819`, and the re-run harness `b100b60`.
+- **Found and fixed in the PR #23 reviews.** The ship circle broke when the ship moved near `OrbitSpeed`; the head flew through the hull centre on a head-on chase; the server tested bridge touches with a stale pose, up to 5.8 m off at J4 while circling; the stone bridge's rock had no collision (the geometric pass); the bone refresh switch now saves and restores the mesh's option and yields to anyone else's; the circling refresh calls `RefreshBoneTransforms` again when the first call only finished a pending task; ship-borne players' Burrowers spawn behind the ship.
+- **Tested for PR #23.** The player circle held at 26.2 to 26.4 m; the ship circle held parked with a pilot, driven at 14 and 48 m/s and with a deck rider; in a team match a piloted ship was circled 1.8 s after the player took the helm; ship-borne spawns appeared 52 m behind the ship; turret-style traces hit the bent body 13 of 13 times; wooden and stone bridges collapsed whole on both machines and were not rebuilt. `r` failed solo at the limit (0.47 against 0.50) and `p` was a WARN.
+- **Found on the way.** Every Health drop of the test players came from the Mech Sentinel swarm, so the harness keeps them alive. Reading a player character's level while its owner pilots the ship crashes (no PlayerState); the harness avoids it and the game code was left as it is.
+- **Problems.** The cloud session could not reach the LFS server, so `Burrower_UE.fbx` is a plain git blob. UE 5.8 resolved the float Sin and Cos to doubles, the ABP's Use Pin boxes could only be ticked through UI automation, and an open ABP editor crashed the editor at shutdown. The thread hit its attachment limit while posting the rig files. On 2026-11-27 Talal asked that threads run one at a time, so the PR #23 work only planned until its turn came on 2026-11-28 23:38. The PC-side safety check would not change Talal's tree on a card tap alone.
+- **Published PR #23** (`efceb90`, 2026-11-29 11:49) on Talal's "Merge and update local". The thread backed up Talal's 20 modified files to `_AuraRedo3_backup_20261129T035043Z` and prepared `update_auraredo3_efceb90.sh`, which Talal ran; Talal's local `BurrowerSettings.h` values (10 alive, -1500 height) were kept.
+- **Left open.** The build and play check after the PR #23 update (the session hit its usage limit), the 16 LFS pointer files in Talal's tree, the clone and backups to delete, the grey material and missing UVs, Nanite off, the J2 bend limit and the known orbit and bridge limits ([[#Open items]]).
+
+### sentinel swarm waves
+
+2026-11-15 to 2026-11-29, this page's part 2026-11-21 to 11-28 · branches `claude/project-thread-mwyd6w` and `claude/project-thread-8slvix` · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[Redo3 Mech Sentinel Updates]]
+
+- **Shared the editor.** From 2026-11-21 the two threads shared Unreal on Talal's PC through the `.ue_lock` directory and its log; the swarm went first, and the Burrower session released the lock between steps.
+- **For this page.** PR #7 (`68dd9e7`, 2026-11-21) came into the Burrower branch as `dacbbda` before PR #8 with no conflicts: both changed `MyHexPlatform.h` and `.cpp`, in other functions, and PR #7's sentinel obstacle refresh in `ActivateHexLocal` follows the tiles the rotor cuts too. PR #11 (`96ce1fe`, 2026-11-22 08:29) gave `BP_MyCharMech` its `GA_ListenForAttribEvents`; before it the mech ignored every XP event, Burrower kills included. PR #14's branch restarted from `96ce1fe`, PR #12 came in with `229e9dd`, and PR #23's branch restarted from `f25622e`, the merge of PR #21.
+- **Problems.** From 2026-11-27 the threads ran one at a time: PR #21 merged at 23:35 on 11-28, and the Burrower's turn came at 23:38. In the Burrower's orbit runs the swarm was what kept killing the test players.
+
+### Keep PC awake until tasks finish (1st)
+
+2026-11-21 · no code · [[Redo3 Threads#Keep PC awake until tasks finish (1st)|full thread record]]
+
+- **Asked.** Talal asked to "block sleep until tasks done" while the swarm and Burrower threads were working.
+- **Built.** A `systemd-inhibit` block for sleep and idle, "Claude (MechMania)", PID 33142; no power settings changed.
+- **Problems.** The PC rebooted at about 19:47 (11:47 UTC), which ended the block.
+
+### Keep PC awake until tasks finish (2nd)
+
+2026-11-21 · no code · [[Redo3 Threads#Keep PC awake until tasks finish (2nd)|full thread record]]
+
+- **For this page.** After the reboot it started the block again (PID 14859, sleep, idle and the lid switch), so it carried on the 1st thread's block for the swarm and Burrower work until the PC restarted on 2026-11-22. The record does not name the Burrower.
+
+### Keep PC awake until tasks finish (3rd)
+
+2026-11-22 · no code · [[Redo3 Threads#Keep PC awake until tasks finish (3rd)|full thread record]]
+
+- **Asked.** At 15:38, after a usage limit and a PC restart: "block sleep again and make all the working threads coordinate with the editor and in general".
+- **Built.** A detached `systemd-inhibit` blocker, PID 22946 at 15:40, and PID 11104 after another restart at 21:42.
+- **For this page.** The coordinator told the working threads, the Burrower among them, to run one Unreal editor at a time and use the shared `.ue_lock`. That afternoon the Burrower thread rebuilt its assets for PR #14 in the editor (`f28ec3c` at 17:15, `53e004b` at 17:34) and added `lock.sh` with logged takes (`4c724ee`, 18:10).
+- **Left open.** The coordinator's 17:49 read-only check of the lock owner, the lock log, the running Unreal processes and free memory has no recorded answer.
+
+### Keep PC awake until tasks finish (4th)
+
+2026-11-24 to 2026-11-28 · no code · [[Redo3 Threads#Keep PC awake until tasks finish (4th)|full thread record]]
+
+- **For this page.** From 2026-11-27 10:01 the block was to last "until all threads were done", and the blocker started after the restart of 2026-11-28 16:52 (PID 36869, 48 h limit) was the one running during the PR #23 work, which started at 23:38 that night. No release is recorded, and the record does not name the Burrower.
+
+### Add beam splash damage and effects
+
+2026-11-24 to 2026-11-29 · PR #18 and the later effect PRs · [[Redo3 Threads#Add beam splash damage and effects|full thread record]] · main page [[Redo3 Beam Splash]]
+
+- **For this page.** The splash damages the Burrower like any GAS character: `HitDamage` (150) on the first enemy along the beam and `SplashDamage` (75) within 600 cm, and its sphere overlap finds the Burrower's physics bodies through the `Pawn` object type. The second review of PR #18 (`c952bb1`, 2026-11-24 20:56) checks a reported hit on a mesh whose bones the server does not refresh, such as the Burrower's curving body, against its bounds sphere.
+- **Problems.** In the first listen run of the effect work (2026-11-29) a Burrower stepped in front of the client's camera, so the rerun set `UBurrowerSettings.bEnabled` false in memory.
+
+### Open airship PR B for review
+
+2026-11-28 · PR #20, merged as `88ce97f` · [[Redo3 Threads#Open airship PR B for review|full thread record]] · main page [[Redo3 Matches and Lobby]]
+
+- **Published.** PR #20 at 19:53 and its merge at 20:09 on Talal's relayed request. For this page it carried the airship thread's Burrower changes above: the ship-borne target rule, the spawner's difficulty and pause, and the body's "swarm difficulty (Easy to Nightmare, scaling sentinel waves and Burrowers)".
+
+### Build real-time VFX showreel
+
+2026-11-29 · no code · [[Redo3 Threads#Build real-time VFX showreel|full thread record]]
+
+- **For this page.** The v4 cut (2 min 44 s) runs Talal's gameplay recording with the captions "The burrower" and "Burrower vs. the path" among the others.
+
+### Open airship round 3 PR
+
+2026-11-29 · PR #22, merged as `493e584` · [[Redo3 Threads#Open airship round 3 PR|full thread record]] · main page [[Redo3 Airship Model and Rig]]
+
+- **For this page.** PR #22's body gives the ship "Burrower-level detail"; a side-by-side with the Burrower is in its list of things not tested.
 
 ## Artifacts and files
 
@@ -623,8 +1191,8 @@ On redo3 since PR #8 (`2c7d311`), updated by PR #14 (`ff9d9b9`) and PR #23 (`efc
 
 ## Open items
 
-- The working copy `_BurrowerWork` and the backups `_AuraRedo3_backup_20261121T224938Z` and `_AuraRedo3_backup_20261129T035043Z` are still on Talal's PC; the thread said they can be deleted once he is happy.
-- The build and quick play check of Talal's AuraRedo3 after the PR #23 update were not reported (the session hit its usage limit), and 16 files in his tree were still LFS pointer files to check.
+- The working copy `_BurrowerWork` and the backups `_AuraRedo3_backup_20261121T224938Z` and `_AuraRedo3_backup_20261129T035043Z` are still on Talal's PC; the thread said they can be deleted once Talal is happy with the update.
+- The build and quick play check of Talal's AuraRedo3 after the PR #23 update were not reported (the session hit its usage limit), and 16 files in Talal's tree were still LFS pointer files to check.
 - `059571e` (the airship match harness and SPEC_B for the new default) is not merged, and its T5.2a and T5.2b checks have not run in PIE.
 - A ship faster than about 74 m/s drops the Burrower out of its circle, and a boosting ship faster than its 92 m/s chase cap gets away until it slows. In the final runs `r_orbit_leave` failed solo at the limit (0.47 against 0.50) and the ring coverage check `p` was a WARN (not judgeable).
 - In a team match a Burrower circling a ship can stop the other team's shots at that hull; `ShipOrbitHeightOffset` is the knob, left at 0.
