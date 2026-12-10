@@ -6,7 +6,7 @@ AuraRedo3 · redo3 · 1853bc6..059571e · 2026-11-25 to 2026-11-29
 
 Airship round 2, part B (PR #20) adds team matches played on airships. Each team gets one ship on its own lane just outside the hex platform field; with nobody at the helm it cruises along the lane and keeps pace with its team. Teams follow the player count (1 player is practice, 2 is 1v1, 3 is 2v1 with a bonus life for the smaller team, 4 is 2v2), and a team with no ship lives left loses. The host sets the team mode, ship lives (3 by default, 1 to 9), swarm difficulty (Easy to Nightmare, for sentinel waves and Burrowers), a 15 min time limit with a tie-break, friendly fire (off), the grapple's ship hook and lane assist. Ship damage in a match is fixed (gun 5, machine-gun round 4), because Talal's local gun damage of 1000 sank a hull with one turret bullet. Host Game now opens an in-level lobby in StartupMap: players pick teams and press READY, the host edits the rules and presses START, and after a 5 s countdown everyone stands aboard their team's ship in the same level. After the match a seamless travel brings everyone back to the lobby with teams and rules kept. Play Solo skips the lobby.
 
-Talal's ask (SPEC_B, verbatim): "ship moves at a certain speed on the line besides platforms on either side for both teams, until driven and taken out of its lane and after if parked in lane again and unmounted from drive starts moving auto in lane again / game rules include number of lives for ships, 1v1 or 2 v2 ( will also depend on the number of players.rules might include difficulty of swarms". Asked about the swarm, he added "no swarms only attack ship when driving". Asked how the lobby should work, he chose "1. Lobby level", then "have the same startup level as lobby level for now".
+Talal's ask (SPEC_B, verbatim): "ship moves at a certain speed on the line besides platforms on either side for both teams, until driven and taken out of its lane and after if parked in lane again and unmounted from drive starts moving auto in lane again / game rules include number of lives for ships, 1v1 or 2 v2 ( will also depend on the number of players.rules might include difficulty of swarms". Asked about the swarm, Talal added "no swarms only attack ship when driving". Asked how the lobby should work, Talal chose "1. Lobby level", then "have the same startup level as lobby level for now".
 
 State now: PR #20 was merged into redo3 on 2026-11-28 20:09 as `88ce97f`. In the final listen PIE run (as_80) 22 checks passed and the 2 failures were harness problems. Steam on two packaged machines, 2v1 and real 2v2 matches, the time limit and the ship hook in play are built but not tested. Three later commits belong here too: PR #21 lets the hex path spawner skip segments between sentinel waves, PR #23 makes Burrowers keep ship-borne players as targets in a match and circle their ship, and `059571e` (not merged) updates the match harness for PR #23.
 
@@ -14,59 +14,115 @@ State now: PR #20 was merged into redo3 on 2026-11-28 20:09 as `88ce97f`. In the
 
 ```mermaid
 mindmap
-  root((Matches and lobby))
-    Match flow
-      AMyGameMode
-      AMyGameState
-      AMyPlayerState
-      Phases Lobby to Ended
-      UMyMatchMemorySubsystem
-    Teams and rules
-      Auto teams by player count
-      Practice 1v1 2v1 2v2
-      FMyMatchRules
-      UMyMatchSettings
-      Small team bonus life
-    Team ships
-      Three ship lives
-      Respawn in the lane
-      Spawn protection
-      Fall death
-      Forfeit
-    Lanes
-      UMyLaneSubsystem
-      UAirshipLaneComponent
-      Cruise and catch up
-      Lane assist
-      Recall after 20 s
-    Combat rules
-      UMyTeamLibrary
+  root((Matches and Lobby))
+    Asks
+      Ships cruise their lane until driven
+      Lives, 1v1 or 2v2 by player count
+      Swarm difficulty as a rule
+      Swarms attack only driven ships
+      A lobby level, StartupMap for now
+    The match
+      Flow
+        InitGame turns it on
+        StartPlay sets the stage
+        Countdown, then BeginRound
+        EndMatch, 20 s end screen
+        Restart or back to the lobby
+      State
+        One OnRep_Match
+        FMyTeamState per team
+        Team kept through travel
+      Teams and rules
+        Kept, remembered, balanced
+        Practice, 1v1, 2v1, 2v2
+        Bonus life for the small team
+        Lives 1 to 9, 15 min limit
+      End
+        Lives without bonus first
+        Then hull, then progress
+    Ships and lanes
+      Team ships
+        Spawn at the lane
+        New ship 10 s after a loss
+        Spawn protection 15 s
+        Pilot logout keeps the ship
+        Forfeit and fall death
+      Lanes
+        450 m apart
+        Cruise 6, catch up 28 m/s
+        Assist, LANE AUTO
+        Look ahead and bypass
+        Recall after 20 s
+      Ship hook, 120 m reel
+    Rules in combat
+      UMyTeamLibrary asks
       Friendly fire off
-      Fixed ship damage
-      Ship hook
+      No use of the enemy ship
+      Gun 5, turret round 4
+      Bullets only on driven ships
     Swarm
-      Difficulty presets
-      Sentinel wave scale
+      Easy to Nightmare
+      Count by player number
+      Wave spawner scale
       Burrower override
-      Ship borne targets
-      Waves every few segments
-    Lobby
-      In level in StartupMap
-      Ready and teams
-      Host rules panel
-      Start blocks
-      Lobby zone and gating
-      Seamless return
-    UI
-      UMyMatchHUDWidget
-      UMyLobbyWidget
-      WBP_Lobby3
-      Ship lives row
-      Pause menu rows
-    Testing
-      Editor scripts as_70 to as_80
-      Listen PIE harness
-      RESULTS_B
+      Stopped in the lobby
+      PR 23, Burrowers circle ships
+      PR 21, waves skip segments
+    Lobby and travel
+      Lobby
+        Floor in StartupMap
+        Path platform fallback
+        Gates ranking, swarm, ships, damage
+        Q-L1 to Q-L4 defaults
+        READY, teams, host moves
+        Hard and soft start blocks
+      Travel
+        Relative travel keeps the port
+        Seamless arrival
+        PIE travels hard
+        Client bubble guard
+    UI and sessions
+      Match HUD bar, markers, tags
+      WBP_Lobby3 above the HUD
+      SHIP LIVES row
+      START MATCH, BACK TO LOBBY
+      IN MATCH or IN LOBBY advert
+      600 m net cull distance
+    Tests
+      as_70 to as_80
+      as_80 PASS 22, two harness FAILs
+      Lanes T2.1 to T2.10 PASS
+      Solo as_79 17 PASS
+    Classes
+      AMyGameMode, two halves
+      AMyGameState, AMyPlayerState
+      UMyMatchSettings and types
+      Lane subsystem and component
+      UMyTeamLibrary
+      Lobby and match widgets
+    Threads
+      Set up Blender MCP and model airship
+      Model, rig and export the burrower creature
+      sentinel swarm waves
+      Open airship PR B for review
+    How it changed
+      SPEC_B
+      WIP 1853bc6
+      Lobby 53d7a06
+      Editor stage 4ff6078
+      PR 20, 88ce97f
+      PR 21, PR 23, 059571e
+    Gotchas
+      No AMyGameModeLobby
+      Lanes need the match at begin play
+      Both PIE worlds named StartupMap
+      Spawn protection blocks everything
+    Open items
+      One short LM1.13 run
+      Packaged Steam test
+      2v1, 2v2, ship hook not played
+      PCG ensure on the client
+      Lane ships cannot reach each other
 ```
 
 ## How it works
@@ -153,6 +209,550 @@ sequenceDiagram
 ```
 
 During the 5 s lobby countdown `bInLobby` stays true, so the lobby zone, damage off, the ship locks and the ranking gate all hold until `BeginRound`.
+
+## Class structure
+
+PR B adds the `Match` folder and spreads the rest over classes that already existed, so most nodes below show only the members PR B, PR #21 and PR #23 added or use. `AMyGameMode` appears four times, once per job. Access is as in the headers: + public, # protected, - private.
+
+### The match: game mode, state, rules and memory
+
+```mermaid
+classDiagram
+  direction TB
+  class AGameModeBase {
+    <<engine>>
+  }
+  class AGameStateBase {
+    <<engine>>
+  }
+  class APlayerState {
+    <<engine>>
+  }
+  class UGameInstanceSubsystem {
+    <<engine>>
+  }
+  class AMyGameMode {
+    Match half, in MyGameMode.cpp
+    -bool bMatchOn
+    -FMyMatchRules MatchRules
+    -int32 ExpectedPlayers
+    -int32 RoundIndex
+    +InitGame(MapName, Options, ErrorMessage)
+    +StartPlay()
+    +ApplyRules(NewRules)
+    +SpawnTeamShip(TeamId, U) AAirshipPawn
+    +EndMatch(Result, WinningTeam, Reason)
+    +RestartMatch()
+    -AssignTeam(PlayerState, UniqueId, PreferredTeam)
+    -StartCountdown(bForced, DelayOverride, bFromLobby)
+    -BeginRound()
+    -MatchTick()
+    -ClaimOrSpawnShips(bTwoTeams, bRemoveUntaggedPlaced)
+    -ProtectShip(Ship)
+    -OnTeamShipDied(DeadActor)
+    -ResolveTimeLimit()
+    -TravelToRound(bLobby)
+  }
+  class AMyGameState {
+    Match members only
+    #EMyMatchPhase MatchPhase
+    #FMyMatchRules MatchRules
+    #FMyTeamState Teams, one per team
+    #EMyMatchResult MatchResult
+    #uint8 WinningTeam
+    #double MatchEndServerTime
+    #bool bInLobby
+    #EMyLobbyStartBlock LobbyStartBlock
+    The other lobby fields, all RepUsing OnRep_Match
+    +MulticastMatchEvent(Event, TeamId, Value)
+    +ApplyLobbyActorState()
+    #OnRep_Match()
+  }
+  class AMyPlayerState {
+    Match and lobby members only
+    -uint8 TeamId
+    -bool bLobbyReady
+    -uint8 RequestedTeam
+    -bool bIsHost
+    -bool bArriving
+    +SetTeamId(NewTeam)
+    +SetCurrentPlatform(Platform)
+    #CopyProperties(PlayerState)
+  }
+  class UMyMatchMemorySubsystem {
+    -TMap Teams
+    -int32 RoundIndex
+    +RememberTeams(GameState)
+    +FindTeam(Id, OutTeam) bool
+    +NextRound()
+    +Reset()
+  }
+  class FMyMatchRules {
+    <<USTRUCT>>
+    +EMyTeamMode TeamMode
+    +int32 ShipLives
+    +int32 SwarmDifficulty
+    +int32 TimeLimitMinutes
+    +bool bFriendlyFire
+    +bool bGrappleShips
+    +bool bLaneAssist
+  }
+  class FMyTeamState {
+    <<USTRUCT>>
+    +uint8 TeamId
+    +int32 LivesLeft
+    +int32 BonusLives
+    +int32 ShipsLost
+    +int8 LaneSide
+    +TObjectPtr~AAirshipPawn~ Ship
+    +double ShipRespawnServerTime
+    +bool bEliminated
+    And bActive, NumPlayers, ShipHealthPct, two times
+  }
+  class EMyMatchPhase {
+    <<enumeration>>
+    None
+    WaitingToStart
+    Countdown
+    InProgress
+    Ended
+    Lobby
+  }
+  AGameModeBase <|-- AMyGameMode
+  AGameStateBase <|-- AMyGameState
+  APlayerState <|-- AMyPlayerState
+  UGameInstanceSubsystem <|-- UMyMatchMemorySubsystem
+  AMyGameMode ..> AMyGameState : writes the match
+  AMyPlayerState <.. AMyGameMode : AssignTeam
+  UMyMatchMemorySubsystem <.. AMyGameMode : teams across rounds
+  AMyGameState *-- FMyMatchRules
+  AMyGameState *-- FMyTeamState
+  AMyGameState ..> EMyMatchPhase
+```
+
+### Settings, lanes and the team ship
+
+```mermaid
+classDiagram
+  direction TB
+  class UDeveloperSettings {
+    <<engine>>
+  }
+  class UTickableWorldSubsystem {
+    <<engine>>
+  }
+  class UActorComponent {
+    <<engine>>
+  }
+  class UMyMatchSettings {
+    Project Settings, Game, Match
+    +TArray MatchMaps
+    +FMyMatchRules DefaultRules
+    +float MatchStartDelay
+    +float ShipRespawnDelay
+    +float ShipSpawnProtection
+    +float ShipDamageGunHit
+    +float ShipDamageTurretRound
+    +float MatchNetCullDistance
+    +bool bSeamlessTravel
+    +TArray SwarmDifficulties
+    +float LaneSpeed
+    +float ShipRecallDelay
+    About 90 more lane, lobby and match values
+    +Get() UMyMatchSettings
+  }
+  class FMySwarmDifficultyPreset {
+    <<USTRUCT>>
+    +FName Name
+    +float Count
+    +float Health
+    +float Damage
+    +float MaxAlive
+    +int32 MaxAttackersPerPlayer
+    +float BurrowerSpawnIntervalScale
+    +int32 BurrowerMaxAlivePerPlayer
+    +int32 BurrowerLevel
+    And Armor, AttackSpeed, MoveSpeed, SelfBuffChance
+  }
+  class UMyLaneSubsystem {
+    Server only, built at world begin play
+    +OnWorldBeginPlay(InWorld)
+    +GetSideForTeam(TeamId) int8
+    +ProjectU(World) float
+    +GetLanePoint(Side, U, OutLocation, OutTangent) bool
+    +GetTeamFrontU(TeamId, OutU) bool
+    +GetSpawnTransform(TeamId, U, Out) bool
+    +DoesSegmentCrossField(A, B, Margin) bool
+    +CheckHullClearance(OutMinGapCm, OutAtU) bool
+    +RebuildLanes()
+    -HandleSegmentSpawned(PathSpawner, Segment)
+  }
+  class UAirshipLaneComponent {
+    #EMyLaneState LaneState
+    #FMyLaneHint LaneHint
+    #double RecallServerTime
+    +UpdateLane(DeltaSeconds)
+    +NotifyPilotChanged(bHasPilot)
+    +NotifyHullContact(Other, Hit)
+    +StartRecall() bool
+    -UpdateFollow(Lanes, Flight, Dt, Now, Phase)
+    -UpdateReturning(Lanes, Flight, Dt, Now)
+    -UpdateParked(Now, Phase, bDebugInput)
+    -RunLookAhead(...) bool
+    -ReplaceShip(Reason)
+  }
+  class AAirshipPawn {
+    Team members only
+    #TObjectPtr~UAirshipLaneComponent~ Lane
+    #uint8 TeamId
+    #double ProtectionEndServerTime
+    +SetTeamId(NewTeam)
+    +SetSpawnProtected(Seconds)
+    +CanBoard(Candidate) bool
+    +CanMount(Candidate, Station) bool
+  }
+  class UAirshipFlightComponent {
+    Lane members only
+    +SetLaneTarget(Target, bAssist)
+    +SetDriftMaxDistanceOverride(Distance)
+  }
+  class FMyLaneHint {
+    <<USTRUCT>>
+    +int16 LateralDm
+    +int16 VerticalDm
+    +int32 ProgressDm
+    +int16 LaneYawDeg10
+    +uint8 Clamp
+  }
+  class EMyLaneState {
+    <<enumeration>>
+    NoLane
+    Cruising
+    Waiting
+    Assist
+    PilotedInLane
+    OutOfLane
+    Parked
+    Returning
+  }
+  UDeveloperSettings <|-- UMyMatchSettings
+  UTickableWorldSubsystem <|-- UMyLaneSubsystem
+  UActorComponent <|-- UAirshipLaneComponent
+  UMyMatchSettings *-- FMySwarmDifficultyPreset : SwarmDifficulties
+  AAirshipPawn *-- UAirshipLaneComponent : Lane
+  UAirshipLaneComponent ..> UMyLaneSubsystem : lane points
+  UAirshipLaneComponent ..> UAirshipFlightComponent : SetLaneTarget
+  UAirshipLaneComponent *-- FMyLaneHint
+  UAirshipLaneComponent ..> EMyLaneState
+```
+
+### Team rules and the ship hook
+
+```mermaid
+classDiagram
+  direction TB
+  class UBlueprintFunctionLibrary {
+    <<engine>>
+  }
+  class UMyTeamLibrary {
+    All functions are static
+    +IsMatchActive(WorldContext) bool
+    +GetTeamId(Actor) uint8
+    +AreTeammates(A, B) bool
+    +IsFriendlyFireBlocked(Instigator, Target) bool
+    +GetFiringTeamId(Ship, Shooter) uint8
+    +IsTeamFireBlocked(SourceTeam, Target) bool
+    +CanUseShip(User, Ship) bool
+    +IsTeamShipTarget(Target) bool
+    +GetTimeLimitLives(Team) int32
+    +IsInLobby(WorldContext) bool
+    +AreShipsLocked(WorldContext) bool
+    +IsDamageOff(WorldContext) bool
+    And the colour, name and lobby text helpers
+  }
+  class UMyAttributeSet {
+    Match gate only
+    +PostGameplayEffectExecute(Data)
+    No damage while spawn protected
+    No damage while IsDamageOff
+  }
+  class UGA_GrappleSwing2 {
+    Ship hook members only
+    +float MaxShipHookDistance
+    +bool bShipHookOwnTeamOnly
+    +float ShipReelSpeed
+    And the arrive distance, max time, max ship speed
+  }
+  class FRootMotionSource_GrappleReel2 {
+    <<USTRUCT>>
+    +uint8 bShipReel
+    +float ReelSpeed
+    +float MaxReelTime
+    -IsOnShip(Character, MoveComponent, X, HalfHeight) bool
+  }
+  class DamageAndUsePaths {
+    The callers
+    GA_GunShoot and MySplashDamageLibrary
+    MyProjectile, the fireballs
+    AAirshipCannonball and AAirshipTurret
+    AAirshipPawn CanBoard and CanMount
+    UAirshipPilotComponent
+  }
+  UBlueprintFunctionLibrary <|-- UMyTeamLibrary
+  DamageAndUsePaths ..> UMyTeamLibrary : asks
+  UMyAttributeSet ..> UMyTeamLibrary : IsDamageOff
+  UGA_GrappleSwing2 ..> UMyTeamLibrary : own team only
+  UGA_GrappleSwing2 ..> FRootMotionSource_GrappleReel2 : reel mode
+```
+
+### Swarm difficulty and the race hooks
+
+```mermaid
+classDiagram
+  direction TB
+  class AMyGameMode {
+    Swarm members only
+    -TObjectPtr~UMechSentinelSwarmRules~ SwarmRulesCopy
+    -int32 SwarmPlayerCount
+    -ApplySwarmDifficulty()
+    -StopSwarm()
+    -ResumeSwarm()
+  }
+  class AMechSentinelWaveSpawner {
+    Match members only
+    +StartWaves(bRestartFromFirstWave)
+    +StopWaves()
+    +IsStopped() bool
+    +SetDifficultyScale(Scale)
+  }
+  class FMechSentinelDifficultyScale {
+    <<USTRUCT>>
+    Count, Health, Armor, Damage
+    AttackSpeed, MoveSpeed, SelfBuffChance, MaxAlive
+  }
+  class UMechSentinelSwarmSubsystem {
+    Match members only
+    #TObjectPtr~UMechSentinelSwarmRules~ RulesOverride
+    +SetRulesOverride(NewRules)
+  }
+  class UBurrowerSpawnSubsystem {
+    Match members only
+    +SetDifficultyOverride(IntervalScale, MaxAlive, Level)
+    +SetSpawningPaused(bPaused)
+  }
+  class UBurrowerSettings {
+    PR 23 member only
+    +bool bTargetShipBorneDuringMatch
+  }
+  class AMyHexPathSpawner {
+    Match and PR 21 members only
+    +OnSegmentSpawned
+    +GetSentinelWaveNumberForSegment(SegmentIndex) int32
+    #int32 FirstSegmentWithSentinelWave
+    #int32 SegmentsBetweenSentinelWaves
+    -CheckPlayers()
+  }
+  AMyGameMode ..> AMechSentinelWaveSpawner : SetDifficultyScale, StopWaves
+  AMyGameMode ..> UMechSentinelSwarmSubsystem : SetRulesOverride
+  AMyGameMode ..> UBurrowerSpawnSubsystem : SetDifficultyOverride
+  AMechSentinelWaveSpawner ..> FMechSentinelDifficultyScale
+  AMechSentinelWaveSpawner ..> AMyHexPathSpawner : OnSegmentSpawned
+  UBurrowerSpawnSubsystem ..> UBurrowerSettings
+```
+
+### The lobby
+
+```mermaid
+classDiagram
+  direction TB
+  class AMyGameMode {
+    Lobby half, in MyGameModeLobby.cpp
+    +StartFromLobby(bForce, OutWhy) bool
+    +CancelLobbyStart(Reason, Cause) bool
+    +RequestLobbyTeam(Player, Target, OutWhy) bool
+    +MoveLobbyPlayer(Player, Target, OutWhy) bool
+    +SetLobbyReady(Player, bReady, OutWhy) bool
+    +ApplyLobbyRules(NewRules, MaxPlayers, OutWhy) bool
+    +WillReturnToLobby() bool
+    +ReturnToLobby()
+    +ResolveLobbySpawn(Request)
+    #InitSeamlessTravelPlayer(NewController)
+    #PostSeamlessTravel()
+    -BeginLobby()
+    -LobbyTick()
+    -UpdateLobbyZone()
+    -GetLobbyStartBlocks(OutNotReady, Leaving) uint32
+    -OnPlayerArrived(PC, bSeamless)
+  }
+  class AMyPlayerController2 {
+    Lobby members only
+    +ServerLobbySetReady(bReady)
+    +ServerLobbyRequestTeam(TeamId)
+    +ServerLobbySetRules(Rules, MaxPlayers)
+    +ServerLobbyStart(bForce)
+    +ServerLobbyCancelStart()
+    +ServerLobbyMovePlayer(TargetPlayer, TeamId)
+    +ClientLobbyMessage(Text)
+    +TogglePauseMenu()
+    +GetLobbyPanel() IMyLobbyPanel
+    +PawnLeavingGame()
+  }
+  class IMyLobbyPanel {
+    <<interface>>
+    +OpenPanel()
+    +ClosePanel()
+    +IsPanelOpen() bool
+  }
+  class UMyUserWidget {
+    The project's widget base, on UUserWidget
+  }
+  class UMyLobbyWidget {
+    Implements IMyLobbyPanel
+    #UButton StartButton
+    #UButton ReadyButton
+    #UComboBoxString TeamModeComboBox
+    #UPanelWidget BlueList and OrangeList
+    #TSubclassOf~UMyLobbyPlayerRow~ PlayerRowClass
+    #float StartConfirmSeconds
+    #float RulesSendDelay
+    +RequestMovePlayer(Player)
+    +SetButtonShown(Button, bShown)
+    -StartButtonClicked()
+    -ReadyButtonClicked()
+  }
+  class UMyLobbyPlayerRow {
+    #UTextBlock PlayerNameText
+    #UTextBlock StatusText
+    #UButton MoveButton
+    +Setup(InOwner, InPlayer, bInIsLocal, bInHostView)
+    +Refresh()
+  }
+  class WBP_Lobby3 {
+    <<Widget Blueprint>>
+    Built by as_77 in the Menu3 look
+  }
+  class WBP_LobbyPlayerRow3 {
+    <<Widget Blueprint>>
+  }
+  UMyUserWidget <|-- UMyLobbyWidget
+  UMyUserWidget <|-- UMyLobbyPlayerRow
+  UMyLobbyWidget <|-- WBP_Lobby3
+  UMyLobbyPlayerRow <|-- WBP_LobbyPlayerRow3
+  UMyLobbyWidget *-- UMyLobbyPlayerRow : Rows
+  UMyLobbyWidget ..> AMyPlayerController2 : clicks become RPCs
+  AMyPlayerController2 ..> AMyGameMode : Server RPCs
+  AMyPlayerController2 ..> IMyLobbyPanel : Esc opens the panel
+```
+
+### HUD, menus and sessions
+
+```mermaid
+classDiagram
+  direction TB
+  class AHUD {
+    <<engine>>
+  }
+  class UUserWidget {
+    <<engine>>
+  }
+  class UMyUserWidget {
+    The project's widget base, on UUserWidget
+  }
+  class AMyHUD {
+    Match members only
+    -TSubclassOf~UMyMatchHUDWidget~ MatchWidgetClass
+    -TSubclassOf~UMyLobbyWidget~ LobbyWidgetClass
+    +GetLobbyWidget() UMyLobbyWidget
+    -AddMatchWidget()
+    -AddLobbyWidget()
+  }
+  class BP_MyHUD {
+    <<Blueprint>>
+    LobbyWidgetClass is WBP_Lobby3_C
+  }
+  class UMyMatchHUDWidget {
+    +FVector2D BarSize
+    +float MarkerHeight
+    +float EnemyMarkerRange
+    +float ShipHookDistance
+    +float NameTagHeight
+    +float ToastSeconds
+    #NativeTick(MyGeometry, InDeltaTime)
+    #NativePaint(...) int32
+  }
+  class UMainMenu3 {
+    Match members only
+    #TArray RuleSets
+    #TArray ShipLivesChoices
+    -UComboBoxString ShipLivesComboBox
+    -UComboBoxString HostDifficultyComboBox
+    #OnCreateSession(bWasSuccessful)
+    -BuildMatchOptions(bPlaySolo) FString
+  }
+  class UPauseMenu3 {
+    Match members only
+    #FText StartMatchLabel
+    #FText RestartMatchLabel
+    #FText BackToLobbyLabel
+    -StartMatchButtonClicked()
+    -RestartMatchButtonClicked()
+    -RefreshMatchButtons()
+  }
+  class WBP_MainMenu3 {
+    <<Widget Blueprint>>
+    Row_ShipLives added by as_72
+  }
+  class UMultiplayerSessionsSubsystem {
+    Match members only
+    +StartSession()
+    +EndSession()
+    +AdvertiseMatch(TeamMode, Difficulty, MaxPlayers, bInMatch)
+    +KickPlayer(Player, Reason, bBan) bool
+  }
+  class AMyGameMode {
+    Session members only
+    +RequestStartMatch()
+    -StartSessionIfHost()
+    -EndSessionIfHost()
+    -AdvertiseIfHosting(bInMatch)
+  }
+  AHUD <|-- AMyHUD
+  AMyHUD <|-- BP_MyHUD
+  UUserWidget <|-- UMyMatchHUDWidget
+  UMyUserWidget <|-- UMainMenu3
+  UMyUserWidget <|-- UPauseMenu3
+  UMainMenu3 <|-- WBP_MainMenu3
+  AMyHUD ..> UMyMatchHUDWidget : player layer, ZOrder 2
+  UMainMenu3 ..> UMultiplayerSessionsSubsystem : CreateSessionWithSettings
+  UPauseMenu3 ..> AMyGameMode : START MATCH, RESTART MATCH
+  AMyGameMode ..> UMultiplayerSessionsSubsystem : start, end, advertise
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `AMyGameMode` | `AGameModeBase` | `MyGameMode.h`, `MyGameMode.cpp`, `MyGameModeLobby.cpp` | The whole match and its lobby: rules, teams, ships and lives, swarm difficulty, the end and the travel. There is no `AMyGameModeLobby`. |
+| `AMyGameState` | `AGameStateBase` | `MyGameState.h` | The replicated match and lobby state behind one `OnRep_Match`, the match events and the `LobbyOnly` actors. |
+| `AMyPlayerState` | `APlayerState` | `MyPlayerState.h` | The team, the lobby flags and the ranking gate in the lobby ([[#Phases, game state and player state]]). |
+| `UMyMatchMemorySubsystem` | `UGameInstanceSubsystem` | `Match/MyMatchMemorySubsystem.h` | Teams by net id and the round index across travels. |
+| `UMyMatchSettings` | `UDeveloperSettings` | `Match/MyMatchSettings.h` | Every match, lane, lobby and swarm default, in Project Settings > Game > Match. |
+| `FMyMatchRules`, `FMyTeamState`, `FMySwarmDifficultyPreset`, `FMyLaneHint` and the enums | `USTRUCT`, `UENUM` | `Match/MyMatchTypes.h` | The shared types; `EMyLobbyGround` is in `MyGameMode.h`. |
+| `UMyLaneSubsystem` | `UTickableWorldSubsystem` | `Match/MyLaneSubsystem.h` | The two lanes beside the path, built from the path spline on the server ([[#Lanes and the recall]]). |
+| `UAirshipLaneComponent` | `UActorComponent` | `Airship/AirshipLaneComponent.h` | Each ship's lane state machine: cruise, assist, park and recall. |
+| `AAirshipPawn` | `APawn` | `Airship/AirshipPawn.h` | The team id, the `Lane` component, spawn protection and the team checks in `CanBoard` and `CanMount` ([[Redo3 Airship Flight and Controls]]). |
+| `UMyTeamLibrary` | `UBlueprintFunctionLibrary` | `Match/MyTeamLibrary.h` | The one place every damage, use and lobby gate asks. |
+| `UMyAttributeSet` | `UAttributeSet` | `AbilitySystem/MyAttributeSet.h` | Drops incoming damage while spawn protected or while `IsDamageOff` ([[Redo3 Ability System Setup]]). |
+| `UGA_GrappleSwing2`, `FRootMotionSource_GrappleReel2` | `UMyGameplayAbility`, `FRootMotionSource` | `AbilitySystem/Abilities/GA_GrappleSwing2.h` | The ship hook's reel mode ([[Redo3 Grapple Swing]]). |
+| `AMechSentinelWaveSpawner`, `UMechSentinelSwarmSubsystem` | `AActor`, `UWorldSubsystem` | `MechSwarm/Spawning/`, `MechSwarm/Core/` | The difficulty scale per wave spawner, the stop for the lobby and the rules override. |
+| `UBurrowerSpawnSubsystem`, `UBurrowerSettings` | `UWorldSubsystem`, `UDeveloperSettings` | `Burrower/` | The Burrower difficulty override, the pause for the lobby and PR #23's `bTargetShipBorneDuringMatch`. |
+| `AMyHexPathSpawner`, `UMyHexBridgeSubsystem` | `AActor`, `UWorldSubsystem` | `Actors/` | PR #21's wave gaps; `CheckPlayers` and `SelectLeadPawn` skip ship-borne pawns in a match. |
+| `AMyPlayerController2` | `APlayerController` | `PlayerInput/MyPlayerController2.h` | The lobby RPCs, Esc to the panel, and `PawnLeavingGame` handing a team ship back. |
+| `UMyLobbyWidget`, `UMyLobbyPlayerRow`, `IMyLobbyPanel` | `UMyUserWidget`, `UInterface` | `Match/MyLobbyWidget.h`, `MyLobbyPlayerRow.h`, `MyLobbyPanel.h` | The lobby panel and its rows, parents of `WBP_Lobby3` and `WBP_LobbyPlayerRow3`. |
+| `UMyMatchHUDWidget` | `UUserWidget` | `Match/MyMatchHUDWidget.h` | The match bar, ship markers, name tags, toasts and end screen, painted in code. |
+| `AMyHUD`, `BP_MyHUD` | `AHUD` | `UI/MyHUD.h`, `Content/Level/UI/BP_MyHUD` | Adds the match HUD in the player layer and the lobby panel in the viewport layer. |
+| `UMainMenu3`, `UPauseMenu3`, `UMultiplayerSessionsSubsystem` | `UMyUserWidget`, `UGameInstanceSubsystem` | `EOS/` | The SHIP LIVES row and match options, the host's match rows, and the session start, end and IN MATCH or IN LOBBY advert ([[Redo3 Menus and Settings]]). |
+| `AMechSentinelClientBubbleInfo` | `AMassClientBubbleInfoBase` | `MechSwarm/Replication/MechSentinelClientBubble.h` | Its `Tick` skips a stale world after a seamless return. |
+
+`DamageAndUsePaths` in the team rules diagram is not a class: it stands for the callers listed in [[#Friendly fire, ship use and fixed ship damage]]. The `TMap` and `TArray` members hold the types the page describes; statics are not marked. The Blueprint and widget links come from the editor scripts `as_72`, `as_77` and `as_78`.
 
 ## Turning a match on and the URL options
 
@@ -770,9 +1370,52 @@ From `RESULTS_B.md`.
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: the airship thread. It wrote SPEC_B and SPEC_B_LOBBY and asked Talal the lobby question. It built the match, lanes, lobby and UI with parallel implementers, ran the reviews and the editor stage in `_AirshipWork`, and wrote RESULTS_B and the PR body. Later it lent its editor slot for PR #21 and wrote `059571e` after PR #23.
-- [[Redo3 Threads#Open airship PR B for review|Open airship PR B for review]]: opened PR #20 from `ac46de3` with the body word for word, restored the body's footer after the tool rewrote it, and merged it as `88ce97f` on Talal's relayed request.
-- [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]: PR #23. It added `bTargetShipBorneDuringMatch` (Talal's "Circle ships in matches too") and the ship circle, and flagged that the airship harness and SPEC_B still assumed the old B5.5 rule.
+Four threads worked on what this page describes, oldest first. The airship thread designed and built PR B; the Burrower and sentinel swarm threads added PR #23 and PR #21 on top of it, and one thread opened and merged PR #20. The full record of each thread is on [[Redo3 Threads]].
+
+### Set up Blender MCP and model airship
+
+2026-10-30 to 2026-11-29, this page's work 2026-11-24 to 11-29 · branch `claude/project-thread-0emzt1`, PR #20 and the unmerged `059571e` · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main pages [[Redo3 Airship Model and Rig]] and [[Redo3 Airship Flight and Controls]]
+
+- **Asked.** On 2026-11-24, as SPEC_B quotes it: a ship that moves at a set speed on a line beside the platforms for each team until it is driven out of its lane, and cruises again when parked in the lane and left; rules with ship lives, 1v1 or 2v2 depending on the player count, and the swarm difficulty. Asked about the swarm, Talal answered "no swarms only attack ship when driving". Asked how the lobby should work, Talal chose "1. Lobby level", then "have the same startup level as lobby level for now".
+- **Built.** `SPEC_B.md` (2026-11-24 to 11-25, twelve flags where the plan could not work as stated, each with a fix or a decision), then with parallel implementers `1853bc6` (the `Match` folder, `UAirshipLaneComponent`, the match flow in the game mode, game state and player state, friendly fire, swarm difficulty, the ship hook, the menu changes, `as_70` to `as_76`, a first `SPEC_B_LOBBY.md`), `a8f2409` (the review fixes F1 to F11 logged), the merge of PR #19 (`e9636cc`), `53d7a06` (the in-level lobby from `SPEC_B_LOBBY.md` revision 2, `as_77` to `as_80`), the merge into the thread branch (`e5ba6a5`), the editor stage `4ff6078` (the lobby widgets, the menu's lives row, the fixes below, `RESULTS_B.md`, `PR_B_BODY.md`) and the final runs `ac46de3`.
+- **Reviewed.** Three code reviews of `1853bc6`, whose fix pass stopped at the usage limit and was finished and logged in `a8f2409`; `REVIEW_lobby.md` on the lobby, with 16 findings, 15 of them real and all fixed (among them `bArriving` replacing `bActorSeamlessTraveled`, `LobbyConfirmBlock` replicated and `ClientLobbyMessage` made Reliable).
+- **Found and fixed.** A pilot who logged out destroyed the team ship, because the engine destroys the possessed pawn before `Logout` (`PawnLeavingGame` now hands the ship back, `KickPlayer` puts the pilot on foot first). In the editor stage: the lobby panel drew under the overlay (now in the viewport layer); a client froze on the end screen because the next map listened on port 7777 instead of the session's port (relative `ServerTravel`); `MechSentinelClientBubble` crashed the client on the seamless return (guard in `Tick`); `StationAims` logged non-finite values on a ship's first replication; DEFEAT was drawn in the winner's colour. "The host's gun hits nothing" turned out to be the harness sending both players' clicks to one window, and the `IMC_AirshipBoard` check read priority 0 as unmapped.
+- **Decided.** Fixed ship damage in a match (a gun hit 5, a machine-gun round 4), because Talal's local gun damage of 1000 sank a hull with one turret bullet. Lanes 450 m apart, out of cannon and turret range; sides alternate on odd versus rounds; a fall death; a reel mode for the grapple, which could not anchor to a ship. For the four unanswered lobby questions: the floor and platform stay during the match, the lobby moves to the first path platform without the floor, Play Solo skips the lobby, and ready flags are shown but not required.
+- **Tested.** The final listen run `as_80`: PASS 22, FAIL 2, SKIP 3, both FAILs harness problems in LM1.13; lanes `as_74` T2.1 (peak 28.05 m/s), T2.4, T2.7 and T2.10 PASS; solo `as_79` 17 PASS, 1 SKIP; asset scripts `as_72`, `as_77`, `as_78` 36 PASS and `as_73` 30 PASS ([[#Test results]]).
+- **Problems.** The usage limit cut the first fix pass short. After Talal asked for less testing on 2026-11-28, each PR got one solo and one multiplayer PIE run.
+- **Published.** PR #20, merged on Talal's word on 2026-11-28 20:09 as `88ce97f`; Talal's local AuraRedo3 was updated and rebuilt with the local changes untouched. Later the thread lent its editor slot for PR #21 (23:16) and, after PR #23, wrote `059571e` (`as_74` T5.2a and T5.2b, the flag snapshot in `as_70`, the SPEC_B and RESULTS_B notes), which is not merged.
+- **Left open.** The short LM1.13 run, everything that needs two packaged Steam machines, the matches and features built but not run in PIE, `059571e`, and the client PCG ensure ([[#Open items]]).
+
+### Model, rig and export the burrower creature
+
+2026-11-05 to 2026-11-29, this page's part 2026-11-29 · branch `claude/project-thread-78otz4`, PR #23 · [[Redo3 Threads#Model, rig and export the burrower creature|full thread record]] · main page [[Redo3 Burrower]]
+
+- **Asked.** On a decision card on 2026-11-29, Talal picked "Circle ships in matches too" over SPEC_B's rule that a Burrower ignores ship-borne players during a match.
+- **Built.** In PR #23 (`78598a7`), `UBurrowerSettings::bTargetShipBorneDuringMatch`, true by default and in `DefaultGame.ini`, so `IsLivingTarget` and the spawner keep pilots, gunners and deck riders as targets; the Burrower circles their ship at the hull's flat half-diagonal plus 15 m (about 43 m) and spawns behind it.
+- **Tested.** In a team match a piloted ship was circled 1.8 s after the player took the helm, and ship-borne spawns appeared 52 m behind the ship.
+- **Found.** The airship harness and SPEC_B still assumed the old B5.5 rule, which led to `059571e` in the airship thread.
+- **Published.** PR #23, merged on 2026-11-29 11:49 as `efceb90`.
+
+### sentinel swarm waves
+
+2026-11-15 to 2026-11-29, this page's part 2026-11-27 to 11-28 · branch `claude/project-thread-mwyd6w`, PR #21 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main page [[Redo3 Mech Sentinel Updates]]
+
+- **Asked.** On 2026-11-27, a spawn interval ("the higher the more segments it skips before the next spawn") and kill XP set per wave.
+- **Decided.** On 2026-11-28 Talal picked the option where skipped segments use up no wave numbers, so the wave curves move one step per wave that actually spawns.
+- **Built.** `6ddfaab`: `AMyHexPathSpawner::SegmentsBetweenSentinelWaves` (0, every segment) with `GetSentinelWaveNumberForSegment`, and `FMechSentinelWave::XPMultiplier` with an XP wave curve. "Path lanes" in the PR title means hex path segments, not ship lanes.
+- **Tested.** With a gap of 2, waves 1 to 4 started on segments 1, 4, 7 and 10, and 7 kills gave 10, 10, 11, 11, 11, 12 and 12 XP.
+- **Problems.** From 2026-11-27 Talal had the threads run one at a time, so PR #21 waited until the airship thread lent its editor slot after PR #20.
+- **Published.** PR #21, opened 2026-11-28 23:24 and merged at 23:35 as `f25622e`.
+
+### Open airship PR B for review
+
+2026-11-28 · PR #20, merged as `88ce97f` · [[Redo3 Threads#Open airship PR B for review|full thread record]]
+
+- **Asked.** By the coordinator: open round 2 part B (lanes, teams, ship lives, in-level lobby) from `claude/project-thread-0emzt1` into redo3 with the committed body, assign Talal and tell the airship thread; then, on Talal's relayed request, merge it with a regular merge commit like #19 and report the sha.
+- **Published.** At 19:53 PR #20, "Airship round 2 part B: lanes, teams, ship lives, in-level lobby", from `ac46de3`: 8 commits ahead and 0 behind, 159 files, no conflicts. The body is `Docs/Airship/round2/PR_B_BODY.md` word for word, after the thread put back the footer the tool had swapped. GitHub refused the review request (Talal is the author), so Talal was assigned. At 20:09 the thread checked the PR was still clean and unchanged and merged it as `88ce97f` (parents `5d178bf` and `ac46de3`).
+- **Problems.** The thread could not send the PR link to the airship thread, which does not take messages from other threads.
+- **For this page.** The body carries the tests above, the editor-stage fixes and the defaults chosen for Q-L1 to Q-L4. The PR also carried `8b4fa29`, the round 3 zone 1 sample ([[Redo3 Airship Model and Rig]]).
+- **Left open.** The body's list: the packaged Steam test, the menu end to end, host leave and crash, Play Solo then Open Lobby; the 2v1 and 2v2 matches and the other features built but not run in PIE; one short LM1.13 run; and the client PCG ensure, the "GiveAbility" errors and two cosmetic issues seen in PIE.
 
 ## Artifacts and files
 
