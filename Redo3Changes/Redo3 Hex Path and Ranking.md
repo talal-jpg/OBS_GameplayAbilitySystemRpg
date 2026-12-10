@@ -16,47 +16,93 @@ State now (origin/redo3): all of it shipped. `AMyGameState` ranks the players by
 mindmap
   root((Hex Path and Ranking))
     Path
-      MyHexPathSpawner
-      PathSpline
-      Perlin heading
-      CheckPlayers timer
-      DestroyPassedSegments
+      AMyHexPathSpawner, server only
+      PathSpline grows ahead
+      100 m segments of 4 points
+      Perlin heading, max 60 degrees
+      CheckPlayers every 0.25 s
+      DestroyPassedSegments 300 m behind
     Segments
-      MyHexPathSegment
-      SegmentSpline in layout space
-      PCG generate on demand
-      Path start and end distance
-      Segment bounds
+      AMyHexPathSegment
+      Own SegmentSpline in layout space
+      PCG generates on demand
+      Seed is the segment index
+      PathStartDistance and PathEndDistance
+      Segment bounds for sentinel waves
     One scale knob
-      HexRadius
-      LayoutScale
-      Bridge length scale
+      HexRadius on the spawner
+      LayoutScale is HexRadius over 100
+      Layout up and down vectors
+      Same layout at any radius
+      Heights never scaled
     Ranking
-      MyGameState
-      MyPlayerState
+      AMyPlayerState CurrentPlatform
+      PlatformSplineDistance
       BaseChange on landing
-      Leaders and ties
+      AMyGameState UpdatePlayerRanking
+      FMyPlayerRanking replicated
+      Ties share the lead
+      Lead pawn from the bridge subsystem
     Activation
       ActivatePlatformsUpTo
-      NotifyLeadLanded
-      NotifyBridgesReady
-      TryStartCollapsing
+      Only behind the lead's platform
+      ActivatedSplineDistance never drops
+      NotifyLeadLanded latch
+      NotifyBridgesReady latch
+      TryStartCollapsing gate
+      Stand-on fallback without a distance
     Collapse
-      Chains of 15 tiles
-      Interval by distance behind
-      Small platform delay
+      Chains of up to 15 tiles
+      Before PR 15: interval 5 s to 1.5 s
+      Since PR 15: one eased duration
+      Details on the pillars page
     Culling
-      UpdateLeadState
-      IsLeftBehind
-      Keep alive near players
-      Cull budget
+      UpdateLeadState every 0.1 s
+      IsLeftBehind 200 m behind
+      Kept alive by players and bridges
+      Four culls per frame
     Replication
-      Initial only grid shape
-      Always relevant
-      Late join tiles
+      Grid shape initial only
+      SplineDistance replicated
+      ActivatedTiles replay
+      Platforms and bridges always relevant
     Hooks
       Respawn ahead of the lead
-      Sentinel segment waves
+      Sentinel wave per segment
+      Path-end fog and atmosphere
+    Classes
+      AMyHexPathSpawner
+      AMyHexPathSegment
+      AMyHexPlatform
+      AMyGameState
+      AMyPlayerState
+      AMyCharPlayer
+      UMyHexBridgeSubsystem
+      AMechSentinelWaveSpawner
+    Threads
+      Continue the AuraProj session
+      Mind map of hex collapse changes
+      Playtest the platform collapse fix
+      Natural hex platform layout in PCG
+      Track leaders by spline distance
+      Chain activation frequency
+      Commit and push current state
+      HexRadius scale thread
+      Platform activation logic fix
+      Respawn players ahead of leader
+      sentinel swarm waves
+      Tune platform collapse and build order
+      Bring pinned artifacts into project
+    Gotchas
+      New grid overrides must be initial only
+      No lead until someone lands
+      Debug prints still on
+      Spline never trimmed
+      Cull distance not scaled
+    Open items
+      No multiplayer playtest reported
+      Leaders not in the HUD
+      steps.md out of date
 ```
 
 ## How it works
@@ -121,6 +167,165 @@ sequenceDiagram
 3. `ActivatedTiles` (the server's list of fallen tiles) replicates normally. `OnRep_ActivatedTiles` ignores the first bunch (the grid is not built yet); `BeginPlay` then removes those tiles with `ApplyActivatedTiles(false)`, without replaying the fall.
 4. Platforms and bridges are `bAlwaysRelevant`, because the server builds the path hundreds of metres ahead, beyond the default 150 m net cull distance.
 5. The ranking (`FMyPlayerRanking`) replicates as one struct; clients get `OnPlayerRankingChanged` from `OnRep_PlayerRanking`.
+
+## Class structure
+
+The path is four actors and two game framework classes. `AMyHexPathSpawner`, `AMyHexPathSegment`, `AMyGameState` and the ranking parts of `AMyPlayerState` are new; `AMyHexPlatform` gained the gate, collapse and culling code; `UMyHexBridgeSubsystem` (see [[Redo3 Hex Bridges]]) also keeps the path spline and picks the lead pawn. The diagram shows the classes as they are on redo3 at `9085161`, so the collapse members are the ones from PR #15 (see [[Redo3 Hex Pillars and Breaking#Collapse order and timing]]).
+
+```mermaid
+classDiagram
+  class AActor
+  class AGameStateBase
+  class APlayerState
+  class UWorldSubsystem
+  class AMyHexPathSpawner {
+    #USplineComponent PathSpline
+    #SegmentClass
+    #float HexRadius
+    #float SegmentLength
+    #int32 PointsPerSegment
+    #int32 InitialSegments
+    #float ExtendDistance
+    #float CheckInterval
+    #float MaxYawDeviation
+    #float NoiseSeed
+    #float DestroySegmentsBehindDistance
+    -TArray~AMyHexPathSegment~ Segments
+    +OnSegmentSpawned
+    +ExtendPath()
+    +GetPathSpline() USplineComponent
+    +GetSegments()
+    +GetLayoutScale() float
+    +GetSentinelWaveNumberForSegment(Index) int32
+    -CheckPlayers()
+    -DestroyPassedSegments()
+    -ComputeSegmentBounds()
+    -SampleNoise(Value) float
+  }
+  class AMyHexPathSegment {
+    #USplineComponent SegmentSpline
+    #UPCGComponent PCGComponent
+    #int32 SegmentIndex
+    #float PathStartDistance
+    #float PathEndDistance
+    #float HexRadius
+    #float LayoutScale
+    #FVector LayoutUpScale, LayoutUpOffset
+    #FVector LayoutDownScale, LayoutDownOffset
+    #float LayoutPathStartDistance
+    +InitSegment(Index, Points, Tangents)
+    +SetLayout(HexRadius, Origin)
+    +SetPathDistances(Start, End)
+    +SetSegmentBounds(Center, Extent, Rotation)
+    +GetSegmentBoundsCorners(bTop, bBottom)
+    #OnSegmentInitialized()
+  }
+  class AMyHexPlatform {
+    +float SplineDistance
+    #int32 GridSize
+    #float HexRadius
+    #float VerticalScaling
+    #FVector2D NoiseOffset
+    #TArray~FIntVector~ ActivatedTiles
+    #TMap~FIntVector, int32~ HexMap
+    #float LeadCheckInterval
+    #float CullBehindDistance
+    #float MaxPathOffset
+    #float BridgeKeepDistance
+    -bool bBridgesReady
+    -bool bLeadLanded
+    +NotifyBridgesReady()
+    +NotifyLeadLanded()
+    +StartCollapsing()
+    #BuildHexGrid()
+    #ActivateChain(Chain)
+    #ActivateHex(Coord)
+    #ApplyActivatedTiles(bPlayEffect)
+    #OnRep_ActivatedTiles()
+    -TryStartCollapsing()
+    -UpdateCollapse()
+    -GetCollapseDuration() float
+    -UpdateLeadState()
+    -IsLeftBehind(Subsystem, Gap) bool
+    -IsAnyPlayerOnPlatform() bool
+    -FreezePath()
+  }
+  class AMyGameState {
+    #FMyPlayerRanking PlayerRanking
+    #float LeadDistanceTolerance
+    #float CollapseStartBehindLead
+    -float ActivatedSplineDistance
+    +OnPlayerRankingChanged
+    +UpdatePlayerRanking()
+    +GetLeadSplineDistance() float
+    +GetActivatedSplineDistance() float
+    +GetRankedPlayerStates()
+    +GetLeadingPlayerStates()
+    +IsLeading(PlayerState) bool
+    +MulticastPlayRespawnFX(System, Location, Rotation)
+    #OnRep_PlayerRanking()
+    -ActivatePlatformsUpTo(MaxDistance)
+  }
+  class FMyPlayerRanking {
+    +TArray~AMyPlayerState~ PlayerStates
+    +int32 NumLeaders
+  }
+  class AMyPlayerState {
+    -AMyHexPlatform CurrentPlatform
+    -float PlatformSplineDistance
+    +SetCurrentPlatform(Platform)
+    +GetCurrentPlatform() AMyHexPlatform
+    +HasPlatformSplineDistance() bool
+  }
+  class AMyCharPlayer {
+    +BaseChange()
+  }
+  class UMyHexBridgeSubsystem {
+    +RegisterPathSpline(Spline)
+    +RegisterPlatform(Platform)
+    +GetLeadPawn() APawn
+    +GetLeadPathDistance(OutDistance) bool
+    +TryConsumeCullBudget() bool
+    +GetLengthScale() float
+    -SelectLeadPawn() APawn
+  }
+  class AMechSentinelWaveSpawner {
+    External mode
+  }
+  AActor <|-- AMyHexPathSpawner
+  AActor <|-- AMyHexPathSegment
+  AActor <|-- AMyHexPlatform
+  AGameStateBase <|-- AMyGameState
+  APlayerState <|-- AMyPlayerState
+  UWorldSubsystem <|-- UMyHexBridgeSubsystem
+  AMyHexPathSpawner "1" o-- "many" AMyHexPathSegment : spawns, Segments
+  AMyHexPathSegment ..> AMyHexPlatform : PCG spawns with SplineDistance
+  AMyHexPathSpawner ..> UMyHexBridgeSubsystem : RegisterPathSpline
+  AMyHexPlatform ..> UMyHexBridgeSubsystem : RegisterPlatform, lead pawn
+  UMyHexBridgeSubsystem ..> AMyHexPlatform : NotifyBridgesReady
+  AMyCharPlayer ..> AMyPlayerState : SetCurrentPlatform
+  AMyPlayerState ..> AMyGameState : UpdatePlayerRanking
+  AMyGameState *-- FMyPlayerRanking : PlayerRanking
+  AMyGameState ..> AMyHexPlatform : NotifyLeadLanded
+  UMyHexBridgeSubsystem ..> AMyGameState : leading players
+  AMechSentinelWaveSpawner ..> AMyHexPathSpawner : binds OnSegmentSpawned
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `AMyHexPathSpawner` | `AActor`, not replicated | `Source/Aura/Public/Actors/MyHexPathSpawner.h` | Server only. Grows `PathSpline` ahead of the players and spawns one segment per extension; owns `HexRadius`, the one scale knob. Placed as `BP_MyHexPathSpawner`. Later also holds the path-end fog, the atmosphere variants and the sentinel wave settings. |
+| `AMyHexPathSegment` | `AActor`, not replicated, `Blueprintable` | `Source/Aura/Public/Actors/MyHexPathSegment.h` | Server only. Holds its piece of the path in layout space and runs its PCG graph once (`GenerateOnDemand`). Used as `BP_MyHexPathSegment`. |
+| `AMyHexPlatform` | `AActor`, replicated, `bAlwaysRelevant` | `Source/Aura/Public/Actors/MyHexPlatform.h` | Builds its hex grid on every machine from initial-only properties, holds `SplineDistance`, waits for both latches, collapses, culls itself. Used as `BP_MyHexPlatform`. |
+| `AMyGameState` | `AGameStateBase` | `Source/Aura/Public/MyGameState.h` | Ranks the players by platform distance, activates the platforms behind the lead, replicates the ranking. `AMyGameMode` sets it as `GameStateClass`. Later also holds the match state ([[Redo3 Matches and Lobby]]). |
+| `FMyPlayerRanking` | `USTRUCT` | same | The ranking as one replicated struct: sorted `PlayerStates` and `NumLeaders`. |
+| `AMyPlayerState` | `APlayerState` | `Source/Aura/Public/MyPlayerState.h` | Keeps the last platform a player landed on and its distance, both replicated. |
+| `AMyCharPlayer` | `AMyCharBase` | `Source/Aura/Public/Character/MyCharPlayer.h` | `BaseChange` (server) reports a new platform under the player. |
+| `UMyHexBridgeSubsystem` | `UWorldSubsystem` | `Source/Aura/Public/Actors/MyHexBridgeSubsystem.h` | Besides the bridges: keeps the path spline, picks the lead pawn from the ranking, measures its path distance and limits culls to 4 a frame. |
+| `AMechSentinelWaveSpawner` | `AActor` | `Source/Aura/Public/MechSwarm/Spawning/MechSentinelWaveSpawner.h` | In External mode starts one sentinel wave per new segment from `OnSegmentSpawned` ([[MechSentinel Path Segment Waves]]). |
+| `BP_MyHexPathSpawner`, `BP_MyHexPathSegment`, `BP_MyHexPlatform` | Blueprints of the classes above | `/Game/Assets/MyPlatform/` | The placed spawner, the segment with its PCG graph, the platform PCG spawns. |
+| `PCG_SplineIHexPlatformsFromSpline` | PCG graph | `/Game/Assets/MyPlatform/PCGs/` | Spawns the platforms along a segment and writes their `SplineDistance` ([[Redo3 Hex Platform PCG]]). |
+
+Members that existed for a while and are gone now: the chain interval settings `CollapseIntervalAtLead`, `CollapseIntervalFarBehind`, `CollapseFalloffDistance`, `SmallPlatformMaxTiles`, `SmallPlatformFirstCollapseDelay` and the functions `ScheduleNextCollapseChain`, `CollapseNextChain` and `GetCollapseInterval` (added by `3c75a1c`, removed by PR #15).
 
 ## The path spawner
 
@@ -304,18 +509,108 @@ Read it as the original setup, not the current one: the real assets are `BP_MyHe
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Continue the AuraProj session|Continue the AuraProj session]]: caught up on the earlier session that built `17605e3` and the uncommitted lead-landing collapse and culling, and listed the open questions.
-- [[Redo3 Threads#Playtest the platform collapse fix|Playtest the platform collapse fix]]: meant to playtest the collapse fix on Talal's PC; abandoned before a device session started.
-- [[Redo3 Threads#Mind map of hex collapse changes|Mind map of hex collapse changes]]: replayed the uncommitted collapse edits and published the Lead-Landing Collapse Map.
-- [[Redo3 Threads#Bring pinned artifacts into project|Bring pinned artifacts into project]]: added the pinned Hex Path and Bridges and Hex Path Setup Steps artifacts to the project Library.
-- [[Redo3 Threads#Natural hex platform layout in PCG|Natural hex platform layout in PCG]]: built the natural layout and wired `SplineDistance` into the PCG graph.
-- [[Redo3 Threads#Track leaders by spline distance|Track leaders by spline distance]]: `SplineDistance`, `PathStartDistance`, `AMyGameState`, `AMyPlayerState` tracking and the client/server replication fix.
-- [[Redo3 Threads#Chain activation frequency in MyHexPlatform|Chain activation frequency in MyHexPlatform]]: explained where chain rate, chain choice and per-tile delay are defined.
-- [[Redo3 Threads#Commit and push current state|Commit and push current state]]: committed and pushed `e7a2588`.
-- [[Redo3 Threads#platform and bridge system uptill hex radius scale|platform and bridge system uptill hex radius scale]]: explained the system, made HexRadius the one scale knob and published the Hex Platform Flow mind map.
-- [[Redo3 Threads#Platform activation logic fix|Platform activation logic fix]]: activation up to the ranking leader's distance, the ranking leader as lead pawn, and the distance-based collapse interval (`cbd8c04`, `3c75a1c`).
-- [[Redo3 Threads#Respawn players ahead of leader|Respawn players ahead of leader]]: respawn on the platform just past the lead, using the ranking.
-- [[Redo3 Threads#sentinel swarm waves|sentinel swarm waves]]: the Mech Sentinel swarm; added `OnSegmentSpawned`, segment bounds and the sentinel wave settings to the path.
+Thirteen threads touched the path and the ranking, oldest first. Several of them worked in Talal's local working copy, so their code reached GitHub later inside `e7a2588` or `b95b254`; each entry says where its work landed. The full record of each thread is on [[Redo3 Threads]].
+
+### Bring pinned artifacts into project
+
+2026-10-04 · [[Redo3 Threads#Bring pinned artifacts into project|full thread record]]
+
+- **Asked.** "there are 3 artifacts all of them are pinned, please add them to the artifacts in this project".
+- **Did.** Attached the pinned artifacts from an earlier session to its reply so they show in the project Library, without copying or republishing them. Two are about this page: [[Redo3 Artifact - Hex Path and Bridges]] and [[Redo3 Artifact - Hex Path Setup Steps]] (the third is the spell menu flow).
+
+### Continue the AuraProj session
+
+2026-10-04 · read only · [[Redo3 Threads#Continue the AuraProj session|full thread record]]
+
+- **Asked.** Read an earlier Claude session, "catch up on its full context, then summarize what it was doing, what's done, and what's next".
+- **Found.** On redo3: the growing path, PCG platform segments and bridge subsystem (`17605e3`). Uncommitted on Talal's PC: platforms no longer collapsing about 0.1 s after spawn but waiting for their bridges and the lead; culling of platforms 200 m behind the lead with their bridges; removal of path segments 300 m behind; players on a platform, on one of its bridges or near one keeping it alive; the mid-bridge jump fix. That code built but had never been played; it later landed in `e7a2588`.
+- **Changed.** Nothing. It left the playtest to the playtest thread, because the cloud copy could not see the uncommitted files.
+- **Left open.** Five questions for Talal, unanswered here: commit after the playtest, keep a platform alive while a player stands on it, let the host's start platform collapse once bridged, whether 200 m is the right cull distance, and whether hand-placed platforms should also wait for the lead.
+
+### Mind map of hex collapse changes
+
+2026-10-04 · [[Redo3 Threads#Mind map of hex collapse changes|full thread record]]
+
+- **Asked.** "a mind map for the structure and the flow" of the changes that make a platform collapse "only when the lead lands on the platform", with the related changes in the bridge settings, subsystem, path segment, path spawner and platform.
+- **Did.** The changes were still uncommitted, so it rebuilt them by replaying the earlier session's 22 edits on redo3 at `9c04634` (10 files, +727/-15, all applied cleanly) and published [[Redo3 Artifact - Lead-Landing Collapse Map]]: one branch per class with each leaf tagged new, changed or fix, a seven-step flow from `ExtendPath` to culling, the collapse gate and the cull gate, and the new settings with defaults.
+- **Root cause it recorded.** `UMyHexBridgeSubsystem::ProcessPendingPlatforms` used to call `StartCollapsing()` right after bridging, about 0.1 s after a platform spawned; the change calls `NotifyBridgesReady()` instead.
+- **Left open.** The lead was still the host's pawn (fixed later by `cbd8c04`), the path spline is never trimmed, and debug prints stayed in `AMyHexPlatform::BeginPlay`.
+
+### Playtest the platform collapse fix
+
+2026-10-04 · abandoned · [[Redo3 Threads#Playtest the platform collapse fix|full thread record]]
+
+- **Asked.** Playtest the collapse fix: collapse only after the lead lands, and destroy platforms, bridges and segments far behind the lead.
+- **Did.** Found that origin/redo3 (`9c04634`) did not have the fix yet, wrote instructions for a session on Talal's PC (rebuild, PIE on the hex path map, watch `LogHexBridgeSubsystem`, commit nothing) and explained how to turn on Remote Control when the consent card did not appear. No device session started, so the playtest never ran.
+
+### Natural hex platform layout in PCG
+
+2026-10-04 to 2026-10-05 · [[Redo3 Threads#Natural hex platform layout in PCG|full thread record]] · main page [[Redo3 Hex Platform PCG]]
+
+- **For this page.** Wired `SplineDistance` into the platform graph for the ranking thread: the four streams write their distance along the segment plus the segment's `PathStartDistance`, both spawn nodes override `AMyHexPlatform::SplineDistance`, ring platforms take their big platform's distance and side platforms the distance of the path point they came from (backup `PCG_SplineIHexPlatformsFromSpline_BeforeSplineDistance`). Landed in `e7a2588`.
+- **Rule it passed on.** Any new grid-affecting override on the spawn nodes must also be `Replicated` with `COND_InitialOnly` on the platform, and the `HexLower` / `HexUpper` actor tags do not replicate.
+
+### Track leaders by spline distance
+
+2026-10-05 · uncommitted then, committed in `e7a2588` · [[Redo3 Threads#Track leaders by spline distance|full thread record]]
+
+- **Asked.** "store distance on spline points", set that distance on each platform when PCG spawns it, and on landing sort the PlayerStates by platform and store them on MyGameState, where "multiple PlayerStates can be considered leading". Then: "the platforms being built on client and server are totally different now".
+- **Built.** The replicated `SplineDistance` on `AMyHexPlatform`, `PathStartDistance` on `AMyHexPathSegment` (PCG samples the segment's own spline, which starts at 0), the new `AMyGameState` with the replicated ranking, `GetLeadingPlayerStates`, `IsLeading` and `OnPlayerRankingChanged`, the game mode using it, and `AMyCharPlayer::BaseChange` recording the platform in `AMyPlayerState` (`CurrentPlatform`, `PlatformSplineDistance`). The PCG side went to the layout thread, which had the graph open.
+- **Fixed.** Two causes of different client and server layouts: PCG set `GridSize`, `NoiseOffset` and `VerticalScaling` on the server only, and clients dropped platforms beyond 150 m. Shape properties now replicate `COND_InitialOnly`, platforms and bridges are `bAlwaysRelevant`, and late joiners remove fallen tiles without replaying the fall.
+- **Tested.** The game target built each time; Talal's PIE log showed both players' landings reaching the ranking code.
+- **Left open.** A side-by-side client and server playtest of the replication fix was never reported.
+
+### Chain activation frequency in MyHexPlatform
+
+2026-10-06 · answer only · [[Redo3 Threads#Chain activation frequency in MyHexPlatform|full thread record]]
+
+- **Asked.** "where in MyHexPlatform.cpp does the activation frequency of a chain and how frequently a chain is choosen defined?"
+- **Answered.** From the working tree (uncommitted then, committed in `e7a2588` that night): a looping 0.1 s timer in `StartCollapsing()` started a chain every 0.1 s; `ChainLength` is a `constexpr` 15; the start tile is uniformly random among unreserved tiles; `GenerateChain` random-walks neighbours; `ActivateChain` drops tile i after i x 0.1 s. So about 14 chains were falling at once. All of it was hard-coded literals. The next day `3c75a1c` replaced the timer with the distance-based interval.
+
+### Commit and push current state
+
+2026-10-06 · [[Redo3 Threads#Commit and push current state|full thread record]]
+
+- **Asked.** "commit and push current state with detailed commit message".
+- **Did.** Committed 54 files as `e7a2588` (2026-10-07 07:02) and pushed redo3, without checkout, restore or stash because several threads had uncommitted work in the same tree. For this page the commit holds the platform replication fix, `SplineDistance`, collapse only once the lead lands, culling, segment path distances and `DestroySegmentsBehindDistance`, and the ranking classes.
+- **Noted in the message.** Bridge planner, collapse, culling and ranking were untested in multiplayer PIE; `bDrawDebug=True` was still on in `DefaultGame.ini`; backup assets were committed for later cleanup.
+
+### platform and bridge system uptill hex radius scale
+
+2026-10-07 to 2026-10-13 · branches `claude/project-thread-6klx6h`, `claude/project-thread-6oj0y2`, all on redo3 · [[Redo3 Threads#platform and bridge system uptill hex radius scale|full thread record]]
+
+- **Asked.** "first give me the whole system structure and flow from segment, hex platform, bridge spawning", then "give me a scaling factor that scales the whole system of Hexplatform and bridge spawning, right now everything scales right with hex radius of 100".
+- **Built.** `AMyHexPathSpawner::HexRadius` as the one knob (`a7bd059` 07:19): segment length, extend and destroy distances and noise scale with it, segments keep their spline in layout space with the scale vectors for the graph, the planner scales its horizontal lengths, `MaxPathOffset` scales. Same morning: `5bec016` (unity build fix for the bridge trace constants) and `55f9c66` (layout origin at the path start, about 14 PCG nodes to scale back, bridge trace offsets).
+- **Measured.** 161 platforms and 194 bridges at radius 100; at 200 the same 161 platforms as an exact 2x copy (within 0.001 cm) and 197 bridges.
+- **Published.** [[Redo3 Artifact - Hex Platform Flow]], a pinned mind map of the whole system from `BeginPlay` (178 nodes). Its findings: the collapse lead was the host's pawn, `bDrawDebug` was on, and the grid was built twice per platform with a debug print per hex.
+
+### Platform activation logic fix
+
+2026-10-07 · branch `claude/project-thread-8o9mos`, applied to redo3 by hand in `b95b254` · [[Redo3 Threads#Platform activation logic fix|full thread record]]
+
+- **Asked.** When a player steps onto a new platform: "1. sort PlayerStates by dist covered 2. activate all platforms with dist <= lead players covered dist". Then: make the collapse rate depend on distance from the lead, and give platforms of 15 tiles or fewer a 20 s first delay.
+- **Found.** Each platform activated only when the listen-server host stood on it, and the ranking was never used.
+- **Built (`cbd8c04`, 21:38).** `ActivatePlatformsUpTo` and `ActivatedSplineDistance` on the game state, called before the "nothing changed" early-out; the late-platform check in `TryStartCollapsing`; the stand-on rule only for platforms without a distance; `SelectLeadPawn` returning the ranking leader. Full diff in `platform-activation-changes.diff` ([[Redo3 Files - Hex Path and Bridges]]).
+- **Built (`3c75a1c`, 23:03).** The one-shot `ScheduleNextCollapseChain` / `CollapseNextChain` pair with `GetCollapseInterval` (5 s at the lead to 1.5 s at 100 m behind) and the 20 s first delay for small platforms. "Less rate" was read literally, so platforms further behind collapse faster.
+- **Landed.** Talal applied both by hand to redo3 in `b95b254` (23:15), so the merge `dc10778` on 2026-10-10 only recorded the branch. Not tested with two players in this thread.
+
+### Respawn players ahead of leader
+
+2026-11-15 · PR #4, merged as `098c3ca` · [[Redo3 Threads#Respawn players ahead of leader|full thread record]] · main page [[Redo3 Mech Character]]
+
+- **For this page.** `AMyGameMode::FindRespawnSpot` uses the ranking: it tries the platforms just past `max(GetLeadSplineDistance(), GetActivatedSplineDistance())`, nearest along the path first, so the first choice is never a collapsing platform. `AMyGameState::MulticastPlayRespawnFX` plays the FX on every machine (`b3b02ac`).
+
+### sentinel swarm waves
+
+2026-11-15 to 2026-11-29 · [[Redo3 Threads#sentinel swarm waves|full thread record]] · main pages [[MechSentinel Index]] and [[Redo3 Mech Sentinel Updates]]
+
+- **For this page.** `235d551` (2026-11-21, PR #7) added `OnSegmentSpawned`, the segment bounds (`SetSegmentBounds`, `GetSegmentBoundsCorners`) and the "Sentinel Waves" settings to the path, so `AMechSentinelWaveSpawner` starts a wave at the 4 top corners of each new segment. `99ab259` left one path lane in StartupMap, and `6ddfaab` (PR #21, 2026-11-28) added `SegmentsBetweenSentinelWaves` and `GetSentinelWaveNumberForSegment`.
+
+### Tune platform collapse and build order
+
+2026-11-01 and 2026-11-22 to 2026-11-23 · PR #15, merged as `7e9b39b` · [[Redo3 Threads#Tune platform collapse and build order|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
+
+- **For this page.** `f98d37d` changed the activation rule: `UpdatePlayerRanking` now calls `ActivatePlatformsUpTo(lead platform distance - CollapseStartBehindLead)` (1 cm), so only platforms behind the lead's platform activate and the lead's own platform waits until they move on. It also replaced the chain interval timing from `3c75a1c` with one eased duration per platform, and the level start platform (no `SplineDistance`) now collapses once the lead is on another platform (`2398005`).
 
 ## Artifacts and files
 

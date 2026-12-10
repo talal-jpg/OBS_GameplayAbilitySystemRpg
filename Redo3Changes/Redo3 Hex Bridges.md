@@ -15,58 +15,108 @@ State now (origin/redo3): all of it shipped. The planner is the path-flow rewrit
 ```mermaid
 mindmap
   root((Hex Bridges))
-    Bridge subsystem
-      UMyHexBridgeSubsystem
-      RegisterPlatform
-      Batches and bursts
-      Planner with nine passes
-      Traces and trace cache
+    Planner
+      UMyHexBridgeSubsystem, server
+      RegisterPlatform from BeginPlay
+      Batch after BuildDelay
+      Bursts re-planned together
+      Serial order, never pointers
+      FPlanner Run
+      Pairs and options without traces
+      Nine passes
+        Spine
+        Tree
+        Loop
+        Leaf
+        Route
+        Bypass
+        Branch
+        Fallback
+        Rescue
+      Finish keeps identical bridges
       NotifyBridgesReady
+    Rules
+      Ends near square on
+      Slope limit
+      Caps per platform size
+      No crossings or near passes
+      Chains kept apart
+      Revalidation of older bridges
+    Scaling
+      Lengths times HexRadius over 100
+      Trace offsets scaled
+      Heights and clearances not scaled
+    Bridge actor
+      AMyHexBridge, replicated
+      Ends and tangents initial only
+      Spline from edge to edge
+      Rope dip on top bridges
+      PCG builds it on every machine
+      Binds to both platforms
+      Path bridges for the walkways
+    Graphs
+      PCG_SplineISMs rails follow the spline
+      PCG_Bridge wooden top bridge
+      PCG_Bridge2 stone bottom bridge
+      Torches at the ends
+    Collapse
+      From the broken end tile
+      Front at 1500 cm per s
+      Stone into Geometry Collections
+      Wood into physics meshes
+      Debris only near the local player
+      Server destroys at the end
+      Aura.CollapseBridges in Simulate
+    Burrower touch
+      CollapseWholeFrom
+      Multicast and OnRep
+      Front both ways from the touch
+      FindGeometricTouch over every piece
+      MyHexGeometry boxes
+      Edges never bridged again
+    Width history
+      v1 narrow
+      3x wide with GCs
+      Lighter GCs
+      Back to v1 with end torches
     Settings
       UMyHexBridgeSettings
-      DefaultGame ini values
-      Length scale from HexRadius
-      Cross chain switch
-    Bridge actor
-      MyHexBridge
-      Ends replicated once
-      Spline and curve tangents
-      Rope dip on top bridges
-      PCG component
-    Wooden top bridges
-      BP_MyHexBridge
-      PCG_Bridge
-      End towers and knee braces
-      Physics mesh debris
-    Stone bottom bridges
-      BP_MyHexBridge2
-      PCG_Bridge2
-      Edge stones and rock mass
-      Sunk landings
-      Geometry Collections
-    Collapse
-      Front from the broken end
-      Walk colliders removed
-      Debris near the player
-      Debris limits
-      Console test command
-    Whole collapse
-      Burrower touch
-      CollapseWholeFrom
-      Front from the touch point both ways
-      bWholeCollapse for late joiners
-      Blocked edges in the planner
-      Live bridge registry
-      FindGeometricTouch and MyHexGeometry
-    Torches
-      B_BridgeTorchFire
-      Light kept
-      Fire removed
-    History
-      Natural placement rewrite
-      HexRadius scaling
-      Three times wider then v1
-      Rails follow the tangent
+      Project Settings Hex Bridges
+      Talal's ini tuning
+      Debug and cross chain off
+    Classes
+      UMyHexBridgeSubsystem
+      FPlanner and its records
+      UMyHexBridgeSettings
+      AMyHexBridge
+      FMyHexBridgeEnds
+      BP_MyHexBridge and BP_MyHexBridge2
+      AMyHexPlatform
+      ABurrowerCharacter
+    Threads
+      Natural bridge placement
+      Mind map of hex collapse changes
+      Commit and push current state
+      HexRadius scale thread
+      Bridge rails follow spline tangent
+      Overlapping Geometry Collections
+      Unpushed commits count
+      CPU profile during play
+      Collapsing bridges
+      Restore narrower v1 bottom bridge
+      Add far-break ISMs
+      Fix and extend the hex ink lines
+      Optimize the hex atmosphere effects
+      Pave bridge paths with stone patterns
+      Bring pinned artifacts into project
+      Push local changes to GitHub
+      Burrower thread, PR 23
+    Open items
+      No wooden collapse close-up
+      Unused wide meshes
+      More dead ends than before
+      Torch light colour
+      Packet loss edge case
 ```
 
 ## How it works
@@ -134,6 +184,250 @@ sequenceDiagram
 4. The collapse runs on every machine from the platform's own `OnHexTileActivated`, which `ActivateHexLocal` broadcasts on the server and on clients. Only the server destroys the bridge; that destroys it on every client.
 5. A late joiner whose end tile has already collapsed (`IsTileCollapsed` reads `LocalActivatedTiles` and the replicated `ActivatedTiles`) never generates the bridge and spawns no debris. The same holds for a bridge a Burrower brought down: `bWholeCollapse` arrives before `BeginPlay`, `OnRep_WholeCollapse` marks the bridge collapsed, and `BeginPlay` skips the PCG.
 6. `bWholeCollapse` and `WholeCollapseOrigin` replicate with no condition (not InitialOnly), because they are set during play; a client that missed the multicast runs the collapse from the OnRep instead.
+
+## Class structure
+
+Two sides work together. The planner side runs on the server only: the world subsystem, its settings and the plan records. The bridge side runs everywhere: one replicated actor per bridge whose PCG graph builds the deck locally, and the two Blueprints that pick the graph and the collapse mode.
+
+### The planner
+
+```mermaid
+classDiagram
+  class UWorldSubsystem
+  class UDeveloperSettings
+  class UMyHexBridgeSubsystem {
+    -TMap~Key, FPlatformEntry~ Platforms
+    -TArray~AMyHexPlatform~ PendingPlatforms
+    -TArray~FBridgeRecord~ Bridges
+    -TArray~AMyHexBridge~ BridgeActors
+    -TMap~Pair, bool~ TraceCache
+    -int32 NextSerial
+    -int32 CurrentBurst
+    -float LengthScale
+    +OnWorldBeginPlay(World)
+    +RegisterPlatform(Platform)
+    +UnregisterPlatform(Platform)
+    +NotifyBridgeCollapsing(Bridge)
+    +RegisterBridgeActor(Bridge)
+    +GetBridgeActors()
+    +GetLengthScale() float
+    +GetLeadPawn() APawn
+    +GetLeadPathDistance(OutDistance) bool
+    +RegisterPathSpline(Spline)
+    +TryConsumeCullBudget() bool
+    -ProcessPendingPlatforms()
+    -InitPlatformEntry(Platform, Entry)
+    -TraceReaches(From, To, Target) bool
+    -SpawnBridge(A, EdgeA, B, EdgeB, Tangents) AMyHexBridge
+    -SelectLeadPawn() APawn
+  }
+  class FPlanner {
+    <<struct in the .cpp>>
+    +Run()
+    -SplitRecords()
+    -FormPairs()
+    -MakeCandidate()
+    -BuildDeck()
+    -SpinePass()
+    -TreePass()
+    -LoopPass()
+    -LeafPass()
+    -RoutePass()
+    -BypassPass()
+    -BranchPass()
+    -FallbackPass()
+    -RescuePass()
+    -Finish()
+  }
+  class FPlatformEntry {
+    +Platform
+    +TArray~FEdgeTile~ EdgeTiles
+    +TArray~FTileInfo~ Tiles
+    +HexVerts, Footprint
+    +float SplineDistance
+    +int32 Serial
+    +int32 Burst
+    +uint8 Chain
+    +EPlatformKind Kind
+    +bool bIslet
+    +TArray~FEdgeTile~ CollapsedEdges
+  }
+  class FBridgeRecord {
+    +Bridge
+    +KeyA, KeyB
+    +TileA, TileB
+    +TangentA, TangentB
+    +Deck
+    +double Length
+    +EBridgePass Pass
+    +bool bCurved
+    +bool bDying
+  }
+  class EPlatformKind {
+    <<enumeration>>
+    Centre
+    Side
+    Ring
+  }
+  class EBridgePass {
+    <<enumeration>>
+    Spine
+    Tree
+    Loop
+    Leaf
+    Route
+    Bypass
+    Branch
+    Fallback
+    Rescue
+  }
+  class UMyHexBridgeSettings {
+    +BridgeClass
+    +BottomBridgeClass
+    +float BuildDelay, MaxBuildDelay
+    +float NeighborRadiusMultiplier
+    +float MaxEdgeGap, MaxBridgeLength
+    +float MaxSlopeDegrees
+    +bool bCurvedBridges
+    +float MaxEndAngleDegrees
+    +int32 MaxBridgesSmall, Medium, Large
+    +float BridgeSeparation
+    +float PlatformClearance
+    +bool bAllowCrossChain
+    +float ChainSplitHeight
+    +bool bReplanBursts
+    +bool bRevalidateBridges
+    +bool bDrawDebug
+  }
+  class AMyHexBridgeBuilder {
+    <<older actor, from before this run>>
+  }
+  UWorldSubsystem <|-- UMyHexBridgeSubsystem
+  UDeveloperSettings <|-- UMyHexBridgeSettings
+  UMyHexBridgeSubsystem *-- FPlatformEntry : Platforms
+  UMyHexBridgeSubsystem *-- FBridgeRecord : Bridges
+  UMyHexBridgeSubsystem ..> FPlanner : one per batch
+  FPlanner ..> FPlatformEntry : reads
+  FPlanner ..> FBridgeRecord : plans
+  FPlatformEntry --> EPlatformKind
+  FBridgeRecord --> EBridgePass
+  UMyHexBridgeSubsystem ..> UMyHexBridgeSettings : GetDefault
+```
+
+### The bridge actor
+
+```mermaid
+classDiagram
+  class AActor
+  class AMyHexBridge {
+    #USplineComponent BridgeSpline
+    #UPCGComponent PCGComponent
+    +bool bIsBottomBridge
+    #float SagRatio
+    #EMyHexBridgeCollapseMode CollapseMode
+    #BreakableMeshes
+    #float CollapseSpeed
+    #float CollapseJitter
+    #debris limits
+    -FMyHexBridgeEnds Ends
+    -bool bWholeCollapse
+    -WholeCollapseOrigin
+    +OnEndTileCollapsed
+    +InitBridge(Start, End, StartTangent, EndTangent, bBottom)
+    +GetEnds() FMyHexBridgeEnds
+    +HasEndTileCollapsed() bool
+    +CollapseWholeFrom(WorldPoint)
+    +IsCollapsingOrCollapsed() bool
+    +GetLiveBridges(World, Out)
+    +GetPiecesBounds() FBox
+    +FindGeometricTouch(Capsules, Box, OutPoint) bool
+    +DebugCollapse(Near)
+    #HandleEndTileCollapsed(Platform, Tile)
+    -ApplyEnds()
+    -BindToPlatforms()
+    -OnPlatformTileActivated(Platform, Tile)
+    -NotifyEndTileCollapsed(Platform, Tile)
+    -MarkCollapsed()
+    -CollapseOrDestroy(bWithDebris)
+    -StartCollapse(bWithDebris)
+    -AdvanceCollapse()
+    -FinishCollapse()
+    -MulticastCollapseWholeFrom(Point)
+    -RunWholeCollapse(Origin)
+    -OnRep_Ends()
+    -OnRep_WholeCollapse()
+    -OnGraphGenerated(Component)
+    -CachePieces()
+  }
+  class FMyHexBridgeEnds {
+    +FMyHexBridgeEnd Start
+    +FMyHexBridgeEnd End
+    +FVector StartTangent
+    +FVector EndTangent
+  }
+  class FMyHexBridgeEnd {
+    +AMyHexPlatform Platform
+    +FIntVector Tile
+    +FVector Location
+  }
+  class EMyHexBridgeCollapseMode {
+    <<enumeration>>
+    None
+    GeometryCollections
+    PhysicsMeshes
+  }
+  class BP_MyHexBridge {
+    <<Blueprint>>
+    PCG_Bridge, wooden
+    PhysicsMeshes
+  }
+  class BP_MyHexBridge2 {
+    <<Blueprint>>
+    PCG_Bridge2, stone
+    GeometryCollections
+  }
+  class AMyHexPlatform {
+    +OnHexTileActivated
+    +RegisterBridge(Bridge)
+    +RegisterPathBridge(Bridge)
+    +IsTileCollapsed(Coord) bool
+    +EdgeInstances
+  }
+  class ABurrowerCharacter {
+    -CheckBridgeTouch()
+  }
+  class MyHexGeometry {
+    <<namespace>>
+    FObb
+    SegmentObbDistanceSquared()
+    ObbsOverlap()
+  }
+  AActor <|-- AMyHexBridge
+  AMyHexBridge <|-- BP_MyHexBridge
+  AMyHexBridge <|-- BP_MyHexBridge2
+  AMyHexBridge *-- FMyHexBridgeEnds : Ends
+  FMyHexBridgeEnds *-- FMyHexBridgeEnd
+  AMyHexBridge --> EMyHexBridgeCollapseMode
+  AMyHexBridge ..> AMyHexPlatform : binds OnHexTileActivated and OnEndPlay
+  ABurrowerCharacter ..> AMyHexBridge : FindGeometricTouch, CollapseWholeFrom
+  AMyHexBridge ..> MyHexGeometry : piece test
+```
+
+| Class or asset | Built on | File | What it does here |
+|---|---|---|---|
+| `UMyHexBridgeSubsystem` | `UWorldSubsystem` (Game and PIE worlds) | `Source/Aura/Public/Actors/MyHexBridgeSubsystem.h` | Server: collects platforms, plans and spawns bridges, notifies platforms, blocks the edges of collapsed bridges. Every machine: async-loads the two bridge classes and keeps the list of bridge actors. Also the lead pawn, path spline and cull budget ([[Redo3 Hex Path and Ranking#The lead pawn]]). |
+| `FPlanner` | struct inside `MyHexBridgeSubsystem.cpp` | `Source/Aura/Private/Actors/MyHexBridgeSubsystem.cpp` | One batch: splits the old records, forms pairs and options, runs the nine passes, then `Finish` spawns, keeps or destroys. |
+| `FPlatformEntry`, `FBridgeRecord`, `FEdgeTile`, `FEdgeWorld`, `FTileInfo` | private structs of the subsystem | `MyHexBridgeSubsystem.h` | What the planner knows about a platform (serial, burst, chain, kind, edges stored by tile coordinate, collapsed edges) and about a bridge (ends, tangents, deck, pass). |
+| `EPlatformKind`, `EBridgePass` | private enums | same | Centre, Side or Ring; the pass that planned a bridge (for logs and debug colours). |
+| `UMyHexBridgeSettings` | `UDeveloperSettings` (`Config = Game`) | `Source/Aura/Public/Actors/MyHexBridgeSettings.h` | Project Settings > Game > Hex Bridges: classes, batching, lengths, angles, caps, clearances, chains, bursts, revalidation, debug. |
+| `AMyHexBridge` | `AActor`, replicated, `bAlwaysRelevant` | `Source/Aura/Public/Actors/MyHexBridge.h` | One bridge: the spline and PCG component, the replicated ends, the dip, the listeners on both platforms, the end-tile collapse, the whole collapse and the piece test. |
+| `FMyHexBridgeEnds`, `FMyHexBridgeEnd` | `USTRUCT`s | same | The two ends (platform, tile, location) and the tangents, replicated `COND_InitialOnly`. |
+| `EMyHexBridgeCollapseMode` | `UENUM` | same | None, GeometryCollections (stone), PhysicsMeshes (wood). |
+| `BP_MyHexBridge`, `BP_MyHexBridge2` | Blueprints of `AMyHexBridge` | `/Game/Assets/MyPlatform/` | `BridgeClass` (wooden, `PCG_Bridge`) and `BottomBridgeClass` (stone, `PCG_Bridge2`). |
+| `AMyHexPlatform` | `AActor` | `Source/Aura/Public/Actors/MyHexPlatform.h` | Registers with the planner, exposes its open edges (`EdgeInstances`), keeps its bridges and path bridges, fires `OnHexTileActivated`. |
+| `ABurrowerCharacter` | `AMyEnemyChar` | `Source/Aura/Public/Burrower/BurrowerCharacter.h` | Its server-side touch check calls `CollapseWholeFrom` ([[Redo3 Burrower#Bridge touch collapses the whole bridge]]). |
+| `MyHexGeometry` | header-only namespace | `Source/Aura/Public/Actors/MyHexGeometry.h` | Oriented boxes and segment tests for the piece test. |
+| `AMyHexBridgeBuilder` | `AActor` | `Source/Aura/Public/Actors/MyHexBridgeBuilder.h` | The older hand-placed builder from before this run; `steps.md` says to remove it from levels. Its trace constants clashed with the subsystem's in a unity build until `5bec016`. |
 
 ## UMyHexBridgeSubsystem
 
@@ -445,23 +739,128 @@ On 2026-10-07 Talal reported that bigger platforms overlapped and then got no br
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Natural bridge placement|Natural bridge placement]]: rewrote the pairing from measured data, added curved decks and published the Hex Bridge Subsystem Map.
-- [[Redo3 Threads#Mind map of hex collapse changes|Mind map of hex collapse changes]]: rebuilt the uncommitted lead-landing changes, including `NotifyBridgesReady` and the bridge end-platform bindings, for the Lead-Landing Collapse Map.
-- [[Redo3 Threads#Commit and push current state|Commit and push current state]]: committed the planner rewrite in `e7a2588`.
-- [[Redo3 Threads#platform and bridge system uptill hex radius scale|platform and bridge system uptill hex radius scale]]: scaled the bridge lengths and traces with HexRadius and built `PCG_Bridge`.
-- [[Redo3 Threads#Bridge rails follow spline tangent|Bridge rails follow spline tangent]]: made the rail offsets in `PCG_SplineISMs` follow the spline.
-- [[Redo3 Threads#Overlapping Geometry Collections|Overlapping Geometry Collections]]: built `PCG_Bridge2`, the bottom and top bridge split with the fixed dip, `World_Bridges`, and the edge stone and landing fixes.
-- [[Redo3 Threads#Unpushed commits count|Unpushed commits count]]: brought the 2026-10-17 bridge commits onto redo3 and committed Talal's settings (`c0adc6e`).
-- [[Redo3 Threads#CPU profile during play|CPU profile during play]]: measured the wooden bridge spawn hitch and the stone GC debris cost.
-- [[Redo3 Threads#Collapsing bridges|Collapsing bridges]]: wrote the collapse, made the 3x wide stone bridge, then the v1 revert with new GCs and the end torches.
-- [[Redo3 Threads#Restore narrower v1 bottom bridge|Restore narrower v1 bottom bridge]]: worked out what "v1" meant and handed the revert to "Collapsing bridges".
-- [[Redo3 Threads#Add far-break ISMs for distant tiles|Add far-break ISMs for distant tiles]]: the debris limits, lighter GCs, draw distances and torch light settings.
-- [[Redo3 Threads#Fix and extend the hex ink lines|Fix and extend the hex ink lines]]: restored the torch lights after the look comparisons and added the ink to the stone bridge materials.
-- [[Redo3 Threads#Optimize the hex atmosphere effects|Optimize the hex atmosphere effects]]: the stone bridge fog fade and the removal of the torch fire.
-- [[Redo3 Threads#Pave bridge paths with stone patterns|Pave bridge paths with stone patterns]]: paves the tile paths that start at the bridge ends (see [[Redo3 Path Paving]]).
-- [[Redo3 Threads#Bring pinned artifacts into project|Bring pinned artifacts into project]]: added the pinned Hex Path and Bridges and Hex Path Setup Steps artifacts to the project Library.
-- [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: committed the October and November bridge work as `3d05747`, `0cc1993`, `08a123a` and the ini hunk.
-- [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]: in PR #23 added the whole-bridge collapse on a Burrower touch, the piece test and the planner's blocked edges, and tested wooden and stone bridges in listen-server PIE.
+Seventeen threads built, tuned, measured or committed the bridges, oldest first. Several worked in Talal's working copy, so their bridge work reached GitHub later; each entry says where it landed. The full record of each thread is on [[Redo3 Threads]].
+
+### Bring pinned artifacts into project
+
+2026-10-04 · [[Redo3 Threads#Bring pinned artifacts into project|full thread record]]
+
+- **For this page.** Listed the pinned artifacts [[Redo3 Artifact - Hex Path and Bridges]] and [[Redo3 Artifact - Hex Path Setup Steps]] from the earlier session that built `17605e3` in the project Library, unchanged.
+
+### Mind map of hex collapse changes
+
+2026-10-04 · [[Redo3 Threads#Mind map of hex collapse changes|full thread record]]
+
+- **For this page.** Replayed the earlier session's 22 uncommitted edits on `9c04634` and mapped them in [[Redo3 Artifact - Lead-Landing Collapse Map]]. The bridge parts: `ProcessPendingPlatforms` calls `NotifyBridgesReady()` instead of `StartCollapsing()` (the root cause of platforms collapsing about 0.1 s after spawning); a bridge binds to both end platforms' `OnEndPlay` and dies with either; platforms keep a list of their bridges so a player within 300 cm of one keeps both ends alive (the mid-bridge jump fix). All of it landed in `e7a2588`.
+
+### Natural bridge placement
+
+2026-10-05 to 2026-10-06 · committed in `e7a2588` · [[Redo3 Threads#Natural bridge placement|full thread record]]
+
+- **Asked.** "now the placement of bridges does not seem natural at all, please fix it and can revise the logic also by which the platforms are paired and splines spawned for the bridges", then "do rewriting with ultra effort", and at the end "make a mind map , explaining the structure and the flow of the whole subsystem and pin to claude".
+- **Found.** The pairing lived in C++, not in PCG: every pair within 5x the bigger grid size (up to 60 m) got a straight bridge between the closest edges, even edges leaving almost sideways.
+- **Measured.** Two short PIE runs captured 308 platforms and the 500 bridges the old logic built. A Python simulator ported Unreal's Perlin noise and `BuildHexGrid` (307 of 308 platforms identical) and rebuilt all 500 bridges to the millimetre.
+- **Designed.** Four competing pairing designs were scored by three judges (path-flow won two of three, an organic curved design won the visual judge), merged and checked by a critic, which found that bridges from a segment's first batch were never re-checked (fixed with revalidation).
+- **Built.** `FPlanner` with the nine passes, curved decks (`StartTangent`, `EndTangent` on `AMyHexBridge`), burst re-planning, revalidation and the new settings. A separate code review fixed three medium logic issues.
+- **Result.** Against the old logic on Talal's level: 0 vs 82 crossing bridges, 0 vs 83 bridges over another platform, at most 6 vs 17 bridges on one platform, 0 vs 53 lower-to-upper bridges, both chains fully connected (the old logic split the upper chain in 3). Trade-off: 89 dead ends against 35.
+- **Published.** [[Redo3 Artifact - Hex Bridge Subsystem Map]], pinned.
+- **Left open.** No in-engine playtest result; no answer on a few ramps between the chains; `bDrawDebug` still on.
+
+### Commit and push current state
+
+2026-10-06 · [[Redo3 Threads#Commit and push current state|full thread record]]
+
+- **For this page.** Committed the planner rewrite, the curved bridges, burst re-planning and the settings in `e7a2588` (2026-10-07 07:02), noting it was untested in multiplayer PIE and that `bDrawDebug=True` from `17605e3` was still on.
+
+### platform and bridge system uptill hex radius scale
+
+2026-10-07 to 2026-10-13 · [[Redo3 Threads#platform and bridge system uptill hex radius scale|full thread record]]
+
+- **Scaling.** Bridge lengths (`MaxEdgeGap`, `MaxBridgeLength`, `LoopMaxLength`, `IsletMaxLength`, `RouteMaxLength`, `MaxSplineDistanceJump` and the planner's horizontal constants) scale with `GetLengthScale()` (`a7bd059`); the trace offsets scale too after the radius 200 test found only 10 bridges (`55f9c66`); the unity build clash between the subsystem's trace constants and `MyHexBridgeBuilder.cpp` was fixed by qualifying them (`5bec016`). Radius 200 then gave 197 bridges with no fallback or rescue.
+- **Wooden bridge (`4c227a0`, 2026-10-13).** Built `PCG_Bridge` from two reference images with supports only at the ends that end inside the platform's edge pillar, plus `M_BridgeWood` and `B_BridgeTorchFire`, tested on straight, sloped and curved splines. The editor ran out of memory twice (Rider about 6 GB and the editor about 12 GB of 23 GB).
+- **Left open.** Whether to switch `BP_MyHexBridge` from `PCG_SplineISMs` to `PCG_Bridge` got no answer here; the towers may poke out under thin small platforms.
+
+### Bridge rails follow spline tangent
+
+2026-10-07 · committed in `b1f17f2` · [[Redo3 Threads#Bridge rails follow spline tangent|full thread record]]
+
+- **Asked.** `PCG_SplineISMs` only moves the rails left, right and up "with taking into account the tangent of the spline"; "only make changes to the push to right/left/up. not random rotations".
+- **Did.** Backed up the graph as `PCG_SplineISMs_BeforeTangentOffset`, paused while Talal edited the same graph, then replaced each rail's two world-space Add nodes with one Transform Points node (`RailOffset_Right`, `RailOffset_Left`) relative to the point rotation, with the same distances (143.6 right and 54.8 up; 146.7 left and 54 up). Checked on a spline along world Y. Talal's own unconnected Add node was saved with it.
+
+### Overlapping Geometry Collections
+
+2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]]
+
+- **Asked (bridge parts).** A stone bridge that should look natural, straight stone bridges on the bottom chain (a `bIsBottomBridge` flag), the dip kept on top bridges without bad bends, sunken edge rocks and landings, and landings that do not hang over the void.
+- **Built.** `PCG_Bridge2`, the `Props/Bridge2` meshes and `BP_MyHexBridge2` from the hall span in FrozenNorse's `L_Showcase` (`669297e`), reworked after Talal found it "not looking natural"; `bIsBottomBridge` and `BottomBridgeClass` with the dip moved into `ApplyEnds` as `SagRatio` on a split cubic, because the inserted point made S-bends (`de9336e`); `World_Bridges` selecting every `MyHexBridge` (`86539d1`); edge stones set into the deck (`2b8f15a`); landings sunk and kept on the tile, then the narrow landing Talal chose on a card (`ccb8ddf`, `19f78da`).
+- **Problem.** A spline point count mismatch crashed the editor while `PCG_Bridge2` was being built; spline points are now only edited through the component API.
+
+### Unpushed commits count
+
+2026-10-18 · [[Redo3 Threads#Unpushed commits count|full thread record]]
+
+- **For this page.** Brought the 2026-10-17 bridge commits from the branch onto redo3 unchanged and committed Talal's settings tuning as `c0adc6e` (build delay 0.01, slope 51.36, caps 10, cross-chain on).
+
+### CPU profile during play
+
+2026-10-19 to 2026-10-23 · [[Redo3 Threads#CPU profile during play|full thread record]] · main page [[Redo3 Engine Tools and Assets]]
+
+- **For this page.** The 2026-10-20 profile found the worst hitches in runtime PCG (up to 466 ms, from Spawn Actor batches and per-instance collision), the wooden bridge cubes alone 1.2 s. Talal then suspected "the bottom bridges GCs are too heavy" for the second-run lag; that lag was Vulkan VRAM eviction, but a stone collapse did spawn about 87 debris actors and 8.9 million triangles, 72% from the depth rocks. The suggestion to turn off collision on the wooden cubes was not taken up.
+
+### Collapsing bridges
+
+2026-10-22 to 2026-10-31 · `8d98fd7` on `claude/project-thread-rbw5mj`, later work in `0cc1993` · [[Redo3 Threads#Collapsing bridges|full thread record]]
+
+- **Asked.** Stone bridges three times as wide with fractured meshes, breaking into Geometry Collections "from the side whose tile broke first", and wooden bridges doing the same with simulated static meshes. On 2026-10-31: back to the v1 narrow width with GCs from the narrow meshes, and torches at both ends using the top bridges' actor.
+- **Built (`8d98fd7`).** The collapse in `AMyHexBridge` (front from the broken end, `CollapseMode`, debris near the local player), the `Aura.CollapseBridges` test command, the 3x wide span and landing meshes and the 11 stone GCs. Tested in Simulate and PIE after coordinating an editor restart with the beam thread.
+- **Reverted (2026-10-31, `0cc1993`).** `PCG_Bridge2` back on the narrow meshes at v1 spacing, the fog-fade material moved to the slot that renders, `GC_Bridge2_Span_01`, `GC_Bridge2_Span_02` and `GC_Bridge2_Landing` from light copies of the narrow meshes, a torch stick and `B_BridgeTorchFire` at both ends (64 torches on 32 stone bridges in Simulate). The wide meshes and GCs were kept but are unused.
+
+### Add far-break ISMs for distant tiles
+
+2026-10-24 to 2026-10-25 · committed 2026-11-15 in `3d05747` · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]]
+
+- **For this page.** In the optimisation pass: `DebrisMaxDepth`, `DebrisMinRadius`, `MaxDebrisPieces`, `bDebrisCastShadow` and `MaxDrawDistance` on the bridge (no debris from stone pieces more than 6 m below the deck or smaller than 60 cm, at most 24 pieces per stone bridge and 40 per wooden one, drawn to 800 m), the 11 stone GCs rebuilt from `*_Lite` copies with box implicits, LODs on the wide meshes, and unshadowed torch lights with a 60 m draw distance.
+
+### Fix and extend the hex ink lines
+
+2026-10-25 to 2026-11-06 · committed 2026-11-15 · [[Redo3 Threads#Fix and extend the hex ink lines|full thread record]] · main page [[Redo3 Hex Look and Atmosphere]]
+
+- **For this page.** Restored the bright bridge torch lights after the ice-look comparisons (2026-10-26, Talal asked for "the bright original bridge lamps"), and on 2026-11-05 added the ink outline to the stone bridge materials.
+
+### Restore narrower v1 bottom bridge
+
+2026-10-31 · answer only · [[Redo3 Threads#Restore narrower v1 bottom bridge|full thread record]]
+
+- **Asked.** "fix the bottom bridge to the v1 narrower mode and replace all SMs and GCs spawns", then "shouldnt this be passed to the thread that did the bottom bridge work?"
+- **Did.** Worked out that "v1" meant the width before `8d98fd7`, changed nothing, and the job went to "Collapsing bridges", which did it in `0cc1993`.
+
+### Optimize the hex atmosphere effects
+
+2026-10-30 to 2026-11-01 · committed 2026-11-15 · [[Redo3 Threads#Optimize the hex atmosphere effects|full thread record]] · main page [[Redo3 Hex Look and Atmosphere]]
+
+- **For this page.** The stone bridges fade into the fog along the deck: copies `MM_Cliffs_HexBridge` and `MM_SnowAssets_HexBridge` with seven MIs and `MF_FogFadeDepth_Deck` (in `ac1b069`). On 2026-11-01 Talal asked to keep the torch lights but drop their Niagara fire, so `B_BridgeTorchFire` lost it (`08a123a`). Falling stone pieces still lose the fog fade, which needs a small C++ change.
+
+### Pave bridge paths with stone patterns
+
+2026-10-25 to 2026-10-30 · committed 2026-11-15 in `5ccdfef` · [[Redo3 Threads#Pave bridge paths with stone patterns|full thread record]] · main page [[Redo3 Path Paving]]
+
+- **For this page.** Paves the tile paths that start at each bridge's end tile (the platform's `PathBridges` and replicated `PathStartTiles`), so the stones lead from every bridge into the platform's plaza.
+
+### Push local changes to GitHub
+
+2026-11-15 · branch `claude/project-thread-weyt5l` · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
+
+- **For this page.** Committed the October and November bridge work from Talal's working copy as topic commits: `3d05747` (lighter GCs and debris limits), `ac1b069` (fog fade materials), `0cc1993` (v1 width, GCs, end torches), `08a123a` (no torch fire) and the ini hunk in `5d2fd5b` that turned `bDrawDebug` and `bAllowCrossChain` off and set `MaxBridgeLength=9000`.
+
+### Model, rig and export the burrower creature
+
+2026-11-05 to 2026-11-29 · PR #23, merged as `efceb90` · [[Redo3 Threads#Model, rig and export the burrower creature|full thread record]] · main page [[Redo3 Burrower]]
+
+- **Asked.** On 2026-11-27: "as soon as burrower overlaps any part of the bridge the whole bridge should also collapse".
+- **Built (`738e235`).** `CollapseWholeFrom`, the reliable multicast and the replicated `bWholeCollapse` / `WholeCollapseOrigin`, `RunWholeCollapse`, `IsCollapsingOrCollapsed`, `MarkCollapsed` and `CollapseOrDestroy` (shared with the end-tile path), a front that runs both ways from the touch point, and the planner's `NotifyBridgeCollapsing` with `CollapsedEdges`, so a bridge brought down is never rebuilt on the same edges.
+- **Review fixes (`a864479`, `78598a7`, `67ba819`).** The stone bridge's rock layers have no collision, so the engine overlap missed them: `GetLiveBridges` with the subsystem's bridge actor list, `GetPiecesBounds` and `FindGeometricTouch` over every ISM instance, the piece cache in `OnGraphGenerated`, the new `MyHexGeometry.h`, attached actors as pieces with a re-cache when they change, and a note that the cache assumes static parts.
+- **Tested.** Wooden and stone bridges in listen-server PIE.
+- **Left open.** Under packet loss a client can run the collapse from an end instead of the touch point; a re-bridged start tile keeps its old walkway lead-out.
 
 ## Artifacts and files
 

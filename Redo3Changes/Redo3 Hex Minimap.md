@@ -15,35 +15,70 @@ State now (origin/redo3): working. The first build placed the widget off screen;
 ```mermaid
 mindmap
   root((Hex Minimap))
-    Baking
-      MyHexMinimapSubsystem
-      One wrapping texture
-      Dirty rectangles
-      Batched uploads
-    Inputs
-      Platform tiles
-      Bridge decks
-      Collapsing tiles
-      Local player focus
-    Texture channels
-      Tile mask
-      Bridge mask
-      Height byte
-      Tile edge falloff
-    Drawing
-      MyHexMinimapWidget
+    The ask
+      Send positions to a material
+      Answer: bake on the CPU instead
+      One texel read per screen pixel
+    Classes
+      UMyHexMinimapSubsystem
+        FPlatformEntry
+        FBridgeEntry
+        Wrapping texture
+      UMyHexMinimapSettings
+      UMyHexMinimapWidget
+      AMyHUD
+      AMyHexPlatform registers
+      AMyHexBridge registers
       M_HexMinimap
+    Baking
+      Register and unregister
+      Dirty rectangles only
+      Window scrolls in strips
+      Flush at most every 0.1 s
+      RasterRect per pixel
+      UpdateTextureRegions
+    Texture channels
+      R tile
+      G bridge centre line
+      B height byte
+      A tile edge falloff
+    Drawing
+      Parameters set every frame
+      Shaded by height
+      Brighter above the player
       Other players as dots
       Local player arrow
+      Turns with the camera
     Placement
       MyHUD InitOverlay
       One viewport slot
       Top right corner
+      Anchor reset bug fixed
+    Where it runs
+      Clients and listen host
+      Never a dedicated server
+      Nothing extra replicated
     Settings
-      MyHexMinimapSettings
-      Texture size
-      Cm per pixel
+      Texture size 1024
+      40 cm per pixel
       Height range
+      Bridge width and segments
+    Threads
+      Hex platform and bridge minimap
+      Respawn players ahead of leader
+    History
+      a3513e0 the minimap
+      0325be0 first placement fix
+      0f9d516 one viewport slot
+      808d60c brighter above
+      b3b02ac overlay only once
+    Gotchas
+      Scale fixed by first platform
+      Heights clamped
+      Four player slots
+      First local player only
+    Open items
+      Two client test
 ```
 
 ## How it works
@@ -75,6 +110,137 @@ flowchart TD
 6. `Flush` runs at most once per `UpdateInterval` (0.1 s, so at most 10 uploads per second). It clips the dirty rectangles to the window, redraws each with `RasterRect` into a CPU copy of the pixels, and uploads only those rectangles with `UTexture2D::UpdateTextureRegions`.
 7. `AMyHUD::InitOverlay` adds a `UMyHexMinimapWidget` to the top-right corner of the viewport with one fully built viewport slot.
 8. Every frame the widget hands the material the texture, the window, the view centre and rotation, the height range and the player positions. `M_HexMinimap` samples the texture once per pixel.
+
+## Class structure
+
+Six C++ classes and one material make the minimap. Three are new (`UMyHexMinimapSubsystem`, `UMyHexMinimapSettings`, `UMyHexMinimapWidget`); `AMyHUD`, `AMyHexPlatform` and `AMyHexBridge` only gained the calls that feed it. The diagram shows the engine class each one is built on, its main members, and who calls whom.
+
+```mermaid
+classDiagram
+  class UTickableWorldSubsystem
+  class UDeveloperSettings
+  class UUserWidget
+  class AHUD
+  class AActor
+  class UMyHexMinimapSubsystem {
+    -TMap~Platform, FPlatformEntry~ Platforms
+    -TMap~Bridge, FBridgeEntry~ Bridges
+    -UTexture2D Texture
+    -TArray~FColor~ Pixels
+    -TArray~FIntRect~ DirtyRects
+    -int32 Size
+    -double CmPerPixel
+    -float LengthScale
+    -FIntPoint WindowMin
+    +RegisterPlatform(Platform)
+    +UnregisterPlatform(Platform)
+    +RegisterBridge(Bridge)
+    +UnregisterBridge(Bridge)
+    +GetMinimapTexture() UTexture2D
+    +IsMinimapReady() bool
+    +GetWindowParam() FLinearColor
+    +GetHeightParam() FLinearColor
+    +GetLengthScale() float
+    +Tick(DeltaTime)
+    -OnTileActivated(Platform, Coord)
+    -InitTexture(Focus)
+    -UpdateWindow()
+    -GetFocus(OutFocus) bool
+    -MarkDirty(WorldBox)
+    -Flush()
+    -RasterRect(Rect)
+    -IsActive() bool
+  }
+  class FPlatformEntry {
+    +Origin
+    +YawCos, YawSin
+    +Scale, InvScale
+    +HexRadius
+    +GridSize
+    +TArray~uint8~ Cells
+    +FBox2D Bounds
+  }
+  class FBridgeEntry {
+    +Points, up to 33
+    +double HalfWidth
+    +FBox2D Bounds
+  }
+  class UMyHexMinimapSettings {
+    +int32 TextureSize
+    +float CmPerPixel
+    +float RecenterFraction
+    +float UpdateInterval
+    +float BridgeWidthInHexRadii
+    +int32 BridgeSegments
+    +float HeightMin
+    +float HeightMax
+  }
+  class UMyHexMinimapWidget {
+    +MinimapMaterial
+    +float ViewRadius
+    +bool bRotateWithCamera
+    +float MinimapSize
+    #UImage MinimapImage
+    -UMaterialInstanceDynamic MaterialInstance
+    #NativeOnInitialized()
+    #NativeTick(Geometry, DeltaTime)
+  }
+  class AMyHUD {
+    -MinimapWidgetClass
+    -FVector2D MinimapCornerOffset
+    -UMyHexMinimapWidget MinimapWidget
+    +InitOverlay()
+  }
+  class AMyHexPlatform {
+    +OnHexTileActivated
+    +HexToWorld(Q, R, Radius)
+    -HexPillarsISM
+    -HexMap
+    -GridSize
+    -HexRadius
+  }
+  class AMyHexBridge {
+    -ApplyEnds()
+    -OnRep_Ends()
+  }
+  class M_HexMinimap {
+    <<Material>>
+    MapTexture
+    MapWindow
+    View
+    Height
+    HeightShade
+    Player0 to Player3
+  }
+  UTickableWorldSubsystem <|-- UMyHexMinimapSubsystem
+  UDeveloperSettings <|-- UMyHexMinimapSettings
+  UUserWidget <|-- UMyHexMinimapWidget
+  AHUD <|-- AMyHUD
+  AActor <|-- AMyHexPlatform
+  AActor <|-- AMyHexBridge
+  UMyHexMinimapSubsystem *-- FPlatformEntry : Platforms
+  UMyHexMinimapSubsystem *-- FBridgeEntry : Bridges
+  UMyHexMinimapSubsystem ..> UMyHexMinimapSettings : reads at InitTexture
+  AMyHexPlatform ..> UMyHexMinimapSubsystem : RegisterPlatform in BeginPlay
+  AMyHexBridge ..> UMyHexMinimapSubsystem : RegisterBridge in ApplyEnds
+  UMyHexMinimapSubsystem ..> AMyHexPlatform : friend, binds OnHexTileActivated
+  AMyHUD o-- UMyHexMinimapWidget : MinimapWidget
+  UMyHexMinimapWidget ..> UMyHexMinimapSubsystem : texture, window, height
+  UMyHexMinimapWidget *-- M_HexMinimap : dynamic instance
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `UMyHexMinimapSubsystem` | `UTickableWorldSubsystem` | `Source/Aura/Public/Actors/MyHexMinimapSubsystem.h` | Keeps one entry per platform and bridge and bakes them into the wrapping texture. One per Game or PIE world; inactive on a dedicated server. |
+| `FPlatformEntry` | private struct of the subsystem | same | One registered platform: origin, yaw as cosine and sine, scale and inverse scale, `HexRadius`, `GridSize`, one height byte per axial cell (`Cells`, 0 = no tile) and its world box. |
+| `FBridgeEntry` | private struct of the subsystem | same | One registered bridge: the deck as a polyline (up to 33 points inline), half width and world box. |
+| `UMyHexMinimapSettings` | `UDeveloperSettings` (`Config = Game`) | `Source/Aura/Public/Actors/MyHexMinimapSettings.h` | Project Settings > Game > Hex Minimap: texture size, cm per pixel, scroll and upload timing, bridge width and segments, height range. |
+| `UMyHexMinimapWidget` | `UUserWidget` | `Source/Aura/Public/UI/UserWidgets/MyHexMinimapWidget.h` | Builds or binds one `UImage` named `MinimapImage`, makes a dynamic instance of `M_HexMinimap` and sets its parameters every frame. |
+| `AMyHUD` | `AHUD` | `Source/Aura/Public/UI/MyHUD.h` | `InitOverlay` creates the widget once and adds it top right with one `FGameViewportWidgetSlot`. |
+| `AMyHexPlatform` | `AActor` | `Source/Aura/Public/Actors/MyHexPlatform.h` | Registers at the end of `BeginPlay`, unregisters in `EndPlay`, fires `OnHexTileActivated` when a tile collapses. Declares the subsystem a `friend` so it can read the grid. |
+| `AMyHexBridge` | `AActor` | `Source/Aura/Public/Actors/MyHexBridge.h` | Registers from `ApplyEnds` (in `BeginPlay` and again from `OnRep_Ends`), unregisters in `EndPlay`. |
+| `M_HexMinimap` | Material, UI domain | `/Game/UI/Minimap/M_HexMinimap` | Samples the texture once per pixel and draws the round map. |
+| `HexMinimap::RoundAxial` | free function | `Source/Aura/Private/Actors/MyHexMinimapSubsystem.cpp` | Rounds fractional axial coordinates to the hex that holds a pixel (cube rounding). |
 
 ## UMyHexMinimapSubsystem
 
@@ -206,7 +372,26 @@ Since the respawn work, `InitOverlay` returns early when the overlay already exi
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Hex platform and bridge minimap|Hex platform and bridge minimap]]: designed and built the minimap, merged the open branches into redo3, fixed the off-screen placement twice and made higher tiles brighter.
+Two threads changed the minimap: one built it, and the respawn thread later stopped the overlay (and with it the minimap) from being added twice. The full record of each thread, including its work on other pages, is on [[Redo3 Threads]].
+
+### Hex platform and bridge minimap
+
+2026-10-09 to 2026-10-10 · branches `claude/project-thread-13pepw` (the minimap) and `claude/project-thread-gbr4lv` (the placement fixes), both merged into redo3 · [[Redo3 Threads#Hex platform and bridge minimap|full thread record]]
+
+- **Asked.** "we have the positions for all the Hextiles/Hexplatforms and bridges, send them to a material and make a minimap with it in the most efficient way possible." Later in the thread Talal asked to "merge all the branches into redo 3", to commit and push "with proper comments", to find why the minimap was not showing, and to make higher platforms brighter.
+- **Design.** It chose CPU baking over sending positions to the material, because a material that loops over every tile and bridge would do that work for every pixel every frame. The baked texture wraps so that moving only redraws a strip, and the map is built from the platforms and bridges every client already has, so nothing new is replicated.
+- **Built (`a3513e0`, 2026-10-10 08:00).** `UMyHexMinimapSubsystem`, `UMyHexMinimapSettings`, `UMyHexMinimapWidget` and `M_HexMinimap`, the register and unregister calls in `AMyHexPlatform` and `AMyHexBridge`, the `friend` declaration on the platform and the widget in `AMyHUD::InitOverlay`. The grapple swing thread was building in the main checkout, so this thread compiled in a separate git worktree. That worktree only had Git LFS placeholders, so it proved the code compiled but could not play.
+- **Material without the editor link.** The Unreal MCP connection was down, so the thread authored `M_HexMinimap` in a headless editor run and checked it against a Python copy of the C++ drawing code. The result is the `combined.png` preview in [[Redo3 Files - Hex Minimap]].
+- **Merged into redo3.** After Talal's "go" it merged the minimap (`367eef8`), `GA_GrappleSwing2` (`bcf1566`, `40bc15c`) and `claude/project-thread-8o9mos` (`dc10778`, already applied by hand in `b95b254`) into redo3, then committed Talal's remaining local work as five commits. Those belong to other pages: `ab6e9c4` ([[Redo3 Mech Character]]), `73aa727` ([[Redo3 Grapple Swing]]), `b1f17f2` ([[Redo3 Hex Platform PCG]]), `8dd75d0` ([[Redo3 Menus and Settings]]) and `b9a224f` ([[Redo3 Engine Tools and Assets]]). The merge had been blocked by untracked older `GA_GrappleSwing2` copies, an old swing doc draft and two uncommitted files; the copies were moved aside and redo3 was fast-forwarded.
+- **Fixed the placement (`0325be0` 12:16, then `0f9d516` 12:46).** Talal reported the minimap was missing. PIE over MCP showed the 256 x 256 image at x = -278, off the left of the screen. The first fix set the position before the anchors, which was not enough, because in UE 5.8 `SetDesiredSizeInViewport` resets the anchors too. The second fix builds the whole viewport slot and adds it in one `UGameViewportSubsystem::AddWidget` call. After Talal rebuilt, the minimap showed.
+- **Made higher tiles brighter.** The first shading, `saturate(0.8 + dh / 3000)`, let tiles above the player get only 25% brighter. The thread changed `M_HexMinimap` to darken below and blend towards white above, tuned by a new `HeightShade` parameter (R = 2000 cm range, G = 0.7 darkening, B = 0.85 whiteness). It was saved in the editor, not committed; it reached the repo in Talal's `808d60c` on 2026-10-16.
+- **Left open.** A two-client test was never reported. Two `GA_GrappleSwing2 (copy)` backups stayed untracked on Talal's PC, and the stale branches `lucid-merkle`, `modest-wu` and `worktree-bridge-*` were not deleted.
+
+### Respawn players ahead of leader
+
+2026-11-15 · [[Redo3 Threads#Respawn players ahead of leader|full thread record]] · main page [[Redo3 Mech Character]]
+
+- **What it changed here.** Every new pawn calls `AMyHUD::InitOverlay`, so with respawning the overlay and the minimap would have been added again for each life. In `b3b02ac` (2026-11-15 14:51) `InitOverlay` returns early once the overlay exists, so a respawn keeps the one minimap widget.
 
 ## Artifacts and files
 

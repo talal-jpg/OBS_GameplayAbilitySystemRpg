@@ -17,56 +17,105 @@ mindmap
   root((Hex Platform PCG))
     Segment graph
       PCG_SplineIHexPlatformsFromSpline
-      BP_MyHexPathSegment
-      Generate on demand
-      Seed per segment
+      Runs on BP_MyHexPathSegment
+      Generate on demand, once
+      Seed is the segment index
       Server only
+      18 steps in two lanes
+    Inputs
+      GetSplineData on Self
+      Seven Get Actor Property nodes
+      PathStartDistance
+      Layout scale and offsets
+      HexRadius
     Layout space
-      LayoutScale
-      LayoutUp and LayoutDown
-      Obstacles shrunk
-      Results scaled back
+      LayoutScale is HexRadius over 100
+      Path shrunk before the graph
+      Obstacles shrunk the same way
+      Results scaled back up
+      Same layout at any radius
     Lower chain
-      Centre stream
-      Side streams
-      Medium rings
-      Small rings
+      Centre stream grid 11 to 12
+      Side streams grid 6 to 9
+      Fit to space shrinking
+      Medium rings grid 3 to 5
+      Small rings grid 1 to 2
+      Height noise up to 4 m
       BP_MyHexPlatformBottom
     Upper chain
-      Up stream
-      UpFinal_Lift
-      Short pillars
+      Up_Stream grid 10 to 11
+      Own rings and seeds
+      UpFinal_Lift 15 m as built
+      Short pillars via VerticalScaling
       UpSpawnActor for every top platform
+    Floating small platforms
+      UpFloat section, 2026-10-21
+      SmallPlatformActor parameter
+      Removed in 231bf9f
     Build order
       Final_SortByDistance
       UpFinal_SortByDistance
       Nearest platforms first
-      Props scheduler
+      Props scheduler on each platform
+      80 to 90 ms per segment
     Obstacles
-      World_Platforms
-      World_Bridges
+      World_Platforms by HexLower tag
+      World_Bridges every MyHexBridge
       UpWorld_Platforms
       World_Dummy
+      No Bounding Shape
     Spawn overrides
       GridSize
       NoiseOffset
       SplineDistance
       HexRadius
-      VerticalScaling
+      VerticalScaling on top
+      All replicated initial only
     Graph upkeep
-      Sections left to right
-      Named reroutes
-      Backups
+      620b1fe sections left to right
+      92 named reroutes
+      Backups over time
     FX and plugins
-      Fog banks
-      MyHexAtmosphereFXNet
-      PCGNiagaraInterop
+      Fog and snow nodes
+      AMyHexAtmosphereFXNet
+      Segment EndPlay removes fog
+      PCGNiagaraInterop enabled
     Custom node
       Hex Platform Tile Scatter
-      Path Paving Lamp pins
+      Out, Path, Paving, Lamp pins
+      Seeded per tile
     Spline answers
       Get Entries Count
-      Rotation Forward
+      Cast Index before dividing
+      Rotation Forward is the direction
+      Path direction for the grapple
+    Classes
+      AMyHexPathSegment
+      AMyHexPathSpawner
+      AMyHexPlatform
+      UPCGHexPlatformTilesSettings
+      AMyHexAtmosphereFX
+      UMyHexTilePropsScheduler
+      UMyHexBridgeSubsystem
+    Threads
+      Natural hex platform layout
+      Track leaders by spline distance
+      Commit and push current state
+      HexRadius scale thread
+      Spline direction at hex platforms
+      Count PCG spline sample points
+      Overlapping Geometry Collections
+      Unpushed commits count
+      Beam and gunshot Niagara effects
+      Hex PCG graph walkthroughs
+      Add far-break ISMs
+      Tune platform collapse and build order
+      Push local changes to GitHub
+    Open items
+      Walkthrough shows the 10-12 graph
+      Flagged risks in the live graph
+      World queries still about 8 ms
+      Steep rings without bridges
 ```
 
 ## How it works
@@ -125,6 +174,145 @@ flowchart LR
 5. Every distance the walkthrough gives is in layout cm. Multiply by S for world size. StartupMap's spawner runs at HexRadius 200 (from the 2026-10-24 optimisation notes).
 
 The spawner side of the knob (segment length, extend and destroy distances, noise) is on [[Redo3 Hex Path and Ranking#One HexRadius scales everything]].
+
+## Class structure
+
+The layout itself is a PCG graph asset, so most of its logic is nodes, not classes. The C++ around it is the segment that runs the graph, the spawner that feeds the segment, the platform the graph spawns (with its replicated overrides and its own PCG components), one custom PCG node, the fog actor the graph can spawn, and the scheduler that runs each platform's own graphs nearest first.
+
+```mermaid
+classDiagram
+  class AActor
+  class UPCGSettings
+  class IPCGElement
+  class UWorldSubsystem
+  class AMyHexPathSpawner {
+    #float HexRadius
+    #SegmentClass
+    #SegmentBounds settings
+    #AtmosphereVariants
+    +ExtendPath()
+    +GetLayoutScale() float
+  }
+  class AMyHexPathSegment {
+    #USplineComponent SegmentSpline
+    #UPCGComponent PCGComponent
+    #float PathStartDistance
+    #float HexRadius
+    #float LayoutScale
+    #FVector LayoutUpScale, LayoutUpOffset
+    #FVector LayoutDownScale, LayoutDownOffset
+    #float LayoutPathStartDistance
+    +SetLayout(HexRadius, Origin)
+    +InitSegment(Index, Points, Tangents)
+    #EndPlay()
+  }
+  class PCG_SplineIHexPlatformsFromSpline {
+    <<PCG graph>>
+    01 Read the segment
+    02 to 04 Samples, ends, world obstacles
+    05 to 13 Lower chain
+    14 to 18 Upper chain
+    Final_SortByDistance
+    UpFinal_SortByDistance
+    SpawnActor_1
+    UpSpawnActor
+  }
+  class AMyHexPlatform {
+    +float SplineDistance
+    #int32 GridSize
+    #float HexRadius
+    #float VerticalScaling
+    #FVector2D NoiseOffset
+    #bool bIsBottomPlatform
+    #UPCGComponent TilePropsPCG
+    #UPCGComponent HexTileProps2
+    #UPCGComponent AtmospherePCG
+    +GetTileInfos()
+    #BuildHexGrid()
+    -GenerateTileProps()
+    -GenerateAtmosphere()
+  }
+  class BP_MyHexPlatform {
+    <<Blueprint>>
+    upper chain
+  }
+  class BP_MyHexPlatformBottom {
+    <<Blueprint>>
+    bIsBottomPlatform true
+  }
+  class UPCGHexPlatformTilesSettings {
+    +EdgeAttemptsPerTile, EdgeChance
+    +InnerAttemptsPerTile, InnerChance
+    +YawJitter, ScaleRange, TiltJitter
+    +Paving meshes and jitter
+    +Lamp scale and offset
+    #InputPinProperties()
+    #OutputPinProperties()
+    #CreateElement()
+  }
+  class FPCGHexPlatformTilesElement {
+    +CanExecuteOnlyOnMainThread() true
+    +IsCacheable() false
+    #ExecuteInternal(Context) bool
+  }
+  class AMyHexAtmosphereFX {
+    #UNiagaraComponent Niagara
+    #System
+    #bool bFitToPlatform
+    #bool bAlignToWind
+    #float DensityScale
+    #float MaxDrawDistance
+    +SetSystem(System)
+    +DestroyAttachedTo(Parent)
+  }
+  class AMyHexAtmosphereFXNet {
+    replicated copy for the server graph
+  }
+  class UMyHexTilePropsScheduler {
+    -Queue
+    -Running
+    +Enqueue(Platform)
+    -Pump()
+  }
+  class UMyHexBridgeSubsystem {
+    +RegisterPlatform(Platform)
+    reads HexLower and HexUpper tags
+  }
+  AActor <|-- AMyHexPathSpawner
+  AActor <|-- AMyHexPathSegment
+  AActor <|-- AMyHexPlatform
+  AMyHexPlatform <|-- BP_MyHexPlatform
+  BP_MyHexPlatform <|-- BP_MyHexPlatformBottom
+  UPCGSettings <|-- UPCGHexPlatformTilesSettings
+  IPCGElement <|-- FPCGHexPlatformTilesElement
+  AActor <|-- AMyHexAtmosphereFX
+  AMyHexAtmosphereFX <|-- AMyHexAtmosphereFXNet
+  UWorldSubsystem <|-- UMyHexTilePropsScheduler
+  UWorldSubsystem <|-- UMyHexBridgeSubsystem
+  AMyHexPathSpawner ..> AMyHexPathSegment : SetLayout, SetPathDistances, InitSegment
+  AMyHexPathSegment *-- PCG_SplineIHexPlatformsFromSpline : PCGComponent graph
+  PCG_SplineIHexPlatformsFromSpline ..> BP_MyHexPlatformBottom : SpawnActor_1, tag HexLower
+  PCG_SplineIHexPlatformsFromSpline ..> BP_MyHexPlatform : UpSpawnActor, tag HexUpper
+  PCG_SplineIHexPlatformsFromSpline ..> AMyHexAtmosphereFXNet : fog banks
+  UPCGHexPlatformTilesSettings ..> FPCGHexPlatformTilesElement : CreateElement
+  FPCGHexPlatformTilesElement ..> AMyHexPlatform : reads GetTileInfos of the owner
+  AMyHexPlatform ..> UMyHexTilePropsScheduler : Enqueue
+  AMyHexPlatform ..> UMyHexBridgeSubsystem : RegisterPlatform
+```
+
+| Class or asset | Built on | File | What it does here |
+|---|---|---|---|
+| `AMyHexPathSegment` | `AActor`, not replicated | `Source/Aura/Public/Actors/MyHexPathSegment.h` | Owns the `PCGComponent` that runs the graph once (`GenerateOnDemand`, seed = segment index) and the layout-space properties the graph reads. `EndPlay` removes the fog banks it spawned. |
+| `AMyHexPathSpawner` | `AActor` | `Source/Aura/Public/Actors/MyHexPathSpawner.h` | Spawns the segments and hands them `HexRadius`, path distances and bounds; its segment bounds defaults mirror the graph's reach. |
+| `PCG_SplineIHexPlatformsFromSpline` | PCG graph | `/Game/Assets/MyPlatform/PCGs/` | The layout: inputs, obstacles, lower and upper chain, sort, spawn. |
+| `AMyHexPlatform` | `AActor`, replicated | `Source/Aura/Public/Actors/MyHexPlatform.h` | The spawned actor. Its five overrides are `Replicated` with `COND_InitialOnly`, so every machine builds the same grid. Its own PCG components (`TilePropsPCG`, `HexTileProps2`, `AtmospherePCG`) run locally on every machine. |
+| `BP_MyHexPlatform`, `BP_MyHexPlatformBottom` | Blueprint and its child | `/Game/Assets/MyPlatform/` | Upper chain and lower chain; the child only sets `bIsBottomPlatform` and the bottom tile assets. Any class the graph spawns must stay a child of `BP_MyHexPlatform`. |
+| `UPCGHexPlatformTilesSettings` | `UPCGSettings` | `Source/Aura/Public/PCG/PCGHexPlatformTiles.h` | The settings of the custom node Hex Platform Tile Scatter: scatter chances, jitter, paving meshes, lamp placement. No input pins; four output pins. |
+| `FPCGHexPlatformTilesElement` | `IPCGElement` | same | Runs the node on the main thread, uncached, from the owning platform's tile infos. |
+| `AMyHexAtmosphereFX` | `AActor` | `Source/Aura/Public/Actors/MyHexAtmosphereFX.h` | One Niagara system per actor, set by a "System" property override; can fit itself to the platform and turn to the wind. |
+| `AMyHexAtmosphereFXNet` | `AMyHexAtmosphereFX` | same | The replicated version, for the segment graph that only runs on the server. |
+| `UMyHexTilePropsScheduler` | `UWorldSubsystem` | `Source/Aura/Public/Actors/MyHexTilePropsScheduler.h` | Since PR #15 runs each platform's prop, paving and atmosphere generation nearest first, two at a time. |
+| `UMyHexBridgeSubsystem` | `UWorldSubsystem` | `Source/Aura/Public/Actors/MyHexBridgeSubsystem.h` | On the server reads the `HexLower` / `HexUpper` tags the graph sets to tell the chains apart. |
 
 ## Where each PCG graph runs
 
@@ -335,19 +523,102 @@ Two threads in mid-October were questions about this graph, answered without ope
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Natural hex platform layout in PCG|Natural hex platform layout in PCG]]: rebuilt the graph into streams and rings with height noise, added the upper chain and its tags, and wired `SplineDistance`.
-- [[Redo3 Threads#Track leaders by spline distance|Track leaders by spline distance]]: asked for `SplineDistance` on every platform, sent the PCG steps to the layout thread, and found why client and server platforms differed (overrides now replicate `COND_InitialOnly`).
-- [[Redo3 Threads#Commit and push current state|Commit and push current state]]: committed the new graph and its backups in `e7a2588`.
-- [[Redo3 Threads#platform and bridge system uptill hex radius scale|platform and bridge system uptill hex radius scale]]: layout space and the `HexRadius` knob (`a7bd059`, `55f9c66`), the Hex Platform Flow mind map, and the graph reorganisation (`620b1fe`).
-- [[Redo3 Threads#Count PCG spline sample points|Count PCG spline sample points]]: counting and normalising spline samples, and the path-direction lines for the grapple.
-- [[Redo3 Threads#Spline direction at hex platforms|Spline direction at hex platforms]]: two ways to read the spline direction in PCG and how spawned actors inherit it.
-- [[Redo3 Threads#Overlapping Geometry Collections|Overlapping Geometry Collections]]: found that platforms could land on stone bridges and fixed `World_Bridges` (`86539d1`).
-- [[Redo3 Threads#Unpushed commits count|Unpushed commits count]]: brought `86539d1` onto redo3 with the rest of the 2026-10-18 work.
-- [[Redo3 Threads#Beam and gunshot Niagara effects|Beam and gunshot Niagara effects]]: built the `UpFloat` section and the `SmallPlatformActor` parameter (both removed in `231bf9f`).
-- [[Redo3 Threads#Hex PCG graph walkthroughs|Hex PCG graph walkthroughs]]: the node-by-node walkthroughs of this graph and of `PCG_HexTileProps3`, and the list of live-graph changes since 2026-10-12.
-- [[Redo3 Threads#Add far-break ISMs for distant tiles|Add far-break ISMs for distant tiles]]: the bottom chain class, the fog and snow nodes and the `ExtendDistance` change.
-- [[Redo3 Threads#Tune platform collapse and build order|Tune platform collapse and build order]]: on 2026-11-01 traced the floating platforms to the graph, checked the footprint maths and handed the job over; on 2026-11-22 removed the section again, sorted both spawns nearest first and kept the world queries (`231bf9f`, PR #15).
-- [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: committed the November batch as `b5ff0ef`, `ff2437c` and `cd6db8b`.
+Thirteen threads changed the graph, asked questions about it or committed it, oldest first. The full record of each thread is on [[Redo3 Threads]].
+
+### Natural hex platform layout in PCG
+
+2026-10-04 to 2026-10-05 · committed in `e7a2588` · [[Redo3 Threads#Natural hex platform layout in PCG|full thread record]]
+
+- **Asked.** The graph "only spawns them in a straight line with only different grid sizes": make "different streams of the spawner and make the layout natural with some offsets in z", with smaller platforms around the big ones, after a backup. Then more Z noise on the small platforms and "the same chain above it which complements the chain below" with its own small platforms and seed.
+- **Built.** Backed up the graph as `_Backup`, built the layout in a scratch graph on a temporary spline far from the play area, and applied it (156 nodes): three lower streams per 100 m segment (centre grid 11 to 12 every 50 m; left and right grid 6 to 9, 42 to 48 m out, about 15% skipped), height noise up to +-4 m, medium rings around every big platform and small rings around those. Big platforms shrink to fit bends and earlier segments, and each segment reads the platforms and bridges already in the world.
+- **Upper chain.** Bigger ring height steps (gaps kept as they were, at Talal's word), then an upper chain 15 m up: big platforms every 50 m halfway between the lower centre ones, their own rings and seeds, short pillars (`VerticalScaling` 0.08, about 5.7 m) and the `HexLower` / `HexUpper` tags. The height is on `UpFinal_Lift`, titled "UPPER CHAIN HEIGHT".
+- **SplineDistance.** Wired for the ranking thread: the streams write their sample distance plus the segment's `PathStartDistance`, rings take their big platform's distance, side platforms their source point's (backup `_BeforeSplineDistance`).
+- **Tested.** On the four tightest real segments: 41 platforms, no overlaps, smallest gap 2.8 m; closest upper pillar to a lower platform 8.7 m.
+- **Problems.** The editor crashed when another thread took Niagara preview screenshots during PIE shutdown; from then on no viewport screenshots. A Save All wrote 2 test volumes and 35 test platforms into StartupMap far below the play area.
+- **Left open.** Whether to save StartupMap without the test leftovers; some ring platforms get no bridges because they are too steep (accepted); no PIE run by the thread itself.
+
+### Track leaders by spline distance
+
+2026-10-05 · committed in `e7a2588` · [[Redo3 Threads#Track leaders by spline distance|full thread record]] · main page [[Redo3 Hex Path and Ranking]]
+
+- **For this page.** Asked for `SplineDistance` on every spawned platform, and sent the exact attribute steps to the layout thread through the coordinator instead of saving over a graph that thread had open.
+- **Fixed.** Why platforms differed between client and server: the graph set `GridSize`, `NoiseOffset` and `VerticalScaling` on the server only, so clients built every grid from the Blueprint defaults. The overrides now replicate `COND_InitialOnly`, which became the rule for every new grid-affecting override.
+
+### Commit and push current state
+
+2026-10-06 · [[Redo3 Threads#Commit and push current state|full thread record]]
+
+- **For this page.** Committed the new graph and its `_Backup` and `_BeforeSplineDistance` copies in `e7a2588` (2026-10-07 07:02), with a message saying they can be deleted later.
+
+### platform and bridge system uptill hex radius scale
+
+2026-10-07 to 2026-10-13 · [[Redo3 Threads#platform and bridge system uptill hex radius scale|full thread record]]
+
+- **Asked.** "hex radius is not taken into account when spawning hex platforms in the pcg and then bridges dont get made if the platforms spawned overlap ... give me a scaling factor that scales the whole system". On 2026-10-12: reorganise the graph with the original node names, open comment bubbles, named reroutes and sections left to right.
+- **Built.** Layout space: `a7bd059` (the segment's layout properties), then `55f9c66` (scaling around the path start, about 14 new nodes that shrink obstacles, scale results back, correct `SplineDistance` and pass `HexRadius`, plus scaled bridge trace offsets). Backups `_BeforeRadiusScale` and `_Backup2` (Talal: "make a backup2 for the pcg also please").
+- **Measured.** Radius 100: 161 platforms, 194 bridges. Radius 200: first only 10 bridges, because the fixed trace offsets missed the doubled pillar inset; after the fix an exact 2x copy of the 161 platforms and 197 bridges.
+- **Reorganised (`620b1fe`).** 291 nodes and 395 wires in 16 sections in two lanes, 92 named reroutes, 13 converging exceptions, wiring verified identical; laid out by `pcg_reroute_tools.py`, run by Talal in the editor. Backup `_BeforeReorg`.
+- **Published.** [[Redo3 Artifact - Hex Platform Flow]] (178 nodes), pinned.
+
+### Spline direction at hex platforms
+
+2026-10-14 · answer only · [[Redo3 Threads#Spline direction at hex platforms|full thread record]]
+
+- **Asked.** "how to get the direction of the spline segment through which hex platforms are being spawned".
+- **Answered.** Copy `$Rotation.Forward` into an attribute (each sampler point is rotated to the spline), or Compute Tangents plus a Normalize; Compute Direction Delta gives the turn, not the direction; spawned actors inherit the point rotation unless it is randomised first. Not checked against the graph or the 5.8 node names.
+
+### Count PCG spline sample points
+
+2026-10-14 to 2026-10-15 · answers only · [[Redo3 Threads#Count PCG spline sample points|full thread record]]
+
+- **Asked.** The number of points a Spline Sampler "by distance" makes, then a 0 to 1 value along them ("attrib remap gives 0, i am on 5.8"), then the path direction at the player for `UGA_GrappleSwing2::FindAnchor`, "only give me the code lines in chat".
+- **Answered.** Get Entries Count; cast `$Index` to Double before dividing, or override Attribute Remap's InRangeMax with count minus 1; and paste-ready C++ lines for the grapple. Catch: the path spline only exists on the server, so those lines work for the host and in standalone only.
+
+### Overlapping Geometry Collections
+
+2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]] · main pages [[Redo3 Hex Tile Props]] and [[Redo3 Hex Bridges]]
+
+- **For this page.** Found that new platforms could land on the new stone bridges, because `World_Bridges` selected `BP_MyHexBridge_C` and the stone bridge `BP_MyHexBridge2` is a sibling class. `86539d1` makes it select the native `/Script/Aura.MyHexBridge`, which matches both.
+
+### Unpushed commits count
+
+2026-10-18 · [[Redo3 Threads#Unpushed commits count|full thread record]]
+
+- **For this page.** Brought `86539d1` onto redo3 unchanged with the rest of the 2026-10-18 work (17 commits; the marketplace packs went into `.gitignore` instead).
+
+### Beam and gunshot Niagara effects
+
+2026-10-13 to 2026-11-01 · committed in `ff2437c` on 2026-11-15 · [[Redo3 Threads#Beam and gunshot Niagara effects|full thread record]] · main page [[Redo3 Beam and Gun FX]]
+
+- **For this page.** Working in the same editor on 2026-10-21, built the `UpFloat` section (12 nodes after `UpFinal_HexRadius`) that sent small top platforms with nothing under them to their own spawn, tagged `HexFloating`. In Simulate 20 of 37 small top platforms were floating and 36 of 37 matched what was really below. On 2026-11-01 it added the `SmallPlatformActor` graph parameter; Talal wanted "a separate actor, not a different mesh" and "use the same mesh for now only build the logic", so a temporary `BP_MyHexPlatformFloating` was deleted again. All of it was removed in `231bf9f`.
+
+### Hex PCG graph walkthroughs
+
+2026-10-22 · documentation only · [[Redo3 Threads#Hex PCG graph walkthroughs|full thread record]]
+
+- **Asked.** "Go through it one by one node and explain what variable is it setting for the platform spawning also make a diagrams under each node s explanation". Then: the graph has changed since Oct 12. Then: "Nevermind stop this task and do a similar document for the tile props pcg graph now".
+- **Did.** Published [[Redo3 Artifact - Hex Platform PCG Walkthrough]] (18 steps, written from notes while the PC was offline, so it shows the 2026-10-12 graph) with the table of every value a platform receives. A read-only dump of the live graph was compared with it and saved as `graph_changes_since_oct12.md` ([[Redo3 Files - Hex Platform PCG]]): 561 nodes, 252 reroutes, the new `UpFloat` section, the live lift on `TransformPoints_0` at +6000 cm with `UpFinal_Lift` unconnected, `VerticalScaling` changed to `0.05 * Gf`, stray AttributeNoise nodes.
+- **Left open.** The walkthrough was never updated; the risks it flagged (`AttributeMathsOp_0` InB 2.0 on the vertical scaling, the +60 m lift) were not confirmed fixed.
+
+### Add far-break ISMs for distant tiles
+
+2026-10-24 to 2026-10-25 · committed in the 2026-11-15 batch · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]] · main page [[Redo3 Hex Pillars and Breaking]]
+
+- **For this page.** In the optimisation pass Talal split the chains ("bottom platforms use only HexPillarBottom and top platforms only HexPillar"), so `SpawnActor_1` spawns the new `BP_MyHexPlatformBottom`; it added the Niagara fog and snow nodes to this graph and to `PCG_HexTileProps3` "to hide far platforms", with `AMyHexAtmosphereFX` as their spawn template; and the map's `ExtendDistance` was set to 20000 (Talal's pick). A PIE check counted 44 bottom and 30 top platforms.
+
+### Tune platform collapse and build order
+
+2026-11-01 and 2026-11-22 to 2026-11-23 · PR #15, merged as `7e9b39b` · [[Redo3 Threads#Tune platform collapse and build order|full thread record]]
+
+- **2026-11-01.** Talal's "thread that made a branch" turned out to mean the `UpFloat` branch inside this graph, not a git branch. The thread checked his footprint maths (a grid of size G spans `sqrt(3) * R * (2G + 1)` by `R * (3G + 2)`, so grid size x hex radius is 2.5 to 5 times too small) and the job went to the beam thread.
+- **2026-11-22 (`231bf9f`).** Talal: "revert back the spawning of seperate actor for small platforms", make the PCG "as computationally light as possible", build nearer platforms first. Removed the `UpFloat_*` nodes and `SmallPlatformActor`, resaved `BP_MyHexPathSegment`, and added `Final_SortByDistance` and `UpFinal_SortByDistance`. The world queries were measured (about 8 ms) and kept; a Bounding Shape on them made a segment re-generate endlessly and crashed the thread's editor, so a comment now warns against it. A segment builds in 80 to 90 ms instead of 120 ms, same layout, 0 overlaps. Committed from a separate worktree so other threads' unsaved work stayed out; play-tested before the merge.
+- **Left open.** Handing each segment its neighbour's platforms directly from the spawner was offered but not built.
+
+### Push local changes to GitHub
+
+2026-11-15 · branch `claude/project-thread-weyt5l` · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
+
+- **For this page.** Sorted Talal's uncommitted work into topic commits, among them `b5ff0ef` (the bottom chain C++, `AMyHexAtmosphereFX`, the segment's fog clean-up, the atmosphere variants), `ff2437c` (the graph with the `UpFloat` section and `BP_MyHexPlatformBottom`) and `cd6db8b` (`PCGNiagaraInterop`). It left the untracked `*_Before*` backups out of git.
 
 ## Artifacts and files
 
