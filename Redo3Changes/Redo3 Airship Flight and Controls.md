@@ -8,76 +8,156 @@ The airship is a pawn the player's controller possesses: the mech walks up to th
 
 The ship came out of the thread that modelled and rigged it in Blender (see [[Redo3 Airship Model and Rig]]). The flying version was built and tested on 2026-11-22. Talal then asked to "do 3 iterations of the controls of the ship and judge a winner and implement it", which gave the three new schemes, an offline flight bench, a PIE harness and three judges; Point & Fly won narrowly. In round 2 (2026-11-25 to 2026-11-28) Talal asked that "the player should only be able to drive mount the ship when close enough to hold steering wheel" and that the character "should keep its position in front of the steering wheel" when leaving, so the helm moved to the wheel, the player now walks on the deck planks instead of an invisible lid, and jumps on a flying deck stay with the ship. The turrets, gunners and crew damage of the same round are on [[Redo3 Airship Turrets and Crew]].
 
-State now (origin/redo3): merged as PR #16 (`615ab3a`, 2026-11-23 12:35) and PR #19 (`5d178bf`, 2026-11-28 07:21). PR #20 later added team lanes and lane assist ([[Redo3 Matches and Lobby]]) and PR #22 stairs to the forward deck. Everything was tested in scripted PIE runs (standalone and a listen-server client at 100 ms); Talal said he would play it himself in PIE. Known limits: no scheme menu in game, the client view judders a little at 100 ms, and getting aboard means hovering and boosting up to a deck at least 12.5 m above the ground.
+State now (origin/redo3): merged as PR #16 (`615ab3a`, 2026-11-23 12:35) and PR #19 (`5d178bf`, 2026-11-28 07:21). PR #20 later added team lanes and lane assist ([[Redo3 Matches and Lobby]]) and PR #22 stairs to the forward deck. Everything was tested in scripted PIE runs (standalone and a listen-server client at 100 ms); Talal chose to play it in PIE in person ("no need to playtest either, ill PIE"). Known limits: no scheme menu in game, the client view judders a little at 100 ms, and getting aboard means hovering and boosting up to a deck at least 12.5 m above the ground.
 
 ## Mind map
 
 ```mermaid
 mindmap
   root((Airship Flight and Controls))
+    Asks
+      Make the rigged ship drivable
+      3 control iterations, judge a winner
+      Drive only at the wheel
+      Stay at the wheel when leaving
+    How it works
+      F at the wheel, ServerRequestBoard
+      TryUseNearest picks the helm or a gun
+      BoardPilot, then Possess
+      IMC_Airship over the on-foot keys
+      Input packed every frame
+      Server picks the controls
+      Every machine shapes the looks
+      Only the server applies forces
+      F again, UnboardPilot
     Pawn
-      AAirshipPawn
-      Hull with 8 convex hulls
+      AAirshipPawn on APawn
+      SM_Airship hull, 8 convex hulls
       SK_Airship on top
       Camera boom 65 m
-      Health 2000
-    Ability system
-      Own ASC and UMyAttributeSet
-      InitAbilityActorInfo in BeginPlay
-      Refresh on possession
-      No abilities
-      Health set directly
-      Pilot ASC stays on the PlayerState
+      60 net updates per s
+      Crash damage up to 500
+      Wreck for 25 s
     Flight model
       UAirshipFlightComponent
-      Four thruster pods
+      Four thruster pods, 3x3 mix
       Two fans and a rudder
-      Altitude hold and floor
-      Grip and drift
-      Boost fuel
-      Wind
-    Network
-      Server owns the physics
-      Unreliable input RPC
+      Altitude hold, 4 m floor
+      Bank up to 18 deg
+      Grip, strafe and drift
+      Boost fuel 100
+      Wind sway
+      Base fixes for the new schemes
+    Input and network
+      FAirshipPilotInput, four int8 axes
+      Unreliable RPC, 30 per s
+      Neutral after 0.5 s
       RepInput for the looks
+      Clients keep gravity off
       ForceNetUpdate every frame
+      RepMode 1 needs Physics Prediction
     Control schemes
-      Classic v1
-      Galleon
-      Sky Racer
-      Point and Fly default
+      Classic, v1
+      Galleon, engine telegraph
+      Sky Racer, drift turbo
+      Point and Fly, the default
+      Aura.Airship.Scheme 0 to 3
+      No menu in game
     Point and Fly
       Camera yaw is the heading
+      Server heading loop
       Broadside mode on RMB
-      Gun lock while Fire is held
       Parked free look
+      Gun lock while Fire is held
+      Overlay HUD
     Judging
-      Offline flight bench
+      Python flight bench
+      Gate course, two bots, 100 ms lag
       PIE harness as_50
-      Course videos
-      Three judges
+      Three judges, eight criteria
+      Point and Fly 22.31
+      Polish P0 to P7, F1
     Helm and deck
-      UAirshipPilotComponent
-      F at the wheel
+      HelmReach 150 cm behind the wheel
+      Not ahead of the wheel
+      Deck on PA_Airship
+      Passengers QueryOnly
+      CheckNewPassengers before physics
+      Aboard by hover and boost
+    Empty ship
       Leave in place
-      Planks of PA_Airship
-      Deck passengers
-      Deck jumps
-    Nobody at the helm
+      Eject on death
       Drift at 2.5 m per s
       Hold the spot
       Coast
+      Lane in a match
+    Deck jumps
+      bStayOnVehicleInAir
+      CarriedBaseVelocity
+      Lands 1 cm from take-off
+    Ability system
+      Own ASC and UMyAttributeSet
+      InitAbilityActorInfo in BeginPlay
+      Refresh on every possession
+      No abilities
+      MaxHealth 2000 as a base value
+      Pilot ASC stays on the PlayerState
     Not your character
-      GA_GunShoot
-      Mouse cursor task
-      XP while flying
-      FOV setting
-    Assets and settings
+      GA_GunShoot hits ships
+      Mouse cursor task ends
+      XP while flying dropped
+      FOV setting skipped
+      Swarms target the driven ship
+    Rig, FX and HUD
+      UAirshipAnimInstance writes CR_Airship
+      Wheel, pods, fans and rudder
+      NS_AirshipThruster and NS_AirshipFanWash
+      UAirshipHUDWidget painted in code
+    Settings and assets
       UAirshipSettings
-      IMC_Airship
+      12 IA_Airship actions
+      IMC_AirshipBoard 0, IMC_Airship 1
       L_AirshipTest
-      ABP_Airship and CR_Airship
+      Drivable folder always cooked
+    Tests
+      as_30 smoke test
+      as_45 multiplayer
+      as_50 schemes
+      as_59, as_60 and as_62 round 2
+    Classes
+      AAirshipPawn
+      UAirshipFlightComponent
+      UAirshipPilotComponent
+      UAirshipSubsystem
+      UAirshipSettings
+      UAirshipAnimInstance
       UAirshipHUDWidget
+      FAirshipPilotInput and the enums
+    Threads
+      Set up Blender MCP and model airship
+      Open airship draft PR
+      Merge airship and air jump PRs
+      Open airship PR A for review
+      Open airship PR B for review
+    How it changed
+      v1 on 2026-11-22
+      PR 16, 615ab3a
+      Schemes and polish
+      Round 2 helm and deck
+      PR 19, 5d178bf
+      Later lanes and stairs
+    Gotchas
+      Scheme switch resets overrides
+      IMC_Airship must map the same keys
+      Looking steers in Point and Fly
+      Stick off centre drives
+      No PA bodies, deck on the hull lid
+    Open items
+      Softer Point and Fly brake
+      Client judder at 100 ms
+      No XP or numbers while flying
+      Rails without collision
+      Client deck jumps not tested
 ```
 
 ## How it works
@@ -132,6 +212,400 @@ sequenceDiagram
 6. **Only the server applies forces.** `ApplyForces` builds the forward, vertical, attitude and yaw commands, mixes them over the four pods (a 3x3 solve for lift, roll and pitch), adds the fans and rudder, lateral grip, strafe, drift, kicks and wind, and applies them as `AddForceAtLocation` at the pods and fans plus a force and torque on the centre of mass.
 7. **Replication.** The hull simulates on every machine, but clients have its gravity off while the ship is alive, and the server sends a movement update every frame (`ForceNetUpdate` when `bReplicateEveryFrame` is on and the hull is awake) at `EPhysicsReplicationMode::Default`.
 8. **Leaving.** F on `IMC_Airship` (`IA_AirshipExit`) calls `OnExitInput`, which on a client sends `ServerRequestExit` (with `BoardCooldown` 0.5 s). `UnboardPilot` re-possesses the mech, writes back the Health and Mana it had while flying, and, on a ship whose deck is the physics asset, leaves it standing where it stood at the wheel. The owning client places it the same way in `ClientLeftHelm`. The flight component is told the exit speed and heading so the empty ship drifts or holds.
+
+## Class structure
+
+Four diagrams: the pawn and the flight model with the data they pass, getting aboard with the pilot component, the subsystem and the settings, the rig driver and the HUD, and the Blueprint with its assets. Access is as in the headers: + public, # protected, - private. The cannons, gunner stations and turrets of the same pawn are on [[Redo3 Airship Turrets and Crew]], and its ASC and attribute set on [[Redo3 Ability System Setup]].
+
+### The pawn, the flight model and their data
+
+```mermaid
+classDiagram
+  direction TB
+  class APawn {
+    <<engine>>
+  }
+  class UActorComponent {
+    <<engine>>
+  }
+  class AAirshipPawn {
+    Implements IAbilitySystemInterface and IMyCombatInterface
+    #TObjectPtr~UStaticMeshComponent~ HullCollision
+    #TObjectPtr~USkeletalMeshComponent~ Mesh
+    #TObjectPtr~USpringArmComponent~ CameraBoom
+    #TObjectPtr~UCameraComponent~ Camera
+    #TObjectPtr~UAirshipFlightComponent~ Flight
+    #TObjectPtr~UAirshipLaneComponent~ Lane
+    #TObjectPtr~UMyAbilitySystemComponent~ AbilitySystemComponent
+    #TObjectPtr~UMyAttributeSet~ AttributeSet
+    #ThrusterFX_FL to RR, TurbineFX_L and R
+    #EAirshipControlScheme ControlScheme
+    #TObjectPtr~ACharacter~ PilotCharacter
+    #bool bDeckOnPhysicsAsset
+    #bool bReplicateEveryFrame
+    #Point and Fly tuning, PFHeadingMaxLeadDeg to PFLockArmTime
+    +Tick(DeltaSeconds)
+    +PossessedBy(NewController)
+    +NotifyControllerChanged()
+    +IsWithinHelmReach(Character) bool
+    +BoardPilot(Pilot, PC) bool
+    +UnboardPilot(bEject)
+    +PlaceLeftPilotLocal(Pilot)
+    +IsPassengerCandidate(Character) bool
+    +SetControlScheme(NewScheme)
+    +CancelPilotAbilities(Pilot)
+    #ServerRequestExit()
+    #OnRep_ControlScheme()
+    #OnRep_PilotCharacter()
+    -GatherLocalInput(DeltaSeconds)
+    -UpdatePointFlyCamera(Dt, PC, ...)
+    -ApplyControlScheme(bSwitch)
+    -ApplyPointFlyPreset()
+    -UpdateDeckCollision()
+    -UpdateCamera(DeltaSeconds)
+    -UpdateRepMode()
+    -UpdateShipHUD()
+  }
+  class UAirshipFlightComponent {
+    About 230 tuning properties, MassKg 40000 to PFHeadingKp
+    #FAirshipPilotInput RepInput
+    #float BoostFuel
+    -FAirshipPilotInput LocalInput
+    -FAirshipPilotInput ServerInput
+    -FAirshipPilotInput CurrentControls
+    -EAirshipControlScheme ActiveScheme
+    -FAirshipUnpilotedTarget UnpilotedTarget
+    -FAirshipCosmeticState Cosmetic
+    +UpdateFlight(DeltaSeconds)
+    +ApplyBodySettings()
+    +RefreshActuatorLocations()
+    +SetLocalInput(Input)
+    +ServerSetPilotInput(Input)
+    +SetActiveScheme(InScheme)
+    +ComputeHeadingSteer(TargetYawDeg, YawDeg, ...)
+    +NotifyPilotLeft(ExitVelocity)
+    +SetLaneTarget(Target, bAssist)
+    +GetCosmeticState() FAirshipCosmeticState
+    -SelectControls() FAirshipPilotInput
+    -ShapeControls(Controls, Dt, ForwardSpeed)
+    -ApplyForces(Body, Dt)
+    -UpdateUnpilotedMode(Body, Velocity)
+    -TraceGround(Body)
+    -UpdateCosmetic(ForwardSpeed, Speed)
+    -SendLocalInput()
+  }
+  class UAirshipLaneComponent {
+    Team lanes and lane assist, PR 20
+    +UpdateLane(DeltaSeconds)
+  }
+  class FAirshipPilotInput {
+    <<USTRUCT>>
+    +int8 Throttle
+    +int8 Steer
+    +int8 Lift
+    +int8 Strafe
+    +uint8 Buttons
+    +uint8 Seq
+    +FVector_NetQuantize AimPoint
+    +uint16 HeadingTarget
+    +QuantizeAxis(Value) int8
+    +EncodeHeading(YawDeg) uint16
+    +IsFireHeld() bool
+  }
+  class FAirshipCosmeticState {
+    <<struct>>
+    Shaped Throttle, Steer, Lift, Strafe and Boost
+    Gimbal pitch, roll and thrust of each pod
+    FanYawDeg and the thrust of each fan
+    ForwardSpeed, Speed, drift and turbo state
+  }
+  class FAirshipUnpilotedTarget {
+    <<struct>>
+    +EAirshipUnpilotedMode Mode
+    +float ForwardSpeed
+    +float HeadingYaw
+    +FVector2D HoldPoint
+  }
+  class EAirshipControlScheme {
+    <<enumeration>>
+    Classic
+    Galleon
+    SkyRacer
+    PointFly
+  }
+  class EAirshipUnpilotedMode {
+    <<enumeration>>
+    None
+    Coast
+    Drift
+    Hold
+    Lane
+  }
+  APawn <|-- AAirshipPawn
+  UActorComponent <|-- UAirshipFlightComponent
+  UActorComponent <|-- UAirshipLaneComponent
+  AAirshipPawn *-- UAirshipFlightComponent : Flight
+  AAirshipPawn *-- UAirshipLaneComponent : Lane
+  AAirshipPawn ..> FAirshipPilotInput : GatherLocalInput
+  UAirshipFlightComponent ..> FAirshipPilotInput : sends and replicates
+  UAirshipFlightComponent *-- FAirshipCosmeticState : Cosmetic
+  UAirshipFlightComponent *-- FAirshipUnpilotedTarget : UnpilotedTarget
+  FAirshipUnpilotedTarget ..> EAirshipUnpilotedMode : Mode
+  AAirshipPawn ..> EAirshipControlScheme : ControlScheme
+  UAirshipLaneComponent ..> UAirshipFlightComponent : SetLaneTarget
+```
+
+### Getting aboard: pilot component, subsystem and settings
+
+```mermaid
+classDiagram
+  direction TB
+  class UActorComponent {
+    <<engine>>
+  }
+  class UWorldSubsystem {
+    <<engine>>
+  }
+  class UDeveloperSettings {
+    <<engine>>
+  }
+  class APlayerController {
+    <<engine>>
+  }
+  class AAirshipPawn {
+    See the diagram above
+  }
+  class UAirshipPilotComponent {
+    One on every player controller
+    +TObjectPtr~UInputMappingContext~ BoardMappingContext
+    +TObjectPtr~UInputAction~ BoardAction
+    +RequestBoard()
+    +RequestExit()
+    +FindBoardableAirship() AAirshipPawn
+    +TryUseNearest() bool
+    +TryBoard(Ship, bIgnoreRange) bool
+    +TryExit() bool
+    +ClientUseRefused(Reason)
+    +ClientLeftHelm(Ship, Pilot)
+    #ServerRequestBoard()
+    #ServerRequestExit()
+    -TrySetupLocalInput() bool
+    -OnBoardPressed()
+    -ConsumeRequestCooldown() bool
+    Gunner members, see Turrets and Crew
+  }
+  class UAirshipSubsystem {
+    +Get(WorldContextObject) UAirshipSubsystem
+    +OnWorldBeginPlay(InWorld)
+    +RegisterAirship(Airship)
+    +UnregisterAirship(Airship)
+    +EnsurePilotComponent(PC)
+    +SpawnAirshipInFront(Pawn) AAirshipPawn
+    +UpdatePassengers()
+    +CheckNewPassengers(Airship)
+    +IsShipBorne(Pawn) bool
+    +RepairPhysicsState(Actor) int32
+    -HandlePostLogin(GameMode, NewPlayer)
+    -ApplyPassengerCollision(Passenger)
+    -RestorePassenger(Passenger)
+    -TArray Airships
+    -TArray~FPassenger~ Passengers
+  }
+  class FPassenger {
+    <<struct>>
+    +TWeakObjectPtr~ACharacter~ Character
+    +TWeakObjectPtr~AAirshipPawn~ Airship
+    +TArray~FPassengerPrimitive~ Primitives
+  }
+  class UAirshipSettings {
+    Config, Project Settings, Game, Airship
+    +TSoftClassPtr~AAirshipPawn~ AirshipClass
+    +bool bAddPilotComponent
+    +float HelmReach
+    +float HelmReachHeight
+    +float BoardDistance
+    +float BoardCooldown
+    +float PassengerCheckInterval
+    +int32 AirshipMappingPriority
+    +float DriftSpeed
+    +bool bHoldWhenUnpiloted
+    +float HoldKp
+    +Get() UAirshipSettings
+  }
+  class EAirshipUseRefusal {
+    <<enumeration>>
+    None
+    NothingInRange
+    EnemyShip
+    Locked
+  }
+  class IMC_AirshipBoard {
+    <<Input mapping context>>
+    Priority 0, IA_AirshipBoard
+  }
+  class IMC_Airship {
+    <<Input mapping context>>
+    Priority 1, the other 11 IA_Airship actions
+  }
+  UActorComponent <|-- UAirshipPilotComponent
+  UWorldSubsystem <|-- UAirshipSubsystem
+  UDeveloperSettings <|-- UAirshipSettings
+  APlayerController *-- UAirshipPilotComponent : added by the subsystem
+  UAirshipSubsystem ..> UAirshipPilotComponent : EnsurePilotComponent
+  UAirshipSubsystem o-- AAirshipPawn : registry
+  UAirshipSubsystem *-- FPassenger : Passengers
+  UAirshipPilotComponent ..> AAirshipPawn : IsWithinHelmReach, BoardPilot
+  UAirshipPilotComponent ..> EAirshipUseRefusal : ClientUseRefused
+  UAirshipPilotComponent ..> UAirshipSettings : BoardCooldown
+  AAirshipPawn ..> UAirshipSettings : HelmReach
+  UAirshipPilotComponent ..> IMC_AirshipBoard : BoardMappingContext
+  AAirshipPawn ..> IMC_Airship : AirshipMappingContext
+```
+
+### The rig driver and the HUD
+
+```mermaid
+classDiagram
+  direction TB
+  class UAnimInstance {
+    <<engine>>
+  }
+  class UUserWidget {
+    <<engine>>
+  }
+  class AAirshipPawn {
+    See the first diagram
+  }
+  class FAirshipCosmeticState {
+    <<struct>>
+  }
+  class UAirshipAnimInstance {
+    NozzlePitchDeg, NozzleRollDeg, NozzleFlareDeg per pod
+    ThrustAlpha per pod
+    TurbineYawDeg and RotorAngleDeg per fan
+    +float RudderDeg
+    +float WheelAngleDeg
+    Cannon yaw, elevation and recoil, SearchLightPanDeg
+    +bool bIsDead
+    +bool bWriteRigVariables
+    +NativeInitializeAnimation()
+    +NativeUpdateAnimation(DeltaSeconds)
+    +NativeThreadSafeUpdateAnimation(DeltaSeconds)
+    -TObjectPtr~AAirshipPawn~ Ship
+    -FindControlRig() UControlRig
+    -WriteRigVariables(Rig)
+  }
+  class ABP_Airship {
+    <<Anim Blueprint>>
+  }
+  class CR_Airship {
+    <<Control Rig>>
+    Variables named in RIG_CONTRACT.md
+  }
+  class UAirshipHUDWidget {
+    +FVector2D PanelSize
+    +float GalleonExtraHeight
+    +float SkyRowHeight
+    +float PilotRowHeight
+    +float GunsRowHeight
+    +float LaneRowHeight
+    +SetAirship(InAirship)
+    +SetOverlayMode(bInOverlayMode)
+    +RefreshLayoutScheme()
+    +SetGunnerStation(InAirship, InStation)
+    #NativeTick(MyGeometry, InDeltaTime)
+    #NativePaint(Args, AllottedGeometry, ...)
+    -RefreshValues(DeltaSeconds, bForceAltitude)
+    -PaintPointFlyOverlay(AllottedGeometry, ...)
+    -TWeakObjectPtr~AAirshipPawn~ Airship
+  }
+  UAnimInstance <|-- UAirshipAnimInstance
+  UAirshipAnimInstance <|-- ABP_Airship
+  UUserWidget <|-- UAirshipHUDWidget
+  UAirshipAnimInstance ..> AAirshipPawn : Ship
+  UAirshipAnimInstance ..> FAirshipCosmeticState : reads
+  ABP_Airship ..> CR_Airship : writes its variables
+  AAirshipPawn ..> UAirshipHUDWidget : panel and overlay
+```
+
+### The Blueprint and its assets
+
+```mermaid
+classDiagram
+  direction TB
+  class AAirshipPawn {
+    C++ parent
+  }
+  class BP_AirshipPawn {
+    <<Blueprint>>
+    AirshipClass in the settings
+  }
+  class SM_Airship {
+    <<Static mesh>>
+    HullCollision, 8 UCX hulls
+  }
+  class PM_AirshipHull {
+    <<Physical material>>
+    Friction 0.2, restitution 0.08
+  }
+  class SK_Airship {
+    <<Skeletal mesh>>
+    The rig, SKEL_Airship
+  }
+  class PA_Airship {
+    <<Physics asset>>
+    The deck you walk on
+  }
+  class ABP_Airship {
+    <<Anim Blueprint>>
+  }
+  class CR_Airship {
+    <<Control Rig>>
+  }
+  class NS_AirshipThruster {
+    <<Niagara>>
+    Thrust and Boost
+  }
+  class NS_AirshipFanWash {
+    <<Niagara>>
+    Thrust and Boost
+  }
+  class L_AirshipTest {
+    <<Map>>
+    Test course and target walls
+  }
+  AAirshipPawn <|-- BP_AirshipPawn
+  BP_AirshipPawn *-- SM_Airship : HullCollision
+  BP_AirshipPawn ..> PM_AirshipHull : HullPhysicalMaterial
+  BP_AirshipPawn *-- SK_Airship : Mesh
+  SK_Airship ..> PA_Airship : physics asset
+  BP_AirshipPawn ..> ABP_Airship : anim class of Mesh
+  ABP_Airship ..> CR_Airship : rig variables
+  BP_AirshipPawn *-- NS_AirshipThruster : ThrusterFX, four
+  BP_AirshipPawn *-- NS_AirshipFanWash : TurbineFX, two
+  L_AirshipTest o-- BP_AirshipPawn : placed at z 1600
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `AAirshipPawn` | `APawn`, `IAbilitySystemInterface`, `IMyCombatInterface` | `Airship/AirshipPawn.h` | The ship: the hull body, the rigged mesh, the camera, the pilot's input, the helm and deck rules, the schemes and their presets, the HUD and the net update rate. |
+| `UAirshipFlightComponent` | `UActorComponent` | `Airship/AirshipFlightComponent.h` | The hover flight model: picks and shapes the controls, applies the forces on the server, closes the Point & Fly heading loop, keeps the cosmetic state, flies the empty ship. |
+| `FAirshipUnpilotedTarget` | plain struct | `Airship/AirshipFlightComponent.h` | What an empty ship aims for: the mode, speed, heading and hold point. The lane writes one as well. |
+| `FAirshipPilotInput` | `USTRUCT` | `Airship/AirshipTypes.h` | The packed controls the pilot sends and the server replicates as `RepInput`. |
+| `FAirshipCosmeticState` | plain struct | `Airship/AirshipTypes.h` | The shaped controls, pod gimbals and thrust, fan yaw and thrust, speeds and drift state that the rig, FX and HUD read. |
+| `EAirshipControlScheme`, `EAirshipUnpilotedMode`, `EAirshipUseRefusal` | `uint8` enums | `Airship/AirshipTypes.h` | The four schemes, the empty ship's modes and the reasons an F press is refused. |
+| `UAirshipPilotComponent` | `UActorComponent` | `Airship/AirshipPilotComponent.h` | F on foot, the server's choice of helm or gun, refusals, and the left-helm placement on the owning client. Its gunner half is on [[Redo3 Airship Turrets and Crew]]. |
+| `UAirshipSubsystem` | `UWorldSubsystem` | `Airship/AirshipSubsystem.h` | The ship registry, a pilot component on every player controller, the deck passengers, the spawn in front of player 0 and the `Aura.Airship.*` console commands. |
+| `UAirshipSettings` | `UDeveloperSettings` | `Airship/AirshipSettings.h` | Project Settings > Game > Airship: the class to spawn, the helm reach, the board cooldown, the input assets and priorities, the drift and the hold. |
+| `UAirshipAnimInstance` | `UAnimInstance` | `Airship/AirshipAnimInstance.h` | Parent of `ABP_Airship`. Turns the cosmetic state into rig values and writes them into `CR_Airship` by name. |
+| `UAirshipHUDWidget` | `UUserWidget` | `Airship/AirshipHUDWidget.h` | The ship panel, the Point & Fly overlay (a second instance in overlay mode) and the gunner panel, all painted in code. |
+| `UAirshipLaneComponent` | `UActorComponent` | `Airship/AirshipLaneComponent.h` | Team lanes and lane assist from PR #20 ([[Redo3 Matches and Lobby]]). |
+| `UMyCharacterMovementComponent` | `UCharacterMovementComponent` | `Character/MyCharacterMovementComponent.h` | `bStayOnVehicleInAir`, `CarriedBaseVelocity` and `SetPostLandedPhysics` keep jumps on a flying deck ([[#Jumps on a flying deck]]). |
+| `UGA_GunShoot`, `UAT_SendMouseCursorData`, `UMyAttributeSet`, `AMyPlayerController2` | shared classes | see [[Redo3 Beam and Gun FX]] | The four guards of `fedfc4e` ([[#Playing a pawn that is not your character]]). |
+| `BP_AirshipPawn` | `AAirshipPawn` | `/Game/Assets/MyShip/Drivable/` | The Blueprint `AirshipClass` spawns, with `SK_Airship`, `ABP_Airship`, `PM_AirshipHull` and the Niagara systems set. |
+| `ABP_Airship`, `CR_Airship` | `UAirshipAnimInstance`, Control Rig | `/Game/Assets/MyShip/Drivable/` | The ship's Anim Blueprint and Control Rig ([[Redo3 Airship Model and Rig]]). |
+
+Static functions (`CancelPilotAbilities`, `UAirshipSubsystem::Get`, `IsShipBorne`, `RepairPhysicsState`, `QuantizeAxis`, `EncodeHeading`, `UAirshipSettings::Get`) are not marked. Long parameter lists end in `...`, and a few return types are left off so the lines fit. `ServerSetPilotInput` and `ClientUseRefused` are unreliable RPCs; `ServerRequestBoard`, both `ServerRequestExit` and `ClientLeftHelm` are reliable. `RepInput` and `BoostFuel` replicate (`RepInput` skips the pilot), and `ControlScheme` and `PilotCharacter` replicate with a RepNotify. `FPassenger` and `FPassengerPrimitive` are private structs inside `UAirshipSubsystem`. The `.uasset` files are not readable here, so the links in the last diagram come from the C++ paths, the settings defaults and the commit notes.
 
 ## The pawn and its parts
 
@@ -262,7 +736,7 @@ The schemes were designed against numbers before anyone flew them.
 | newplayer | 5.00 | 6.97 | **7.38** | 7.34 |
 | Total | 14.03 | 21.17 | 22.07 | **22.31** |
 
-Point & Fly won on the total, although Sky Racer took two of the three first places. What decided it: it flies the same at any ping (the sloppy bot missed 0 gates at 100 ms, against Classic 6 and Sky Racer 3), it is the most forgiving, and it matches the on-foot WASD and mouse controls. Sky Racer was the most fun and 10 s faster on the course, but felt light and had a straight-line snake exploit (77.5 m/s against 56.4). The thread offered Talal Sky Racer as the default; he kept Point & Fly.
+Point & Fly won on the total, although Sky Racer took two of the three first places. What decided it: it flies the same at any ping (the sloppy bot missed 0 gates at 100 ms, against Classic 6 and Sky Racer 3), it is the most forgiving, and it matches the on-foot WASD and mouse controls. Sky Racer was the most fun and 10 s faster on the course, but felt light and had a straight-line snake exploit (77.5 m/s against 56.4). The thread offered Talal Sky Racer as the default; Talal kept Point & Fly.
 
 Polish after the judging, each change modelled in the bench first:
 
@@ -315,7 +789,7 @@ Round 2 replaced the v1 boarding rule (F within 12 m of the seat, or 4 m of the 
 | `Coast` (1) | Too fast to hold, no drift asked for | The v1 coast with station keeping |
 | `Lane` (4) | A team ship (PR #20) | Flies its lane, see [[Redo3 Matches and Lobby]] |
 
-The drift and hold came in `d670ae1` (D9). They fix what was found after PR #16: a parked ship drifted 4 m and turned 13 deg in 90 s, and hovered 4.5 m up. At the time he said "leave fixes for now"; the anchor fix stayed on a local branch (`airship-anchor-wip`, `1f3d2b7`) and its hold law was reused for D9.
+The drift and hold came in `d670ae1` (D9). They fix what was found after PR #16: a parked ship drifted 4 m and turned 13 deg in 90 s, and hovered 4.5 m up. At the time Talal said "leave fixes for now"; the anchor fix stayed on a local branch (`airship-anchor-wip`, `1f3d2b7`) and its hold law was reused for D9.
 
 ## Jumps on a flying deck
 
@@ -429,7 +903,7 @@ Round 2: the last runs (`3a8c89e`) were `as_59` 55 checks with 0 failures, `as_6
 - **2026-11-23 01:26 `fedfc4e`: guards for a player piloting a pawn that is not their character.** The four shared fixes in [[#Playing a pawn that is not your character]].
 - **2026-11-23 01:26 `90e164b`: the Unreal assets, settings and `L_AirshipTest`.** `BP_AirshipPawn`, `ABP_Airship`, `CR_Airship`, the input assets, the Niagara systems, `PM_AirshipHull`, the test map, the `DefaultGame.ini` lines and `M_Airship` saved with `bUsedWithSkeletalMesh`.
 - **2026-11-23 01:26 `8f01bca`: editor scripts, PIE harness, test reports and notes.** `Docs/Airship/scripts`, `sims/fix_flight`, `fix2`, `fix3`, the reports and `CPP_NOTES.md`.
-- **2026-11-23 01:33: PR #16 opened as a draft** by [[Redo3 Threads#Open airship draft PR|Open airship draft PR]]. GitHub refused Talal as reviewer because he is the author, so he was assigned.
+- **2026-11-23 01:33: PR #16 opened as a draft** by [[Redo3 Threads#Open airship draft PR|Open airship draft PR]]. GitHub refused Talal as reviewer because the PR is under Talal's own account, so Talal was assigned instead.
 - **2026-11-23 10:35 `12fd70d`: three new control schemes, Point & Fly the default.** Galleon, Sky Racer and Point & Fly in the same classes, the base fixes, the scheme presets and the overlay HUD, with the P0 to P7 and F1 polish.
 - **2026-11-23 10:35 `d91215e`: the offline flight bench** (`Docs/Airship/controls/sims`, 33 files).
 - **2026-11-23 10:35 `cbd8e76`: the PIE harness for the schemes** (`as_50`, `as_50_post`, the scheme pins in `as_43` and `as_45`).
@@ -451,10 +925,63 @@ Round 2: the last runs (`3a8c89e`) were `as_59` 55 checks with 0 failures, `as_6
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: built everything on this page in the separate clone: v1, its reviews and tests, the three schemes, the bench, the harnesses, the judging and polish, and round 2.
-- [[Redo3 Threads#Open airship draft PR|Open airship draft PR]]: opened PR #16 as a draft with 6 commits and added the line "Rebuilt on redo3 ff9d9b9: build clean, validation play test 25/25 PASS."
-- [[Redo3 Threads#Merge airship and air jump PRs|Merge airship and air jump PRs]]: retitled PR #16, gave it the v2 body and merged it as `615ab3a`, then opened and merged PR #17 (the air jump).
-- [[Redo3 Threads#Open airship PR A for review|Open airship PR A for review]]: opened PR #19 from round 2's branch and merged it as `5d178bf`.
+Five threads worked on what this page describes, oldest first. All of the flight work was done in one of them, in the separate clone `_AirshipWork` on branch `claude/project-thread-0emzt1`; the other four opened and merged its pull requests. The full record of each thread is on [[Redo3 Threads]].
+
+### Set up Blender MCP and model airship
+
+2026-10-30 to 2026-11-29, the flight work 2026-11-22 to 2026-11-28 · branch `claude/project-thread-0emzt1`, PRs #16, #19 and #20 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]]
+
+- **Asked.** On 2026-11-22, to rig the four bottom thrusters, the two rear fans, a new pirate steering wheel and four deck cannons for a ship the player drives (the research brief: "drivable, possessable, GAS, Control Rig, Niagara, listen server"). On 2026-11-23, to "do 3 iterations of the controls of the ship and judge a winner and implement it". On 2026-11-25, that "the player should only be able to drive mount the ship when close enough to hold steering wheel" and that the character "should keep its position in front of the steering wheel" when leaving. The model side of the same thread is on [[Redo3 Airship Model and Rig]].
+- **Built in v1** (2026-11-22, committed 2026-11-23 01:26). `research_flight.md` and `research_cpp.md` first, then `e4c98b7` (the pawn, the flight, pilot and HUD components, the subsystem, the anim instance, the settings and the types, 19 files and 8367 lines), `fedfc4e` (the four guards in shared code), `90e164b` (`BP_AirshipPawn`, `ABP_Airship`, `CR_Airship`, the input and Niagara assets, `PM_AirshipHull`, `L_AirshipTest`) and `8f01bca` (the editor scripts, the PIE harness, the reports and `CPP_NOTES.md`).
+- **Tested in v1.** The smoke test `as_30` (15 of 15 in the notes, 49.5 m/s top speed, 87 with boost, a 35.16 deg/s turn), a review that ported the flight model to a 6-DOF Python sim, three fix rounds, the validation (25 of 25 on redo3 `ff9d9b9`) and the listen-server test `as_45` (5 of 5).
+- **Found and fixed in v1.** The review's flight fixes (the rudder inside the yaw loop, tilt-only D terms, a boost start cost, the brake reversing the fans, drift keeping the throttle, the floor measured from the nozzle exits). A standing character sank the ship about 18 cm/s, so passengers became QueryOnly. Crashes were capped, the jets go out at death, the on-foot HUD hides while flying, and `RepairPhysicsState` stops an ex-pilot falling through every floor. The jets rendered green and the puffs as white squares, so only their materials were swapped (`M_ExplosionSphere`, `MI_Ball_01`), as Talal wanted the effects kept minimal. The client's view of the ship juddered: `bReplicateEveryFrame` took the acceleration noise from 10.5 to 2.36, and `PredictiveInterpolation` was dropped because the project has no Physics Prediction.
+- **Built in the scheme round** (2026-11-23 10:35). `12fd70d` (Galleon, Sky Racer and Point & Fly in the same classes, the base fixes, the presets, the overlay HUD and the P0 to P7 and F1 polish), `d91215e` (the offline flight bench), `cbd8e76` (the `as_50` PIE harness) and `421646d` (`HOW_TO_FLY.md` v2 and the reports). After the final review, at 12:24: `e3adeba` (F-A, Fire held arms the gun lock; F-B, a hit keeps the parked free look), `e1dbf4a` (the `as_43` and `as_45` fixes) and `637edda` (the follow-up docs).
+- **Found.** The bench found the largest cause of the 16.5 deg nose dip at full throttle: v1 read the principal moments of inertia in Chaos order, mixing up pitch and roll. The new schemes use the corrected axes (`bHullAxisInertia`), while Classic keeps the v1 code path (`Aura.Airship.Scheme check` finds 0 differences).
+- **Decided.** Point & Fly won on the judges' total (22.31 against Sky Racer 22.07, Galleon 21.17 and Classic 14.03), because it flies the same at 100 ms ping and keeps the broadside on target, although two of the three judges put Sky Racer first. Talal was offered Sky Racer as the default and kept Point & Fly.
+- **Tested in the scheme round.** Every scheme 17 of 17 PIE runs; the polished Point & Fly 17 of 17 standalone and 9 of 9 with a client pilot at 100 ms, 0 gates missed; the follow-up checks 9 of 9; `as_45` under Classic 22 of 22; `as_43` under Classic 24 of 25 (`f2_boost_path`, a v1 limit that was kept).
+- **Found after PR #16.** A parked ship drifted 4 m and turned 13 deg in 90 s and hovered 4.5 m up, so F reached it only from under a thruster. Talal said "leave fixes for now" and "no need to playtest either, ill PIE", so the anchor fix stayed on the local branch `airship-anchor-wip` (`1f3d2b7`) until round 2 reused its hold law.
+- **Built in round 2** (2026-11-25 to 2026-11-28). `d670ae1` (drift then hold after leaving the helm, D9, and boarding from under the hull, D8), `cce5fc1` (`as_51` to `as_59`), `0157ae5` (the first answer to the helm request, committed as a WIP when the session hit its usage limit), `fe154ac` (drive only within `HelmReach` of the wheel, leave the helm in place with `ClientLeftHelm`, walk on the deck planks), `7e082ba` (the `PA_Airship` refit, the deck jumps, `IsPassengerCandidate` and `CheckNewPassengers` before physics, the helm reach measured from the deck in use), `3a8c89e` (the review fixes, `EndPlay` ejecting the pilot, test T8.11) and `58ff237` (`RESULTS_A.md`, `HOW_TO_FLY.md`, the media).
+- **Found and fixed in round 2.** A character stepping onto the deck shoved the hovering ship 3 m down and 5.5 m sideways (now 0.1 cm); a jump on a deck at 48 m/s slid 1.7 m on landing (now 1 cm). Talal's local `PA_Airship` had no bodies; the answer "no make a proper PA for ship" got it rebuilt with fitted bodies.
+- **Decided in round 2.** Talal wanted driving only at the wheel and "no need to make the character climb", so the old board ranges went to 0 and getting aboard is the mech's hover and boost (5.4 s from the ground) or a running jump from the StartupMap hex platform (worked out, not played). Talal answered "both are fine and good to go", with stairs left for round 3. The swarm keeps targeting a ship only while someone drives it ("no swarms only attack ship when driving").
+- **Tested in round 2.** `as_59` 55 checks with 0 failures, `as_60` (a listen server and a client) 43/0, `as_62` (the real swarm) 20/0. `as_45` under Point & Fly gives 18 of 22 and two follow-up checks fail by design, because Fire within 50 deg of the bow now drives the machine guns.
+- **Problems.** Test runs were cut short when Talal clicked or pressed Esc in the test editor window, and on 2026-11-28 Talal asked to "do a little less testing", so later stages ran one solo and one multiplayer run each.
+- **Published.** PR #16 (merged 2026-11-23 12:35 as `615ab3a`), PR #19 (2026-11-28 07:21, `5d178bf`) and PR #20 (2026-11-28 20:09, `88ce97f`, the lanes), each merged on Talal's word; Talal's local AuraRedo3 was backed up, updated and rebuilt each time, with Talal's local changes untouched. After PR #16 a ship actor "Airship" was saved in StartupMap 37 m in front of the spawn.
+- **Left open.** For this page: no scheme menu, the softer Point & Fly brake, no dead zone on the gamepad throttle, the client judder at 100 ms, no XP or damage numbers while flying, the grapple and the hover not carrying a player aboard, and a client's air jump on a flying deck not tested ([[#Open items]]).
+
+### Open airship draft PR
+
+2026-11-23 · PR #16 opened as a draft · [[Redo3 Threads#Open airship draft PR|full thread record]]
+
+- **Asked.** By the coordinator: open a draft pull request from `claude/project-thread-0emzt1` into redo3 for the first airship round and assign Talal for review; later, change one sentence of the description.
+- **Published.** At 01:33 PR #16, "Drivable, rigged airship with cannons, Ability System and Control Rig physics", a draft with the first 6 airship commits (`ec329ad`, `ae99560`, `e4c98b7`, `fedfc4e`, `90e164b`, `8f01bca`) and no conflicts. The description covers the rig, `CR_Airship`, the drivable pawn, the Ability System damage, the thrusters, multiplayer, how to try it in `L_AirshipTest`, the tests, the shared code touched, the known limits and the three control iterations still to come.
+- **Found.** `Config/DefaultGame.ini` changed in `90e164b`, not in the guard commit `fedfc4e`, so the PR lists it with `Aura.Build.cs` and the `M_Airship` usage flag. The committed `pie_smoke.txt` has 14 PASS lines although its notes say 15 of 15, and the PR gives both numbers.
+- **Problems.** GitHub refused the review request because the PR is under Talal's own account, so Talal was assigned instead. The sentence the coordinator asked to replace was not in the description, so the thread added "Rebuilt on redo3 ff9d9b9: build clean, validation play test 25/25 PASS." and said it could not confirm the 25 of 25 itself.
+
+### Merge airship and air jump PRs
+
+2026-11-23 · PR #16 merged as `615ab3a`, PR #17 as `53198d0` · [[Redo3 Threads#Merge airship and air jump PRs|full thread record]]
+
+- **Asked.** By the coordinator, as "Ready airship PR for review": give PR #16 its new title and the v2 body and mark it ready; then, on Talal's relayed "YES and GO", merge it, and on Talal's "go" in the double jump thread, open and merge a PR for the air jump branch.
+- **Published.** At 12:27 PR #16 became "Drivable rigged airship with four control schemes (Point & Fly default)" with the v2 body, which the coordinator pasted because the file was on Talal's computer, and left draft. At 12:35 it merged with a merge commit, `615ab3a` (13 commits, 247 files). At 14:14 PR #17 (the air jump, `d935af6`) merged as `53198d0` ([[Redo3 Double Jump and Hover]]).
+- **For this page.** The v2 body's tests: smoke 15 of 15, Control Rig eval 145 of 145, validation 25 of 25, every scheme 17 of 17, the polished Point & Fly 17 of 17 and 9 of 9 at 100 ms, the follow-ups 9 of 9 and multiplayer under Classic 22 of 22. No reviews or CI checks ran on either PR.
+- **Left open.** The body's known limits: no scheme menu, the softer Point & Fly brake, no Y dead zone for the gamepad, the client judder at 100 ms, a client's character snapping about 3 m when leaving the helm, no XP or damage numbers while flying, walking on the hull's lid 1.2 to 2.9 m above the planks (both fixed in round 2), the 14 `GiveAbility` client errors and the always-cooked `Drivable/` folder.
+
+### Open airship PR A for review
+
+2026-11-28 · PR #19, merged as `5d178bf` · [[Redo3 Threads#Open airship PR A for review|full thread record]] · main page [[Redo3 Airship Turrets and Crew]]
+
+- **Asked.** By the coordinator: open round 2 part A from `claude/project-thread-0emzt1` with the body committed on the branch and assign Talal; then, on Talal's approval, merge it with a merge commit and keep the head branch, which part B still used.
+- **Published.** At 07:16 PR #19, "Airship round 2: turrets, gunner stations, crew and swarm damage, walkable deck" (12 commits, 130 files), with `Docs/Airship/round2/PR_A_BODY.md` word for word as the body after the thread put back a last line the tool had changed. Merged at 07:21 as `5d178bf`, with the head branch kept at `1a1379e`.
+- **For this page.** The body's flight parts: the drift at 2.5 m/s and the hold after leaving the helm, F only within 1.5 m of the wheel, the rebuilt `PA_Airship` so players walk on the planks, and jumps from a flying deck staying based on it. Its tests: `as_59` 55 PASS, `as_60` 43 PASS, `as_62` 20 PASS, the v1 validation under Classic 24 of 25, and the follow-up checks 7 of 9 by design (9 of 9 with `DriverTurretArcDeg` 0).
+- **Left open.** Getting aboard only by hover and boost or from a platform at deck height, rails without collision, the truss under the forward deck without a hit box, and a client's air jump on a flying deck not tested.
+
+### Open airship PR B for review
+
+2026-11-28 · PR #20, merged as `88ce97f` · [[Redo3 Threads#Open airship PR B for review|full thread record]] · main page [[Redo3 Matches and Lobby]]
+
+- **Asked.** By the coordinator: open round 2 part B (lanes, teams, ship lives, in-level lobby) with the committed body and assign Talal; then, on Talal's request, merge it with a regular merge commit.
+- **Published.** At 19:53 PR #20 from `ac46de3` (8 commits ahead, 159 files), with `PR_B_BODY.md` as the body and its footer put back; merged at 20:09 as `88ce97f`.
+- **For this page.** `UAirshipLaneComponent` and the `Lane` mode of an empty ship, LANE AUTO kept at the helm until a drive key (the `DriveIntent` bit of `FAirshipPilotInput`), `ClientUseRefused` with `NothingInRange`, `EnemyShip` and `Locked`, and the LANE row of the HUD. How the lanes fly is on [[Redo3 Matches and Lobby]].
 
 ## Artifacts and files
 

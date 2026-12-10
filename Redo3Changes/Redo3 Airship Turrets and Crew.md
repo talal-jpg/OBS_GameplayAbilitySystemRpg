@@ -6,7 +6,7 @@ AuraRedo3 · redo3 · d670ae1..1a1379e · 2026-11-25 to 2026-11-28
 
 Airship round 2, part A (PR #19) turned the drivable airship of PR #16 into a ship a crew fights from. Any player can man one of six gunner stations with F (the four deck cannons and two new machine-gun turrets on the narrow forward deck) and aim with their own camera. The cannons fire 1 m cannonballs on a visible ballistic arc, and the balls have health, so a turret or a player can shoot them down in the air. Every loss of hull health costs the pilot and each gunner a quarter of it. The Mech Sentinel swarm's bullets, which could not hurt a ship before, now hit hulls and turrets. The pawn, the flight model, the helm and the walkable deck are on [[Redo3 Airship Flight and Controls]]; the turret meshes, the smaller wheel and the hull ink are on [[Redo3 Airship Model and Rig]].
 
-Talal's asks of 2026-11-24, as `Docs/Airship/round2/RESULTS_A.md` lists them: two machine-gun turrets in front at 4x or 10x the character gun; bigger cannonballs with projectile motion, health and area damage; cannons any player can man, with the driver firing only the unmanned ones; driver, gunner and ship all taking damage, also from the swarm ("find why it couldn't"); and cannon smoke gone within 1 s. When asked how the swarm should treat ships he answered "no swarms only attack ship when driving", so only the hit path changed, not the targeting.
+Talal's asks of 2026-11-24, as `Docs/Airship/round2/RESULTS_A.md` lists them: two machine-gun turrets in front at 4x or 10x the character gun; bigger cannonballs with projectile motion, health and area damage; cannons any player can man, with the driver firing only the unmanned ones; driver, gunner and ship all taking damage, also from the swarm ("find why it couldn't"); and cannon smoke gone within 1 s. When asked how the swarm should treat ships, Talal answered "no swarms only attack ship when driving", so only the hit path changed, not the targeting.
 
 State now (origin/redo3): merged as PR #19 on 2026-11-28 07:21 (`5d178bf`) after the final runs (standalone harness 55 PASS, listen harness 43 PASS, real-swarm harness 20 PASS, 0 FAIL in each). PR #20 then added team rules on top (friendly fire, fixed ship damage in matches, sentinel bullets only on driven team ships; see [[Redo3 Matches and Lobby]]), and PR #22 added stairs up to the turret deck and recoloured the turret meshes. The balance numbers (crew share 0.25, swarm turret aim 0.25, ball health 30, turret 4x the gun) are first guesses.
 
@@ -15,43 +15,117 @@ State now (origin/redo3): merged as PR #19 on 2026-11-28 07:21 (`5d178bf`) after
 ```mermaid
 mindmap
   root((Airship turrets and crew))
+    Asks
+      Two machine guns in front
+      Bigger balls with an arc and health
+      Any player mans a cannon
+      Crew and ship take damage
+      Swarm hits ships
+      Smoke gone within 1 s
+    How it works
+      UpdateStations every ship tick
+      One command per turret
+      Gunner, console or pilot drives it
+      FireOneShot on the server
+      Balls, then ASC targets
+      Sentinel segment next tick
+      Tracers by multicast
+      Crew share next tick
     Gunner stations
-      Four cannons
-      Two turrets
-      F to man a gun
-      Own camera aim
-      Dismount clock fix
+      Four cannons, two turrets
+      F within 350 cm of a seat
+      MountGunner attaches the character
+      Own camera and HUD
+      Aim sent 25 times a second
+      Each cannon reloads alone
+      Dismount clock kept
+      Corpse kept off the hull
     Machine gun turrets
-      AAirshipTurret
-      Hitscan rounds
-      Heat and overheat
-      Tracers and prediction
+      AAirshipTurret on AActor
+      Mounts on the forward deck
+      10 rounds a second
+      Overheat after about 3 s
+      4x the gun per bullet
+      Own ASC, 400 health
+      Tracers through NDC_GunShootHit
       Burning wreck
+      Pilot fires within 50 deg of the bow
     Cannonballs
-      AAirshipCannonball
-      Ballistic low arc
-      Splash falloff
-      Ball health in gun units
-      Shot down in the air
+      1 m ball, gravity x 0.6
+      Low arc solver
+      Leads the ship's velocity
+      Range about 244 m
+      Splash 600 cm with falloff
+      30 health in gun units
+      Shot down state replicated
     Crew damage
-      Quarter share
-      UAirshipDamageEffect
+      A quarter of each loss
+      UAirshipDamageEffect specs
       On foot before a lethal share
-    Swarm and ships
-      Bullet target tag
-      Hit handed to the turret
-      Some bullets aimed at turrets
+      Killing blow flushed first
+    Sentinel bullets
+      Visibility fallback for tagged blockers
+      BulletTargetRedirect to the turret
+      BulletAimRedirect at 0.25
       Only driven ships are targets
+    Character gun
+      Balls take shot units
+      Hull hits go on to the turret
+      Own ship parts spared
+    Friendly fire
+      IsRiderForDamage
+      GetDamageRiders
+    Team matches
+      Same team only
+      No friendly fire
+      Fixed ship damage
+      Turrets share spawn protection
     Assets
       BP_AirshipTurret
-      Turret meshes
-      Turret Niagara systems
+      SM_AirshipTurret_Base and Gun
+      Three turret Niagara copies
       BP_AirshipCannonball
+      NS_AirshipMuzzle plays once
     Testing
       Editor scripts as_51 to as_58
-      Standalone harness as_59
-      Listen harness as_60
-      Real swarm harness as_62
+      as_59 standalone, 55 PASS
+      as_60 listen, 43 PASS
+      as_62 real swarm, 20 PASS
+      Memory capped editor
+    Console and settings
+      Aura.Airship.Mount and Dismount
+      TurretFire and TurretDamage
+      Stations, Crew, Cannons, Turrets
+    Classes
+      AAirshipTurret
+      AAirshipCannonball
+      UAirshipDamageEffect
+      Station members of AAirshipPawn
+      Gunner half of UAirshipPilotComponent
+      UMechSentinelSwarmSubsystem hooks
+    Threads
+      Set up Blender MCP and model airship
+      Open airship PR A for review
+      Open airship PR B for review
+    How it changed
+      Asks and spec on 2026-11-24
+      C++ in d670ae1
+      Editor stage ea3b3a1
+      Aim hook in 7e082ba
+      Review fixes 3a8c89e
+      PR 19, 5d178bf
+    Gotchas
+      Gun damage 1000x in local trees
+      Turrets inside the hull collision
+      No sentinel hits in the turret tick
+      Copied systems read the old channel
+      Niagara edits leak memory
+    Open items
+      First guess balance
+      Turret deck reach
+      Rails and truss without collision
+      Cannon smoke varies
+      Untested crew roles
 ```
 
 ## How it works
@@ -110,6 +184,352 @@ sequenceDiagram
   S->>S: DismountGunner puts the character on the deck
   S-->>C: ClientMountChanged with the exit point
 ```
+
+## Class structure
+
+Four diagrams: the turret and the cannonball; the stations, cannons, crew share and damage effect on the pawn and the pilot component; the shared code the swarm and the character gun use to reach ships; and the Blueprints and assets. Access is as in the headers: + public, # protected, - private. The pawn's flight, helm and deck members are on [[Redo3 Airship Flight and Controls#Class structure]].
+
+### The turret and the cannonball
+
+```mermaid
+classDiagram
+  direction TB
+  class AActor {
+    <<engine>>
+  }
+  class AAirshipPawn {
+    See the next diagram
+  }
+  class AAirshipTurret {
+    Implements IAbilitySystemInterface and IMyCombatInterface
+    #TObjectPtr~UBoxComponent~ HitBox
+    #TObjectPtr~UStaticMeshComponent~ BaseMesh
+    #TObjectPtr~UStaticMeshComponent~ GunMesh
+    #TObjectPtr~UNiagaraComponent~ MuzzleFXComponent
+    #TObjectPtr~UNiagaraComponent~ DestroyedFXComponent
+    #TObjectPtr~UMyAbilitySystemComponent~ AbilitySystemComponent
+    #TObjectPtr~UMyAttributeSet~ AttributeSet
+    #float FireInterval
+    #float HeatPerShot
+    #float TurretMaxHealth
+    #TSubclassOf~UGameplayEffect~ DamageEffectClass
+    #TObjectPtr~UNiagaraSystem~ TracerSystem
+    #TObjectPtr~AAirshipPawn~ Ship
+    #FAirshipTurretMount Mount
+    #bool bDestroyed
+    #uint8 HeatQ
+    #int16 AimYawQ and AimPitchQ
+    +InitTurret(InShip, InTurretIndex, InMount)
+    +SetServerCommand(Command)
+    +SetLocalCommand(Command)
+    +ApplyTurretDamage(Damage, DamageInstigator)
+    +DestroyTurret()
+    +GetBulletDamage() float
+    +ReadGunBaseDamage() float
+    +Die()
+    #BP_OnTurretDestroyed(bExplosion)
+    -MulticastShots(Shots)
+    -UpdateAim(DeltaSeconds)
+    -UpdateServerFire(DeltaSeconds)
+    -UpdatePredictedFire(DeltaSeconds)
+    -FireOneShot(Params, DamageInstigator)
+    -FindBallOnShot(Start, End, Params, OutPoint)
+    -ApplyBulletDamage(Hit, DamageInstigator)
+    -QueueSentinelSegment(Start, End, DamageInstigator)
+    -DrawTracer(Start, End)
+  }
+  class AAirshipCannonball {
+    #TObjectPtr~USphereComponent~ CollisionSphere
+    #TObjectPtr~UStaticMeshComponent~ BallMesh
+    #TObjectPtr~UProjectileMovementComponent~ Movement
+    #float Radius
+    #float GravityScale
+    #float SplashRadius
+    #float BallMaxHealth
+    #TObjectPtr~AAirshipPawn~ SourceShip
+    #FVector_NetQuantize10 LaunchVelocity
+    #bool bShotDown
+    +uint8 SourceTeamId
+    -FGameplayEffectSpecHandle DamageSpec
+    -float BallHealth
+    +InitCannonball(InShip, InVelocity, InDamageSpec, InDamage)
+    +ApplyShotDamage(DamageUnits, DamageInstigator) bool
+    +SpawnTestCannonball(WorldContextObject, BallClass, ...)
+    #MulticastImpact(Location, Normal)
+    #OnRep_ShotDown()
+    -ShouldIgnore(Actor) bool
+    -Explode(Location, Normal, DirectHit)
+    -QueueSentinelSweep(Start, End, SweepRadius, bSplash)
+  }
+  class FAirshipTurretMount {
+    <<USTRUCT>>
+    +FVector Location
+    +float YawMinDeg
+    +float YawMaxDeg
+    +float PitchMinDeg
+    +float PitchMaxDeg
+  }
+  class FAirshipTurretCommand {
+    <<struct>>
+    +FVector AimPoint
+    +bool bHasAim
+    +bool bTrigger
+    +TWeakObjectPtr~AActor~ Instigator
+  }
+  class FAirshipTurretShot {
+    <<USTRUCT>>
+    +FVector_NetQuantize End
+    +bool bImpact
+  }
+  AActor <|-- AAirshipTurret
+  AActor <|-- AAirshipCannonball
+  AAirshipPawn o-- AAirshipTurret : Turrets, two
+  AAirshipPawn ..> AAirshipCannonball : SpawnCannonball
+  AAirshipTurret *-- FAirshipTurretMount : Mount
+  AAirshipTurret ..> FAirshipTurretCommand : server and local command
+  AAirshipTurret ..> FAirshipTurretShot : MulticastShots
+  AAirshipTurret ..> AAirshipCannonball : ApplyShotDamage
+```
+
+### Stations, cannons, the crew share and the damage effect
+
+```mermaid
+classDiagram
+  direction TB
+  class AAirshipTurret {
+    See the diagram above
+  }
+  class AAirshipPawn {
+    Station, cannon and crew members only
+    #TArray StationGunners
+    #TArray StationAims
+    #TArray Turrets
+    #TSubclassOf~AAirshipCannonball~ CannonballClass
+    #float CannonballSpeed
+    #float CannonballDamage
+    #float CannonCooldown
+    #float RiderZoneHeight
+    -float PendingCrewDamage
+    +CanMount(Candidate, Station) bool
+    +IsWithinStationRange(Station, PawnLocation) bool
+    +MountGunner(Gunner, PC, Station) bool
+    +DismountGunner(Station, bEject)
+    +SetStationAim(Station, AimPoint)
+    +SetStationTrigger(Station, bHeld)
+    +FireStation(Station, AimPoint)
+    +FireCannons(Side, AimPoint)
+    +ComputeCannonLaunchDir(Muzzle, Target) FVector
+    +IsDriverTurretArc() bool
+    +IsRiderForDamage(Character) bool
+    +FindTurretBehindHullHit(HullImpact, Direction, ...)
+    +RedirectBulletHitToTurret(Block, Direction, OutImpact)
+    +RedirectBulletAimToTurret(Target, From, InOutAimPoint)
+    #MulticastCannonsFired(CannonMask)
+    #OnStationGunnerDied(DeadActor)
+    -SpawnTurrets()
+    -UpdateStations()
+    -UpdateTurretCommands()
+    -MakeCannonballSpec(DamageInstigator)
+    -OnShipHealthChanged(Data)
+    -FlushCrewDamage()
+    -EjectCrewAfterDeath()
+    -KeepCorpseOffHull(Corpse)
+  }
+  class UAirshipPilotComponent {
+    The gunner half
+    +TryMount(Ship, Station, bIgnoreRange) bool
+    +TryDismount() bool
+    +ClientMountChanged(Ship, Station, ...)
+    #ServerRequestMount(Ship, Station)
+    #ServerRequestDismount()
+    #ServerSetGunnerAim(AimPoint)
+    #ServerGunnerFire(AimPoint)
+    #ServerGunnerTrigger(bHeld, AimPoint)
+    -BeginLocalGunner(Ship, Station)
+    -EndLocalGunner(Ship, ExitHullLocal, ...)
+    -TickLocalGunner(DeltaTime)
+    -ComputeGunnerAim(OutAim) bool
+    -SendGunnerTrigger(bHeld)
+    -ShowGunnerHUD()
+  }
+  class UAirshipHUDWidget {
+    Gunner mode and the crew rows
+    +FVector2D GunnerPanelSize
+    +SetGunnerStation(InAirship, InStation)
+    -RefreshGunnerValues()
+    -RefreshCrewValues(Ship)
+    -PaintGunner(AllottedGeometry, ...)
+  }
+  class UAirshipSettings {
+    Stations, Crew, Cannons and Turrets
+    +float StationMountDistance
+    +float StationMountHeightAbove
+    +float StationMountHeightBelow
+    +float GunnerAimSendRate
+    +float CrewDamageShare
+    +float SwarmTurretAimChance
+    +float MuzzleFXMaxSeconds
+    +bool bSpawnTurrets
+    +TSoftClassPtr~AAirshipTurret~ TurretClass
+    +TArray~FAirshipTurretMount~ TurretMounts
+    +float TurretGunDamageMultiplier
+    +float DriverTurretArcDeg
+  }
+  class UGameplayEffect {
+    <<engine>>
+  }
+  class UAirshipDamageEffect {
+    Instant, SetByCaller onto IncomingDamage
+  }
+  class EAirshipStation {
+    <<enumeration>>
+    CannonL1
+    CannonL2
+    CannonR1
+    CannonR2
+    TurretL
+    TurretR
+    None
+  }
+  UAirshipPilotComponent ..> AAirshipPawn : MountGunner, DismountGunner
+  UAirshipPilotComponent ..> UAirshipHUDWidget : gunner mode
+  AAirshipPawn ..> EAirshipStation : station index
+  AAirshipPawn o-- AAirshipTurret : SpawnTurrets
+  AAirshipPawn ..> UAirshipSettings : reach, share, mounts
+  UAirshipSettings ..> AAirshipTurret : TurretClass
+  UGameplayEffect <|-- UAirshipDamageEffect
+  AAirshipPawn ..> UAirshipDamageEffect : default DamageEffectClass
+```
+
+### The swarm and the character gun
+
+```mermaid
+classDiagram
+  direction TB
+  class UWorldSubsystem {
+    <<engine>>
+  }
+  class UMassProcessor {
+    <<engine>>
+  }
+  class UMechSentinelSwarmSubsystem {
+    +FName BulletTargetTag
+    +FMechSentinelBulletTargetRedirect BulletTargetRedirect
+    +FMechSentinelBulletAimRedirect BulletAimRedirect
+    +GatherPlayerTargets(OutTargets)
+    #TickBullets()
+  }
+  class UMechSentinelAttackProcessor {
+    Ranged branch asks BulletAimRedirect
+  }
+  class UAirshipSubsystem {
+    +OnWorldBeginPlay(InWorld)
+  }
+  class UGA_GunShoot {
+    +float CannonballShotUnits
+    -MyFunc(ImpactPoint, TargetActor)
+    -GetShotDirection(ImpactPoint) FVector
+    -FVector LastAimTraceStart
+    -FVector LastAimImpact
+  }
+  class AAirshipPawn {
+    RedirectBulletHitToTurret, RedirectBulletAimToTurret
+    RefreshSentinelBulletTags
+  }
+  class AAirshipCannonball {
+    ApplyShotDamage
+  }
+  UWorldSubsystem <|-- UMechSentinelSwarmSubsystem
+  UMassProcessor <|-- UMechSentinelAttackProcessor
+  UAirshipSubsystem ..> UMechSentinelSwarmSubsystem : binds both hooks
+  UMechSentinelSwarmSubsystem ..> AAirshipPawn : tagged hit, redirect
+  UMechSentinelAttackProcessor ..> UMechSentinelSwarmSubsystem : BulletAimRedirect
+  UGA_GunShoot ..> AAirshipCannonball : shot units
+  UGA_GunShoot ..> AAirshipPawn : FindTurretBehindHullHit
+```
+
+### The Blueprints and assets
+
+```mermaid
+classDiagram
+  direction TB
+  class AAirshipTurret {
+    C++ parent
+  }
+  class AAirshipCannonball {
+    C++ parent
+  }
+  class BP_AirshipTurret {
+    <<Blueprint>>
+    TurretClass in the settings
+  }
+  class BP_AirshipCannonball {
+    <<Blueprint>>
+    CannonballClass of BP_AirshipPawn
+  }
+  class SM_AirshipTurret_Base {
+    <<Static mesh>>
+  }
+  class SM_AirshipTurret_Gun {
+    <<Static mesh>>
+  }
+  class NS_AirshipTurretMuzzle {
+    <<Niagara>>
+    Copy of NS_MuzzleFlash
+  }
+  class NS_AirshipTurretTracer {
+    <<Niagara>>
+    Copy of PS_06_Flipbook_Sprites_my
+  }
+  class NS_AirshipTurretFire {
+    <<Niagara>>
+    Copy of NS_Fire
+  }
+  class NS_FireExplosion {
+    <<Niagara>>
+  }
+  class NDC_GunShootHit {
+    <<Data channel>>
+    The gun's tracer channel
+  }
+  class UAirshipSettings {
+    TurretClass, GunDamageEffect
+  }
+  class GE_GunShootDamage {
+    <<Blueprint>>
+    Gun base damage for a bullet
+  }
+  AAirshipTurret <|-- BP_AirshipTurret
+  AAirshipCannonball <|-- BP_AirshipCannonball
+  BP_AirshipTurret *-- SM_AirshipTurret_Base : BaseMesh
+  BP_AirshipTurret *-- SM_AirshipTurret_Gun : GunMesh
+  BP_AirshipTurret ..> NS_AirshipTurretMuzzle : MuzzleFXComponent
+  BP_AirshipTurret ..> NS_AirshipTurretTracer : TracerSystem
+  BP_AirshipTurret ..> NS_AirshipTurretFire : DestroyedFXComponent
+  BP_AirshipTurret ..> NS_FireExplosion : DestroyedExplosionFX
+  BP_AirshipTurret ..> NDC_GunShootHit : TracerDataChannel
+  UAirshipSettings ..> BP_AirshipTurret : TurretClass
+  UAirshipSettings ..> GE_GunShootDamage : GunDamageEffect, ReadGunBaseDamage
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `AAirshipTurret` | `AActor`, `IAbilitySystemInterface`, `IMyCombatInterface` | `Airship/AirshipTurret.h` | A machine gun on the forward deck: its own ASC and set at 400 health, aim on every machine, hitscan rounds with heat, tracers and prediction, the wreck. |
+| `AAirshipCannonball` | `AActor` | `Airship/AirshipCannonball.h` | A 1 m ball on a ballistic arc that every machine flies from the same launch velocity; splash with falloff, health in gun units, the shot-down state. |
+| `UAirshipDamageEffect` | `UGameplayEffect` | `Airship/AirshipDamageEffect.h` | The default instant damage effect for cannonballs, turret rounds, hull impacts, console damage and the crew share. |
+| `FAirshipTurretMount`, `FAirshipTurretShot`, `FAirshipTurretCommand` | `USTRUCT`, `USTRUCT`, plain struct | `Airship/AirshipTypes.h` | A mount's place and limits, one round's end for the multicast, and what drives a turret this tick. |
+| `EAirshipStation`, `EAirshipSide` | `uint8` enums | `Airship/AirshipTypes.h` | The six stations (helm not included) and the two broadside sides; the `Airship` namespace adds the station helpers and `Button_FireHeld`. |
+| `AAirshipPawn` | `APawn` | `Airship/AirshipPawn.h` | Spawns the turrets, runs the stations and their commands, aims and fires the cannons, deals the crew share, decides whom its own fire spares. |
+| `UAirshipPilotComponent` | `UActorComponent` | `Airship/AirshipPilotComponent.h` | Mounting with F, the gunner's input, camera and HUD on their own machine, and the gunner RPCs. |
+| `UAirshipHUDWidget` | `UUserWidget` | `Airship/AirshipHUDWidget.h` | Gunner mode (crosshair, landing mark, the station panel) and the pilot's `PILOT` and `GUNS` rows. |
+| `UAirshipSettings` | `UDeveloperSettings` | `Airship/AirshipSettings.h` | The categories Stations, Crew, Cannons and Turrets ([[#Settings reference]]). |
+| `UAirshipSubsystem` | `UWorldSubsystem` | `Airship/AirshipSubsystem.h` | Binds the two swarm hooks on the server and holds the console commands. |
+| `UMechSentinelSwarmSubsystem` | `UWorldSubsystem` | `MechSwarm/Core/MechSentinelSwarmSubsystem.h` | The bullet fallback for tagged blockers and the two hooks that keep the swarm free of airship code ([[Redo3 Mech Sentinel Updates]]). |
+| `UMechSentinelAttackProcessor` | `UMassProcessor` | `MechSwarm/Sentinel/MechSentinelProcessors.h` | Calls the aim hook in its ranged branch before the lead. |
+| `UGA_GunShoot` | `UMyGameplayAbility` | `AbilitySystem/Abilities/GA_GunShoot.h` | The character gun's three airship rules: balls take shot units, hull hits go on to the turret, a rider's own ship parts are spared. |
+| `BP_AirshipTurret`, `BP_AirshipCannonball` | `AAirshipTurret`, `AAirshipCannonball` | `/Game/Assets/MyShip/Drivable/` | The Blueprints the settings and the pawn spawn, set up by `as_55` and `as_52` ([[#Assets]]). |
+
+Statics (`ReadGunBaseDamage`, `SpawnTestCannonball`, `RedirectBulletHitToTurret`, `RedirectBulletAimToTurret`, `BulletTargetTag`) are not marked. Long parameter lists end in `...`, and some return types are left off so the lines fit. The pawn's and the turret's `DamageEffectClass` are empty by default, which means `UAirshipDamageEffect`. `MulticastShots`, `MulticastImpact` and `MulticastCannonsFired` are unreliable multicasts; `ServerSetGunnerAim` is unreliable and the other gunner RPCs are reliable. The turret replicates `Ship`, `TurretIndex` and `Mount` once and `bDestroyed`, `HeatQ`, `bOverheated` and the aim angles on every update; the pawn replicates `StationGunners` (RepNotify), `StationAims` and `Turrets`. The pawn's `TArray` members hold `TObjectPtr` or `FVector_NetQuantize` items. The `.uasset` files are not readable here, so the asset links come from the editor scripts' notes (`NOTES_assets.md`) and the class defaults.
 
 ## Gunner stations
 
@@ -276,7 +696,7 @@ Measured: `Aura.Airship.Damage 100` costs the pilot and a gunner 25 each on both
 
 **Why the aim hook was needed.** The first real-swarm run (2026-11-27) showed turrets 0 and 0: the swarm orbits and aims at the ship's root from at most about 20 m away, and the nearest corner of a turret's hit box is 21.25 m from that point, so no bullet line could cross a turret. With the hook the same run took 15 and 21 from the turrets (about 15 % of the bullets). At that rate 5 sentinels need about 11 minutes for one turret and 30 about 2; the chance is the knob, 0 switches it off.
 
-**Who the swarm shoots.** Targeting did not change: `GatherPlayerTargets` takes each PlayerState's pawn, which is the ship while it is piloted and the gunner's own character while he mans a gun. So a parked, empty ship takes nothing (measured 0 in 20 to 30 s), which is what Talal asked for. A gunner on a ship nobody drives is the target himself: in 22 s of the final run he lost 115.5 (108 direct from 36 hits, 7.5 as his crew share); in the 2026-11-27 run his turret lost 72 and the ship 13.5. Since PR #20 a team ship carries the tag only while it is driven (`RefreshSentinelBulletTags`, `UMyMatchSettings::bSentinelBulletsHitUndrivenShips` false); a free ship always does, as in PR A.
+**Who the swarm shoots.** Targeting did not change: `GatherPlayerTargets` takes each PlayerState's pawn, which is the ship while it is piloted and the gunner's own character while they man a gun. So a parked, empty ship takes nothing (measured 0 in 20 to 30 s), which is what Talal asked for. A gunner on a ship nobody drives is the target: in 22 s of the final run the gunner lost 115.5 (108 direct from 36 hits, 7.5 as the crew share); in the 2026-11-27 run the gunner's turret lost 72 and the ship 13.5. Since PR #20 a team ship carries the tag only while it is driven (`RefreshSentinelBulletTags`, `UMyMatchSettings::bSentinelBulletsHitUndrivenShips` false); a free ship always does, as in PR A.
 
 **Test hook.** `Aura.MechSentinel.TestBullet <FromX> <FromY> <FromZ> <ToX> <ToY> <ToZ> [Damage=3]` (server, non-shipping) fires one deterministic bullet at the default speed (7500 cm/s) and radius (30 cm) with no spread.
 
@@ -421,8 +841,38 @@ The drift and hold settings (category Unpiloted) and the helm reach (category Bo
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Set up Blender MCP and model airship|Set up Blender MCP and model airship]]: the airship thread. It took Talal's round 2 asks, wrote the spec, built the turrets, stations, crew damage, swarm hits and cannonballs with parallel implementers, ran the editor stage and the three PIE harnesses in a project clone, went through two code reviews, and wrote the results and the PR body.
-- [[Redo3 Threads#Open airship PR A for review|Open airship PR A for review]]: opened PR #19 from the body on the branch, restored its last line after the GitHub tool rewrote it, and merged it on Talal's relayed approval as `5d178bf`, keeping the head branch.
+Three threads worked on what this page describes, oldest first. The airship thread built all of it; the other two opened and merged the pull requests that brought it, and the team rules on top of it, into redo3. The full record of each thread is on [[Redo3 Threads]].
+
+### Set up Blender MCP and model airship
+
+2026-10-30 to 2026-11-29, this page's work 2026-11-24 to 2026-11-28 · branch `claude/project-thread-0emzt1`, PR #19 · [[Redo3 Threads#Set up Blender MCP and model airship|full thread record]] · main page [[Redo3 Airship Flight and Controls]]
+
+- **Asked.** On 2026-11-24, as `RESULTS_A.md` lists the asks: two machine-gun turrets in front at 4x or 10x the character gun; bigger cannonballs with projectile motion, health and area damage; cannons any player can man, with the driver firing only the unmanned ones; driver, gunner and ship all taking damage, also from the swarm ("find why it couldn't"); and cannon smoke gone within 1 s. Asked how the swarm should treat ships, Talal answered "no swarms only attack ship when driving".
+- **Built.** `SPEC_A.md` (decisions D1 to D10) for parallel implementers, then `d670ae1` (`AAirshipTurret`, the gunner stations on the pawn and the pilot component, the crew share, the sentinel bullet fallback with `BulletTargetTag` and `BulletTargetRedirect`, ballistic cannonballs with health, the gun's cannonball branch, the muzzle FX cap and the console commands), `cce5fc1` (`as_51` to `as_59`), `af2a9e0` (the spec, the part notes and the renders), the merge of PR #18 in `8c7e599`, `ea3b3a1` (the editor stage: the turret meshes, effects and Blueprint, the cannonball Blueprint, `as_60`, `as_61`, `as_62`), `7e082ba` (`BulletAimRedirect` and `SwarmTurretAimChance`), `3a8c89e` (the dismount clock), and `58ff237` and `1a1379e` (the results and the PR body).
+- **Reviewed.** The code review of 2026-11-25 was folded into `d670ae1` (`FindTurretBehindHullHit`, `IsRiderForDamage`, the gunner correction flags, spent balls without collision on clients, `KeepCorpseOffHull`, the drift look-ahead); a second review on 2026-11-28 gave `3a8c89e`.
+- **Found and fixed.** The swarm could not hurt a ship because its bullets swept only `Pawn` object types and the hull is a PhysicsBody, so a `Visibility` fallback now damages tagged blockers. The bullets could never reach a turret, because the swarm aims at the ship's root from at most about 20 m and the nearest turret corner is 21.25 m from it; the aim hook at 0.25 made the same run hit the turrets for 15 and 21. A remote gunner leaving a gun froze on the server: first `ResetPredictionData_Server` (`0157ae5`), then the state kept and the clock brought to now (`3a8c89e`), after which both copies walk 833.6 cm in 1.5 s. `TurretMountHeightBelow` let F on the main deck reach a machine gun in `7e082ba` and was taken out again in `3a8c89e`.
+- **Decided.** A turret bullet is 4x the character gun read from `GE_GunShootDamage`. With Talal's local value of 1000 one bullet does 4000 and sinks a ship, so matches got fixed ship damage in PR #20. The turret deck stays out of reach on foot until the model has stairs (round 3).
+- **Problems.** The test editor crashed twice on 2026-11-25: the turret effects script made about 530 Niagara editing calls that each leak about 25 MB, which took the editor to 16 GB and the Claude app with it. The script was cut to targeted edits and the editor now runs under a 13 GB memory cap. On 2026-11-28 Talal asked to "do a little less testing", so the final multiplayer run of the round 1 suite was skipped.
+- **Tested.** The standalone harness went from 44 to 52 to 55 PASS (0 FAIL, 4 INFO, 13 SKIP), the listen harness from 38 to 42 to 43, the real-swarm harness from 17 to 20. Measured: a launch at 69.98 m/s landing 0.9 to 1.4 m from an aim 150 m off the beam, a ball shot down by a turret in 0.67 s, 25 to the pilot and to a gunner from `Aura.Airship.Damage 100`, and 195 lost by a driven ship to 5 sentinels in 30 s with exactly 48.75 for its pilot.
+- **Published.** PR #19, merged 2026-11-28 07:21 as `5d178bf`.
+- **Left open.** The balance numbers are first guesses; Talal's local gun damage; the turret deck reach; the rails and the forward truss without collision; cannon smoke that differs between editor sessions; a gunner killed at the gun on a moving ship staying behind in world space; and nothing tested on StartupMap or with all three crew roles at once ([[#Open items]]).
+
+### Open airship PR A for review
+
+2026-11-28 · PR #19, merged as `5d178bf` · [[Redo3 Threads#Open airship PR A for review|full thread record]]
+
+- **Asked.** By the coordinator: open round 2 part A from `claude/project-thread-0emzt1` with the body committed on the branch and assign Talal; then, on Talal's relayed approval, merge it with a merge commit and keep the head branch, which part B still used.
+- **Published.** At 07:16 PR #19, "Airship round 2: turrets, gunner stations, crew and swarm damage, walkable deck" (12 commits, 130 files, no conflicts), with `Docs/Airship/round2/PR_A_BODY.md` word for word as the body once the thread had put back the last line the tool rewrote. GitHub refused the review request because Talal is the PR's author, so Talal was assigned. The thread checked the PR was still mergeable at `1a1379e` (no conflicts, no CI checks, no review comments) and merged it at 07:21 as `5d178bf`, keeping the head branch.
+- **For this page.** The body's summary of this work: two turrets at 4x the gun, 10 rounds a second, overheat after about 3 s, 400 health and a burning wreck that throws the gunner off; 1 m balls on a ballistic arc (70 m/s, gravity x 0.6, about 244 m) with a 6 m splash and 30 health; any player mans a free gun with F; a quarter of each hit to the pilot and every gunner; sentinel bullets that hurt ships and turrets. Its tests: `as_59` 55 PASS, 0 FAIL, 4 INFO, 13 SKIP; `as_60` 43 PASS; `as_62` 20 PASS; `as_58` 55 PASS; Control Rig eval 145 of 145; the physics asset 11 PASS and the hull ink 21 PASS.
+- **Left open.** The body's limits: Talal's local `GE_GunShootDamage` of 1000, the turret deck 4.2 m above the main deck with no stairs, the rails without collision, the cannon smoke that differs between sessions, and the first-guess balance numbers.
+
+### Open airship PR B for review
+
+2026-11-28 · PR #20, merged as `88ce97f` · [[Redo3 Threads#Open airship PR B for review|full thread record]] · main page [[Redo3 Matches and Lobby]]
+
+- **Asked.** By the coordinator: open round 2 part B (lanes, teams, ship lives, in-level lobby) with the committed body and assign Talal; then, on Talal's request, merge it with a regular merge commit.
+- **Published.** Opened at 19:53 from `ac46de3` and merged at 20:09 as `88ce97f`.
+- **For this page.** PR #20 put the team rules on this code ([[#Team matches on top]]): `CanMount` refuses the other team's guns and every gun while the lobby locks the ships, turret rounds and cannonballs spare teammates (each ball keeps its `SourceTeamId`), ship damage in a match is fixed (a turret round 4, a gun hit 5), the spawn protection tag goes on the turrets too, and sentinel bullets hit a team ship only while it is driven.
 
 ## Artifacts and files
 
