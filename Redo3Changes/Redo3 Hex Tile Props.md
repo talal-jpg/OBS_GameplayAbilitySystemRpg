@@ -6,7 +6,7 @@ AuraRedo3 · redo3 · 379dc3b..2398005 · 2026-10-16 to 2026-11-22
 
 Every hex platform scatters props on its own tiles with PCG: rocks and ruins in the first version, then ice cliffs, frozen rock formations and ice mountains, and now an ice shard crown round the rim, with a walkway floor (and later paving stones) along the paths from the bridges to the centre. Each prop instance carries the `TileIndex` of the tile it stands on in its custom data slot 0. After a graph runs, `AMyHexPlatform` maps every `TileIndex` to the prop ISMs that hold instances on it, and when a tile collapses `BreakTileProps` removes that tile's instances. Near the local player each removed prop is replaced by the Geometry Collection its mesh maps to in `PropBreakables`; further out it plays a baked far break, or just vanishes.
 
-Talal asked for it on 2026-10-16: after `BuildHexGrid`, use a PCG component to spawn instanced meshes "in a Natural way" on top of the platform, rocks and ruins close to the edges and some in the middle; work out each tile's position and bounds once in a struct, keep a `TMap<TileIndex, ISMPointer>`, and when a tile is destroyed remove its props and spawn a Geometry Collection in their place. The same day he asked for the AncientTechCity rocks and cliffs, because "the layout is not looking natural at all". On 2026-10-17 he wanted a second layer of cliffs and frozen rocks from FrozenNorse's `L_Showcase` level, and on 2026-10-18 a third graph from the pointy ice meshes in that level, on the edges and scaled by platform size at HexRadius 300. On 2026-10-20 he asked that the broken props only spawn near the locally controlled player, and on 2026-11-22 that nearer platforms and their props be built first.
+Talal asked for it on 2026-10-16: after `BuildHexGrid`, use a PCG component to spawn instanced meshes "in a Natural way" on top of the platform, rocks and ruins close to the edges and some in the middle; work out each tile's position and bounds once in a struct, keep a `TMap<TileIndex, ISMPointer>`, and when a tile is destroyed remove its props and spawn a Geometry Collection in their place. The same day Talal asked for the AncientTechCity rocks and cliffs, because "the layout is not looking natural at all". On 2026-10-17 the ask was a second layer of cliffs and frozen rocks from FrozenNorse's `L_Showcase` level, and on 2026-10-18 a third graph from the pointy ice meshes in that level, on the edges and scaled by platform size at HexRadius 300. On 2026-10-20 Talal asked that the broken props only spawn near the locally controlled player, and on 2026-11-22 that nearer platforms and their props be built first.
 
 State now (origin/redo3): `BP_MyHexPlatform` runs `PCG_HexTileProps3`, the ice shard crown, on its `HexTileProps2` component. `PCG_HexTileProps` and `PCG_HexTileProps2` are kept as assets; the first component, `TilePropsPCG`, was cleared in `6e7c02a`, and no later commit message gives it a graph again. Nothing about the props replicates: every machine scatters the same props from the replicated grid shape and bridge start tiles, and breaks them from the replicated tile collapse. The 2026-10-24 optimisation pass gave the props LODs and a draw distance, and the far-break and distance-gate work of 2026-10-20 to 10-25 reached git in the 2026-11-15 batch. Since PR #15 (`f98d37d`, `2398005`, 2026-11-22) a world subsystem, `UMyHexTilePropsScheduler`, queues every platform's prop generation and runs the nearest platforms first, two at a time. The AncientTechCity and FrozenNorseEnvironment packs the props were built from are git-ignored (`cedd511`), so a fresh clone needs them from Fab. The `.uasset` graphs and meshes are binary, so their detail here comes from the commit messages and the thread notes.
 
@@ -16,53 +16,126 @@ State now (origin/redo3): `BP_MyHexPlatform` runs `PCG_HexTileProps3`, the ice s
 mindmap
   root((Hex Tile Props))
     Tile data
-      FHexTileInfo
-      BuildTileInfos
-      MakeTileIndex
+      FHexTileInfo per tile
+      BuildTileInfos after BuildHexGrid
+      MakeTileIndex, exact as a float
       EdgeDepth and OpenSideBits
-      PathDistance
-    Generation
-      TilePropsPCG
-      HexTileProps2
-      ScheduleTileProps
-      PropsBridgeWait
-      MyHexTilePropsScheduler
-      Nearest platforms first
-      RebuildPathAndTileProps
-      AreTilePropsFrozen
-    Bridge paths
-      RegisterPathBridge
-      PathStartTiles
-      bPathFrozen
-      BuildBridgePaths
-      Walkway floor
-    Graphs
+      PathDistance and PathDirection
+      TileInfos loses fallen tiles
+    Scatter node
       Hex Platform Tile Scatter
-      PCG_HexTileProps rocks and ruins
-      PCG_HexTileProps2 ice cliffs
-      Ice mountains
-      PCG_HexTileProps3 shard crown
-    Tile map
-      OnTilePropsGenerated
-      TilePropISMs
-      Custom data slot 0
-    Breaking
-      HandleTileActivated
-      BreakTileProps
-      Near Far RemoveOnly
-      PropBreakables
-      SpawnBrokenProp
-      FarPropMeshes
-    Cost
-      PropMaxDrawDistance
-      Prop LODs
-      BreakEffectsMaxDistance
-      Nanite off on prop GCs
-    Assets
-      Props SMs and GCs
+      Out pin with TileIndex, EdgeDepth, IsEdge
+      Path pin for the walkway
+      Paving and Lamp pins
+      Seeded by TileIndex
+      Keeps the name HexPlatformTiles_0
+    Components
+      TilePropsPCG, graph cleared
+      HexTileProps2 runs PCG_HexTileProps3
+      Each replaces only its own ISMs
+      SetupCallbacks in OnConstruction
+    Bridge paths
+      RegisterPathBridge on the server
+      PathStartTiles replicated
+      Kept starts after a collapse
+      bPathFrozen when the lead lands
+      Walk on PathLayoutTiles
+      Bridge end tiles stay clear
+    When props generate
+      PropsBridgeWait 3 s
+      PropsRegenerateDelay 0.5 s
+      Pending run never brought forward
+      Frozen once a tile falls
+    Scheduler
+      UMyHexTilePropsScheduler
+      Enqueue from RequestTileProps
+      Pump every 0.05 s
+      Lowest SplineDistance first
+      Two at a time
+      4 s slot limit
+      No second slot for one platform
+      Game and PIE worlds only
+    Layer 1 rocks and ruins
+      PCG_HexTileProps
+      Boulders, rubble, ruined pillars
+      AncientTechCity cliffs and rocks
+      Noise patches and rim bonus
       M_PropRock
+    Layer 2 ice
+      PCG_HexTileProps2
+      Ice cliffs, rocks and debris
+      Three ice mountains
+      Walkway floor on the path
+      Nanite off on prop GCs
       Kitbash levels
-      Marketplace packs ignored
+    Layer 3 shard crown
+      PCG_HexTileProps3
+      Rim crown picked by a judge
+      SizeK from the tile count
+      Peak, ridge and skirt clusters
+      Front row on big platforms
+      Five cluster patterns
+      Paving_Spawn added later
+    Tile to ISM map
+      OnTilePropsGenerated
+      TilePropISMs, TileIndex to ISMs
+      Custom data slot 0
+      Scan by value at break time
+    Breaking
+      ActivateHexLocal measures the player
+      HandleTileActivated picks the mode
+      Near spawns Geometry Collections
+      Far plays baked far breaks
+      RemoveOnly on servers and far away
+      BreakTileProps removes in one call
+      SpawnBrokenProp, local debris
+      Uniform scale of the same volume
+    Cost
+      Props drawn to 600 m
+      LODs at 100, 50, 25, 10 percent
+      BreakEffectsMaxDistance 50 m
+      FarBreakMaxDistance 200 m
+    Packs
+      AncientTechCity ignored
+      FrozenNorseEnvironment ignored
+      Reimport from Fab
+    Multiplayer
+      Nothing about props replicates
+      Same graphs, grid and seeds
+      Debris local to each machine
+      Late joiner SizeK can differ
+    Classes
+      AMyHexPlatform
+      FHexTileInfo, EHexPropBreakMode
+      UPCGHexPlatformTilesSettings
+      UMyHexTilePropsScheduler
+      UMyHexPillarBreakSubsystem
+      AGeometryCollectionActor debris
+    Threads
+      Rocks and ruins on hex tiles
+      Overlapping Geometry Collections
+      Unpushed commits count
+      Break effects only near the player
+      Tile index check when props break
+      Hex PCG graph walkthroughs
+      Add far-break ISMs for distant tiles
+      Pave bridge paths with stone patterns
+      Fix and extend the hex ink lines
+      Push local changes to GitHub
+      Tune platform collapse and build order
+    Gotchas
+      Instance indices shift on removal
+      Dataflow GCs need a re-evaluate
+      Nanite GCs without fallback are invisible
+      Open graph editor restores old boxes
+    Open items
+      Flakes never spawn
+      Large jitter on spires and shards
+      Clusters overhang the edge
+      Overlapping debris channel not built
+      BrokenPropImpulse unconfirmed
+      Far-break meshes not made
+      Scripts only on the PC
 ```
 
 ## How it works
@@ -100,6 +173,150 @@ flowchart TD
 9. When a tile collapses, `ActivateHexLocal` removes the pillar instance, measures the 2D distance from the tile to the local player and broadcasts `OnHexTileActivated` with that result in `bBreakingTileInEffectsRange` and `bBreakingTileFar`.
 10. `HandleTileActivated` removes the tile from `TileInfos`, cancels a pending prop regeneration (once props exist) and picks the break mode. `BreakTileProps` takes the tile's ISMs out of the map, scans each from the last instance to the first for slot 0 equal to the `TileIndex`, spawns a Geometry Collection (Near) or a far break (Far) for each match, and removes the matches in one `RemoveInstances` call ([[#Breaking props when a tile collapses]]).
 
+## Class structure
+
+The props live on `AMyHexPlatform`, which builds the tile data, runs the prop graphs and breaks the props. Two world subsystems help it: `UMyHexTilePropsScheduler` decides when each platform generates, and `UMyHexPillarBreakSubsystem` owns the far-break ISMs. The C++ PCG node turns the tile data into points. The diagram shows the code as it is on redo3 at `9085161`; the paving members are on [[Redo3 Path Paving#Class structure]].
+
+```mermaid
+classDiagram
+  class AActor
+  class UWorldSubsystem
+  class UTickableWorldSubsystem
+  class UPCGSettings
+  class AMyHexPlatform {
+    +FOnHexTileActivatedSignature OnHexTileActivated
+    #UPCGComponent TilePropsPCG
+    #UPCGComponent HexTileProps2
+    #UPCGComponent AtmospherePCG
+    #bool bSpawnTileProps
+    #int32 PropTileIndexCustomDataSlot
+    #TMap~UStaticMesh, UGeometryCollection~ PropBreakables
+    #float PropMaxDrawDistance
+    #float PropsBridgeWait
+    #float PropsRegenerateDelay
+    #float BrokenPropLifeSpan
+    #bool bCrumbleBrokenProps
+    #FVector BrokenPropImpulse
+    #float BreakEffectsMaxDistance
+    #TMap~UStaticMesh, FHexFarBreakMesh~ FarPropMeshes
+    #FVector2D FarPropSpeedRange
+    #bool bFarPropSpeedFromScale
+    #float FarBreakMaxDistance
+    #int32 FarBreakMaxActive
+    #TSet~FIntVector~ LocalActivatedTiles
+    -TMap~FIntVector, FHexTileInfo~ TileInfos
+    -TMap~int32, ISMs~ TilePropISMs
+    -bool bTilePropsGenerated
+    -bool bBreakingTileInEffectsRange
+    -bool bBreakingTileFar
+    +GetTileInfos() TMap
+    +MakeTileIndex(Coord) int32
+    +RunQueuedTileProps()
+    +IsGeneratingTileProps() bool
+    #OnConstruction(Transform)
+    #ActivateHexLocal(Coord, bPlayEffect)
+    -BuildTileInfos()
+    -ScheduleTileProps(Delay)
+    -RequestTileProps()
+    -RebuildPathAndTileProps()
+    -AreTilePropsFrozen() bool
+    -GenerateTileProps()
+    -OnTilePropsGenerated(Component)
+    -HandleTileActivated(Platform, Coord)
+    -GetLocalPlayerDistance2D(WorldLoc, OutDistance) bool
+    -BreakTileProps(TileIndex, Mode)
+    -PlayFarBreak(Far, WorldTransform, Speed)
+    -SpawnBrokenProp(Collection, WorldTransform)
+  }
+  class FHexTileInfo {
+    <<USTRUCT>>
+    +FIntVector Coord
+    +int32 TileIndex
+    +FVector LocalTopCenter
+    +FBox LocalBounds
+    +float Apothem
+    +int32 EdgeDepth
+    +int32 OpenSideBits
+    +int32 PathDistance
+    +FVector2D PathDirection
+  }
+  class EHexPropBreakMode {
+    <<enumeration>>
+    RemoveOnly
+    Near
+    Far
+  }
+  class FHexFarBreakMesh {
+    <<USTRUCT>>
+    +UStaticMesh Mesh
+    +UMaterialInterface Material
+    +float Length
+    +bool bCastShadow
+    +bool bWPOWritesVelocity
+  }
+  class UMyHexTilePropsScheduler {
+    +Enqueue(Platform)
+    #DoesSupportWorldType(WorldType) bool
+    #Deinitialize()
+    -Pump()
+    -TArray~AMyHexPlatform~ Queue
+    -TArray~FRunningProps~ Running
+    -FTimerHandle PumpTimer
+  }
+  class UMyHexPillarBreakSubsystem {
+    +AddFarBreak(Far, WorldTransform, Speed, MaxActive) bool
+    +PrewarmFarBreak(Far)
+    +GetNumFarActive() int32
+  }
+  class UPCGHexPlatformTilesSettings {
+    +int32 EdgeAttemptsPerTile
+    +float EdgeChance
+    +bool bFaceOutward
+    +int32 InnerAttemptsPerTile
+    +float InnerChance
+    +Pins Out, Path, Paving, Lamp
+  }
+  class AGeometryCollectionActor {
+    <<engine>>
+    Debris, not replicated
+  }
+  class BP_MyHexPlatform {
+    <<Blueprint>>
+    HexTileProps2 graph PCG_HexTileProps3
+    PropBreakables, prop meshes to GCs
+    Draw distances and far slots
+  }
+  AActor <|-- AMyHexPlatform
+  AMyHexPlatform <|-- BP_MyHexPlatform
+  UWorldSubsystem <|-- UMyHexTilePropsScheduler
+  UTickableWorldSubsystem <|-- UMyHexPillarBreakSubsystem
+  UPCGSettings <|-- UPCGHexPlatformTilesSettings
+  AMyHexPlatform "1" *-- "many" FHexTileInfo : TileInfos
+  AMyHexPlatform ..> EHexPropBreakMode : BreakTileProps
+  AMyHexPlatform *-- FHexFarBreakMesh : FarPropMeshes
+  AMyHexPlatform ..> UMyHexTilePropsScheduler : Enqueue
+  UMyHexTilePropsScheduler ..> AMyHexPlatform : RunQueuedTileProps, nearest first
+  UPCGHexPlatformTilesSettings ..> AMyHexPlatform : reads TileInfos
+  AMyHexPlatform ..> AGeometryCollectionActor : SpawnBrokenProp, Near
+  AMyHexPlatform ..> UMyHexPillarBreakSubsystem : PlayFarBreak, Far
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `AMyHexPlatform` | `AActor`, replicated | `Source/Aura/Public/Actors/MyHexPlatform.h`, `Source/Aura/Private/Actors/MyHexPlatform.cpp` | Fills `TileInfos`, owns the two prop PCG components and runs them on every machine, maps each `TileIndex` to its prop ISMs, and breaks a tile's props when it collapses. The settings are in "Hex Platform\|Tile Props" and "Hex Platform\|Far Break". |
+| `FHexTileInfo` | `USTRUCT(BlueprintType)` | `MyHexPlatform.h` | The per-tile cache the scatter node reads ([[#Tile infos and the tile index]]). `PathDistance` and `PathDirection` came with the walkways in `6444429`. |
+| `EHexPropBreakMode` | `enum class : uint8` | `MyHexPlatform.h` | How a tile's props go: `RemoveOnly`, `Near` (Geometry Collections) or `Far` (baked far breaks). Replaced the first version's bool. |
+| `FOnHexTileActivatedSignature` | multicast delegate | `MyHexPlatform.h` | `OnHexTileActivated(Platform, Coord)`, broadcast by `ActivateHexLocal`. The platform's own `HandleTileActivated` listens, and so do its bridges and the minimap. |
+| `UPCGHexPlatformTilesSettings` | `UPCGSettings` | `Source/Aura/Public/PCG/PCGHexPlatformTiles.h` | The Hex Platform Tile Scatter node, with its element `FPCGHexPlatformTilesElement`. Works only on a PCG component owned by an `AMyHexPlatform` ([[Redo3 Hex Platform PCG#The custom node: Hex Platform Tile Scatter]]). |
+| `UMyHexTilePropsScheduler` | `UWorldSubsystem` | `Source/Aura/Public/Actors/MyHexTilePropsScheduler.h` | Since PR #15: queues platforms, sorts them by `SplineDistance` and lets `Aura.HexPropsConcurrency` (2) generate at once ([[#The tile props scheduler]]). `FRunningProps` holds a platform and its start time. |
+| `UMyHexPillarBreakSubsystem` | `UTickableWorldSubsystem` | `Source/Aura/Public/Actors/MyHexPillarBreakSubsystem.h` | Owns the world-level far-break ISM pools that `PlayFarBreak` adds props to ([[Redo3 Hex Pillars and Breaking#Far breaks]]). |
+| `FHexFarBreakMesh` | `USTRUCT` | `MyHexPillarBreakSubsystem.h` | The baked far-break mesh, material and length that `FarPropMeshes` maps a prop mesh to. |
+| `AGeometryCollectionActor` | engine actor | Chaos, `GeometryCollectionEngine` | The broken prop near the local player, spawned per machine by `SpawnBrokenProp` and gone after `BrokenPropLifeSpan`. |
+| `BP_MyHexPlatform` | Blueprint of `AMyHexPlatform` | `/Game/Assets/MyPlatform/` | Sets the graph on each component, the `PropBreakables` map, the draw distances and the far-break slots. |
+| `PCG_HexTileProps`, `PCG_HexTileProps2`, `PCG_HexTileProps3` | PCG graphs | `/Game/Assets/MyPlatform/PCGs/` | The three prop layers. Only `PCG_HexTileProps3` runs now, on `HexTileProps2`. |
+
+`TilePropISMs` is a `TMap<int32, TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>>`; the diagram shortens it. `HandleTileActivated` is bound to the platform's own `OnHexTileActivated` in `BeginPlay`.
+
 ## Tile infos and the tile index
 
 `FHexTileInfo` (in `MyHexPlatform.h`) is the per-tile cache the PCG node reads. `BuildTileInfos` fills it from `HexMap` at the end of `BuildHexGrid`:
@@ -117,7 +334,7 @@ flowchart TD
 | `PathDirection` | On path tiles, the actor-space direction along the path towards the centre |
 
 - `MakeTileIndex` is `(Coord.X + GridSize) * (2 * GridSize + 1) + (Coord.Y + GridSize)`. `GridSize` is replicated, so every machine computes the same numbers.
-- The link between a tile and its props is that number, written into the prop instances, not a pointer. This is Talal's plan (a `TMap<TileIndex, SMPointer>` in his 12-10-2026 note, `TMap<TileIndex, ISMPointer>` in his request), with the map pointing at whole ISMs and the instances found by value.
+- The link between a tile and its props is that number, written into the prop instances, not a pointer. This is Talal's plan (a `TMap<TileIndex, SMPointer>` in the 12-10-2026 note, `TMap<TileIndex, ISMPointer>` in the request), with the map pointing at whole ISMs and the instances found by value.
 - `TileInfos` loses a tile as soon as it falls (`HandleTileActivated`), and on a late joiner `GenerateTileProps` removes every tile in `LocalActivatedTiles` before the scatter, so no props spawn on tiles that are already gone.
 
 ## The Hex Platform Tile Scatter node
@@ -348,16 +565,107 @@ From the optimisation pass of 2026-10-24 ([[Redo3 Hex Pillars and Breaking#The o
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Rocks and ruins on hex tiles|Rocks and ruins on hex tiles]]: built the system end to end (`379dc3b` to `7f31267`), then `PCG_HexTileProps3` (`79bed11`, `f415ce4`), the editor refresh fix and three documentation pages.
-- [[Redo3 Threads#Overlapping Geometry Collections|Overlapping Geometry Collections]]: answered the overlapping GC question, then built the second prop layer, the ice mountains, the walkway and the path fixes (`6e7c02a`, `6444429`, `7a6f01e`).
-- [[Redo3 Threads#Unpushed commits count|Unpushed commits count]]: committed the ice mountain rebuild (`677acf1`) and made git ignore the marketplace packs (`cedd511`).
-- [[Redo3 Threads#Break effects only near the player|Break effects only near the player]]: added `BreakEffectsMaxDistance` and the local-player distance check.
-- [[Redo3 Threads#Tile index check when props break|Tile index check when props break]]: explained `TileIndex`, ISMs versus instances, and why instance indices are not stored.
-- [[Redo3 Threads#Hex PCG graph walkthroughs|Hex PCG graph walkthroughs]]: the node-by-node walkthrough of `PCG_HexTileProps3` and its defect list.
-- [[Redo3 Threads#Pave bridge paths with stone patterns|Pave bridge paths with stone patterns]]: routes in `BuildBridgePaths`, the paving stones on the prop graph and the uniform scale for broken props.
-- [[Redo3 Threads#Fix and extend the hex ink lines|Fix and extend the hex ink lines]]: copied the prop materials into `HexPlatforms/Props` and gave them the ink outline.
-- [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: merged the Props3 branch and committed the optimisation (`3d05747`) and far-break work from Talal's PC.
-- [[Redo3 Threads#Tune platform collapse and build order|Tune platform collapse and build order]]: added the nearest-first props scheduler and fixed its double slot (`f98d37d`, `2398005`, PR #15).
+Thirteen threads built, measured, explained or committed the tile props, oldest first. Several worked in Talal's working copy, so their prop work reached GitHub later; each entry says where it landed. The full record of each thread is on [[Redo3 Threads]].
+
+### Rocks and ruins on hex tiles
+
+2026-10-16 to 2026-10-22 · branch `claude/project-thread-pca24g` · [[Redo3 Threads#Rocks and ruins on hex tiles|full thread record]]
+
+- **Asked.** After `BuildHexGrid`, spawn instanced meshes "in a Natural way" with PCG, rocks and ruins near the edges and some in the middle; keep each tile's position and bounds in a struct and a `TMap<TileIndex, ISMPointer>`; remove a tile's props and spawn Geometry Collections when it falls. Later: copy the meshes into `Props`, make the graph and folders "propper", use the AncientTechCity rocks and cliffs because "the layout is not looking natural at all", and build a third graph from the pointy ice meshes of `L_Showcase`, on the edges and scaled by platform size at HexRadius 300.
+- **Built (layer 1).** `FHexTileInfo`, the Hex Platform Tile Scatter node, `TilePropsPCG`, the `TileIndex` to ISM map and the break hook (`379dc3b`); 9 prop meshes with Dataflow GCs and `PCG_HexTileProps` (`ab708f7`); one naming scheme and a laid-out graph (`ca33354`); the natural layout with 11 AncientTechCity meshes and `M_PropRock` (`7f31267`). Merged into redo3 as `e71e986` on 2026-10-16.
+- **Built (layer 3).** `PCG_HexTileProps3`, the ice "rim crown" picked by three design subagents and a judge, with 7 meshes and GCs (`79bed11`, 2026-10-18), and the comment box cleanup (`f415ce4`). These stayed on the branch until the merge `8874616` on 2026-11-15.
+- **Fixed.** Random Choice nodes in fixed-count mode picked one point each; props rendered grey until `M_Quixel_Simple` and `M_Beacon` got the instancing and GC usage flags; `gc_tools.py` lacked its registration line; graphs did not refresh in the editor, fixed with `SetupCallbacks` in `OnConstruction` (shipped in `b5ff0ef`).
+- **Measured.** A first PIE count of 864 props on 15 platforms.
+- **Also.** Explained the Vulkan swapchain crash (`r.Vulkan.KeepSwapChain=0`, shipped in `e5d0fec`) and wrote three docs: [[Redo3 Artifact - Hex Tile Props - Structure and Flow]], [[Redo3 Artifact - Hex Tile Props 3 - Structure and Flow]] and [[Redo3 Artifact - Hex tile break - ActivateHexLocal to BreakTileProps]], which flagged the `BrokenPropImpulse` doubt.
+- **Left open.** Rocks on bridge landing tiles (fixed by `7a6f01e` in another thread), Props3 clusters that overhang the edge, the spawners found unwired from their Jitter nodes, and an ice pillar material reference that was never handled.
+
+### Overlapping Geometry Collections
+
+2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]]
+
+- **Asked.** Whether overlapping GCs collide with each other and how to stop it; then a second prop layer of cliffs and frozen rocks from `L_Showcase`, with ISMs swapped for GCs on collapse. It grew into ice mountains and bridge-to-centre walkways.
+- **Answered.** Overlapping GCs depenetrate and explode. A self-ignoring PropDebris channel set in `SpawnBrokenProp` was suggested (or a collision group, a depenetration limit, or spawning asleep); it was never built.
+- **Built.** `HexTileProps2` with `PCG_HexTileProps2` and 12 kitbashed ice meshes with GCs, with `TilePropsPCG`'s graph cleared because Talal wanted the ice to replace the rocks (`6e7c02a`); three ice mountains, the walkway floor, the bridge paths, `PathDistance` and the Path pin (`6444429`); deterministic frozen paths, visible prop GCs (Nanite off) and the kitbash levels (`7a6f01e`).
+- **Found.** All 18 new GCs had Nanite on and no fallback, so they rendered nothing. A review found 6 path bugs (`BridgePaths_Review.md`), all fixed in `7a6f01e`, and a PIE re-test on 211 platforms passed. Dataflow GCs do not update when the mesh changes.
+- **Published.** [[Redo3 Artifact - Ice formations review]].
+- **Left open.** The FrozenNorse materials question (later answered by `cedd511`), the scripts in the git-ignored `Saved/ClaudeTools`, and the PropDebris channel.
+
+### Unpushed commits count
+
+2026-10-18 · straight on redo3 · [[Redo3 Threads#Unpushed commits count|full thread record]]
+
+- **For this page.** Put the three layer 2 commits on redo3 unchanged, committed the ice mountain rebuild and `PCG_HexTileProps2` tweaks as `677acf1`, and, after Talal said "just add to gitignore", made git ignore the AncientTechCity and FrozenNorseEnvironment packs (`cedd511`, about 4.3 GB of Fab content in a public repository).
+
+### Break effects only near the player
+
+2026-10-20 · no branch: a Remote Control session on Talal's PC, in git as `b5ff0ef` · [[Redo3 Threads#Break effects only near the player|full thread record]]
+
+- **Asked.** Only spawn the broken tile animation and the prop GCs when the tile is within a distance of the locally controlled player.
+- **Built.** `BreakEffectsMaxDistance` (5000 cm) and `GetLocalPlayerDistance2D` (the pawn, or the camera without one). With no local player nothing spawns, which replaced the dedicated-server check in `BreakTileProps`. It compiled; it was not played or committed in the thread.
+- **Note.** The thread described a 3D distance; the shipped code measures in 2D. The far breaks later filled the gap between this range and `FarBreakMaxDistance`.
+
+### Tile index check when props break
+
+2026-10-20 · answer only · [[Redo3 Threads#Tile index check when props break|full thread record]]
+
+- **Asked.** What the tile index is, why every ISM in the map is checked again, the difference between ISMs and instances, and why the instances are not stored in the map.
+- **Answered.** A Static Mesh Spawner makes one ISM per mesh, so the map only says which ISMs hold an instance on a tile; an instance is only addressable by its index, which shifts on every removal, while slot 0 moves with it. Storing instance indices was rejected; the scan reads a few hundred floats per break ([[#The tile to ISM map]]).
+
+### Hex grid instances face outward
+
+2026-10-20 to 2026-10-21 · branch `claude/project-thread-er95f6`, merged as `69cdf95` · [[Redo3 Threads#Hex grid instances face outward|full thread record]]
+
+- **For this page.** Turned every pillar so +X faces away from the centre (`6a10353`), while `BuildTileInfos` keeps an identity rotation for `LocalBounds` and actor-space `OpenSideBits`, so the tile data the scatter node reads did not change.
+
+### Hex PCG graph walkthroughs
+
+2026-10-22 · documentation only · [[Redo3 Threads#Hex PCG graph walkthroughs|full thread record]]
+
+- **For this page.** After Talal switched it from the platform graph, wrote [[Redo3 Artifact - Tile Props PCG Walkthrough]]: `PCG_HexTileProps3` node by node, 122 nodes in 18 stages with 21 diagrams and the 5 cluster patterns, cross-checked against a graph dump.
+- **Found.** `Jitter_Flake` is not wired to `Spawn_Flake`, so no flakes spawn; spires, shards and clumps can move about 1.6 m sideways; `AttributeMathsOp_1` has no second input; the graph was not yet on redo3.
+
+### Add far-break ISMs for distant tiles
+
+2026-10-24 to 2026-10-25 · no branch, in git as `3d05747`, `b5ff0ef` and `613707b` · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]]
+
+- **Measured.** Answered "LODs or switching instances off" with [[Redo3 Artifact - Hex platforms - LODs vs switching instances off]]: 21,648 ice, snow and path floor instances at 60.4M triangles, `SM_SnowMound_01` alone 6,358 instances.
+- **Built.** The optimisation pass: LODs at 100/50/25/10% on 21 prop and bridge meshes and props drawn to 600 m ([[Redo3 Artifact - Hex platform optimization - what changed]]); the fog and snow FX placed through `PCG_HexTileProps3`; and the far breaks for props, `FarPropMeshes` and the `Near`, `Far` and `RemoveOnly` modes, with the speed from the Z scale ([[Redo3 Artifact - Far-break ISMs]]).
+- **Exported.** A USD export of 49 falls for Houdini, 45 of them tile prop GCs, 6 s at 30 fps.
+- **Found.** Breaking a whole 303-tile platform hitched 369 ms from uncapped prop debris.
+- **Left open.** The far breaks use a placeholder material until Talal's baked-frame meshes exist, so far props still vanish.
+
+### Pave bridge paths with stone patterns
+
+2026-10-25 to 2026-10-30 · four patches, committed later as `5ccdfef` · [[Redo3 Threads#Pave bridge paths with stone patterns|full thread record]] · main page [[Redo3 Path Paving]]
+
+- **For this page.** `BuildBridgePaths` records each walk as a route for the paving, paving stones join the path set so no props spawn under them, `PCG_HexTileProps3` gained `Paving_Spawn`, and `BreakTileProps` gives broken props a uniform scale of the same volume so stretched stones do not shear.
+
+### Fix and extend the hex ink lines
+
+2026-10-25 to 2026-11-06 · no branch, in git as `cf4ec00` · [[Redo3 Threads#Fix and extend the hex ink lines|full thread record]] · main page [[Redo3 Hex Look and Atmosphere]]
+
+- **For this page.** Copied the Nordic prop materials into `HexPlatforms/Props` as `MM_Ice_Hex`, `MI_Ice_GlacialsKit_Hex`, `MM_SnowAssets_Hex` and `MI_SnowPiles_Hex` (a capture showed them identical), gave them the ink Outline section behind a `UseOutline` switch, and tidied the props' line section on 2026-11-05.
+
+### Push local changes to GitHub
+
+2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l` · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
+
+- **For this page.** Merged `claude/project-thread-pca24g` into redo3 as `8874616`, bringing `PCG_HexTileProps3`, and committed the October prop work from Talal's PC: the LODs and lighter GCs (`3d05747`), the distance gate, far breaks and `SetupCallbacks` fix (`b5ff0ef`), the break subsystem (`613707b`), the paving (`5ccdfef`) and the prop materials with ink (`cf4ec00`).
+
+### Tune platform collapse and build order
+
+2026-11-01 to 2026-11-23 · branch `claude/project-thread-8j5n1r`, PR #15, merged as `7e9b39b` · [[Redo3 Threads#Tune platform collapse and build order|full thread record]]
+
+- **Asked (for this page).** On 2026-11-22, build nearer platforms and their props first.
+- **Built.** `UMyHexTilePropsScheduler`, `RequestTileProps`, `RunQueuedTileProps` and `IsGeneratingTileProps` (`f98d37d`).
+- **Found and fixed.** An independent review found that the scheduler could give one platform two slots; `2398005` keeps such a platform queued and makes a rebuild also wait for the atmosphere PCG.
+- **Tested.** A Play test finished 2026-11-23 01:51 with no new warnings; PR #15 merged the same morning.
+
+### Model, rig and export the burrower creature
+
+2026-11-05 to 2026-11-29 · PR #23, merged as `efceb90` · [[Redo3 Threads#Model, rig and export the burrower creature|full thread record]] · main page [[Redo3 Burrower]]
+
+- **For this page.** `738e235` made `UnregisterPathBridge` keep the start tile of any bridge that `IsCollapsingOrCollapsed`, so the walkway, and the props laid around it, do not regenerate when the Burrower collapses a bridge whole.
 
 ## Artifacts and files
 
@@ -412,6 +720,6 @@ From the optimisation pass of 2026-10-24 ([[Redo3 Hex Pillars and Breaking#The o
 - [[Redo3 Hex Path and Ranking]]: the ranking, the collapse gate and the lead landing that freezes the path.
 - [[Redo3 Engine Tools and Assets]]: the Vulkan swapchain crash seen while building the props, and the editor scripting.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].
-- Talal's notes: [[PlatformRefs]] (his reference images for the prop layout on a platform), [[12-10-2026]] (his to-do "using the rocks / ruins", "make GC from the assets" and the `TMap<TileIndex, SMPointer>` plan, all crossed off), [[HexPlatform]] (how a platform builds its grid and activates tiles on the server).
+- Talal's notes: [[PlatformRefs]] (reference images for the prop layout on a platform), [[12-10-2026]] (the to-do "using the rocks / ruins", "make GC from the assets" and the `TMap<TileIndex, SMPointer>` plan, all crossed off), [[HexPlatform]] (how a platform builds its grid and activates tiles on the server).
 
 [[Redo3 Path Paving]] ← → [[Redo3 Hex Pillars and Breaking]]

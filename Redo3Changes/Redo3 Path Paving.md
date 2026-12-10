@@ -6,60 +6,142 @@ AuraRedo3 · redo3 · 5ccdfef..5ccdfef · 2026-11-15 to 2026-11-15
 
 Every bridge that lands on a hex platform starts a path of tiles to the platform's centre. Path paving lays stone slabs along those paths and, where the paths meet in the middle, a paved polygon plaza with a lamp point at its centre. `AMyHexPlatform::BuildPathPaving` runs a smoothed spline through each path's tiles, cuts it where it bends, lays copies of three 4 x 4 stone patterns along it and records one `FHexPavingSlab` per stone on the tile under it. The Hex Platform Tile Scatter PCG node turns the stones into points, `PCG_HexTileProps3` spawns the `SM_PathSlab` meshes, and the stones go with their tile when it collapses, breaking into `GC_PathSlab` Geometry Collections near the local player.
 
-Talal asked for it on 2026-10-25: take the bridge-path point locations that `BuildBridgePaths` produces, make a spline of them, subdivide it where it bends, copy stones along it in three pattern variations, and have each stone destroyed or broken into a GC with the tile it lands on. On 2026-10-29 he added that the paths should meet in a square, pentagon or hexagon plaza depending on how many paths arrive, with a lamp in the middle ("can put a cube for now").
+Talal asked for it on 2026-10-25: take the bridge-path point locations that `BuildBridgePaths` produces, make a spline of them, subdivide it where it bends, copy stones along it in three pattern variations, and have each stone destroyed or broken into a GC with the tile it lands on. On 2026-10-29 Talal added that the paths should meet in a square, pentagon or hexagon plaza depending on how many paths arrive, with a lamp in the middle ("can put a cube for now").
 
-State now (origin/redo3): the whole feature shipped in one commit, `5ccdfef`. The date on that commit is not when the work was done. The "Pave bridge paths with stone patterns" thread built it between 2026-10-25 and 2026-10-30 as four patch rounds applied to Talal's working copy, and the "Push local changes to GitHub" thread committed it on 2026-11-15 with the rest of his local work. The paving code has not changed since. It runs on every machine from replicated bridge start tiles, so server and clients lay the same stones without sending them. The lamp is still a placeholder.
+State now (origin/redo3): the whole feature shipped in one commit, `5ccdfef`. The date on that commit is not when the work was done. The "Pave bridge paths with stone patterns" thread built it between 2026-10-25 and 2026-10-30 as four patch rounds applied to Talal's working copy, and the "Push local changes to GitHub" thread committed it on 2026-11-15 with the rest of the local work on Talal's PC. The paving code has not changed since; the only later change near it is that since `738e235` (PR #23, 2026-11-29) a bridge the Burrower collapses whole keeps its walkway, so the stones to it stay. It runs on every machine from replicated bridge start tiles, so server and clients lay the same stones without sending them. The lamp is still a placeholder.
 
 ## Mind map
 
 ```mermaid
 mindmap
   root((Path Paving))
+    Start tiles
+      Server only, RegisterPathBridge
+      UpdatePathStartTiles
+      PathStartTiles sorted by TileIndex
+      PathStartSides from GetPathStartSide
+      Kept starts keep their side
+      OnRep_PathStartTiles on clients
+    Scheduling
+      PropsBridgeWait 3 s after BeginPlay
+      PropsRegenerateDelay 0.5 s after a change
+      RebuildPathAndTileProps
+      Skipped once AreTilePropsFrozen
     Routes
-      BuildBridgePaths
-      PathStartTiles
-      PathStartSides
-      Run on into earlier routes
-      Smoothing
+      BuildBridgePaths walks to the centre
+      PathLayoutTiles, the grid as built
+      A walk stops at an earlier walk
+      First point out towards the bridge
+      Run-on into the earlier strip
+      Smoothing, 10 passes
     Rail
+      BuildRail lambda
       FInterpCurveVector
-      FRail
-      Lead onto the plaza side
+      Straight lead square onto the plaza side
+      FRail samples, headings, chunks
+      Turning, TightestRadius, InCorridor
       Lead turn fix
     Stones
-      PavingPatterns
-      Three default patterns
-      Bend cuts
-      Lane clipping
-      Step split
-      FHexPavingSlab
+      Three 4 x 4 default patterns
+      Cells of about PavingCellSize
+      Bend cuts under 14 degrees
+      Pattern and mirror from Hash
+      FStone working stones
+    Lane clipping
+      Edges tested against the plaza
+      And against earlier strips
+      Narrowed by bisection
+      Pieces under MinPiece dropped
+    Steps and bends
+      Halved over a 4 cm step
+      Lane stretches on bends
+      Squeezed or folded stones left out
+      Bend held to keep the inner side
+      AddSlab on the tile under the centre
+      TileAt nudged off hex edges
     Plaza
-      FPlaza
-      AssignPlazaSides
-      Square pentagon hexagon
-      Spare side
-      Rings and keystones
-      Plinth
+      Routes that reach the centre tile
+      Square for up to 4 routes
+      Pentagon and hexagon
+      AssignPlazaSides, circular mean
+      Grows with PavingPlazaSizeRatio
+      Shrinks away from bridge tiles
+      Joiners merged back past 75 degrees
+      Spare side for bunched paths
+      Rings, keystones, plinth
+      FHexPathPlaza result
+    Settings
+      Hex Platform Paving category
+      17 settings on AMyHexPlatform
+      Cell size scales with HexRadius
+      Step height does not scale
     PCG output
-      Hex Platform Tile Scatter
-      Paving pin
-      Lamp pin
-      PCG_HexTileProps3
-      Paving_Spawn
+      Hex Platform Tile Scatter node
+      Paving pin, one point per stone
+      Jitter seeded per stone
+      Mesh picked by SlabShape
+      Lamp pin at the plaza centre
+      PCG_HexTileProps3 Paving_Spawn
+      Custom data TileIndex, SlabBendX, SlabBendY
     Look
-      SM_PathSlab meshes
-      M_PathSlab
-      Bend in the material
-      Jitter
+      SM_PathSlab 1x1, 2x1, 2x2
+      Made from FrozenNorse SM_Tile meshes
+      M_PathSlab bends each slab with WPO
+      Lamp is still the engine cube
     Breaking
-      TileIndex custom data
-      GC_PathSlab
-      Uniform scale pieces
+      TileIndex to ISM map
+      BreakTileProps with the tile
+      GC_PathSlab pieces near the player
+      Uniform scale for stretched stones
+      Fallen tiles never get stones
+    Determinism
+      Nothing about the stones replicates
+      Hash of tile indices and counters
+      Laid again when sides arrive late
+      Frozen after props and bPathFrozen
+      PIE matched 5339 stones
     Debug
       bDrawPavingDebug
-      Aura PathPavingDebug
-      Saved PathPaving files
-      Offline harness
+      Aura.PathPavingDebug 1 draws every platform
+      Aura.PathPavingDebug 2 writes the input
+      Offline C++ harness
+    Also in this commit
+      Path word in pillar custom data 4
+      AtmospherePCG before the props
+    History
+      2026-10-17 walkways on the bridge paths
+      2026-10-25 round 1, spline and patterns
+      2026-10-29 round 2, plaza
+      2026-10-30 round 3, bends and growth
+      2026-10-30 round 4, spare side
+      2026-11-15 committed as 5ccdfef
+      2026-11-29 paving stays after a Burrower collapse
+    Classes
+      AMyHexPlatform
+      FHexPavingPatternSlab and FHexPavingPattern
+      FHexPavingSlab
+      FHexPathPlaza
+      HexPaving FRail, FStone, FPlazaPlan, FPlaza
+      AMyHexBridge path bridges
+      UPCGHexPlatformTilesSettings and its element
+      Slab meshes, M_PathSlab, slab GCs
+    Threads
+      Overlapping Geometry Collections
+      Pave bridge paths with stone patterns
+      Push local changes to GitHub
+      Model, rig and export the burrower creature
+    Gotchas
+      Commit date is not the work date
+      Third default pattern has two big stones
+      The commit's plaza torch is a cube
+      Layout from the built grid, not live tiles
+    Open items
+      Paths bow out on C_7 and C_2
+      Busy hexagon plazas
+      Cube lamp
+      Layout pages never published
+      Big stones still allowed on tight bends
+      A re-bridged kept start leads the old way
 ```
 
 ## How it works
@@ -100,6 +182,262 @@ flowchart TD
 10. Every stone lands on the tile under its centre, and that tile joins the path set, so no other props spawn on it. `WritePathCustomData` then writes each pillar's distance and direction to the path into its custom data 4.
 11. `GenerateTileProps` runs the platform's prop PCG components. The Hex Platform Tile Scatter node's Paving pin gives one point per stone on a standing tile and its Lamp pin one point at the plaza centre. `PCG_HexTileProps3` spawns them, and `OnTilePropsGenerated` maps every instance's `TileIndex` custom data to its ISM.
 12. When the tile collapses, `BreakTileProps` removes its stones and, near the local player, spawns their `GC_PathSlab_*` pieces ([[#Breaking]]).
+
+## Class structure
+
+The paving has no class of its own. It is a set of settings, structs and functions on `AMyHexPlatform`, working types in a `HexPaving` namespace inside `MyHexPlatform.cpp`, and two more pins on the Hex Platform Tile Scatter PCG node. `AMyHexBridge` supplies the start tiles. The diagrams show the code as it is on redo3 at `9085161`.
+
+### The platform side
+
+```mermaid
+classDiagram
+  class AActor
+  class AMyHexBridge {
+    -BindToPlatforms()
+    +IsCollapsingOrCollapsed() bool
+    +GetEnds() FMyHexBridgeEnds
+  }
+  class AMyHexPlatform {
+    #bool bPaveBridgePaths
+    #float PavingCellSize
+    #int32 PavingCellsAcross
+    #int32 PavingPatternLength
+    #TArray~FHexPavingPattern~ PavingPatterns
+    #float PavingMaxBend
+    #int32 PavingSmoothing
+    #float PavingSmoothMaxOffset
+    #float PavingEdgeReach
+    #float PavingStepSplitHeight
+    #bool bPavePlaza
+    #float PavingPlazaSideCells
+    #float PavingPlazaSizeRatio
+    #int32 PavingPlazaMinSides
+    #float PavingPlazaLead
+    #float PavingPlazaTurn
+    #bool bDrawPavingDebug
+    #float PropsBridgeWait
+    #float PropsRegenerateDelay
+    #TMap~UStaticMesh, UGeometryCollection~ PropBreakables
+    #TArray~FIntVector~ PathStartTiles
+    #TArray~uint8~ PathStartSides
+    #bool bPathFrozen
+    -TArray~AMyHexBridge~ PathBridges
+    -TMap~FIntVector, uint8~ RetainedPathStarts
+    -TMap~FIntVector, FVector~ PathLayoutTiles
+    -TArray~FHexPavingSlab~ PavingSlabs
+    -FHexPathPlaza PathPlaza
+    +RegisterPathBridge(Bridge)
+    +UnregisterPathBridge(Bridge)
+    +GetPavingSlabs() TArray
+    +GetPathPlaza() FHexPathPlaza
+    +GetPavingCellSize() float
+    #OnRep_PathStartTiles()
+    -UpdatePathStartTiles()
+    -GetPathStartSide(Tile, WorldLocation) uint8
+    -ScheduleTileProps(Delay)
+    -RebuildPathAndTileProps()
+    -BuildBridgePaths()
+    -BuildPathPaving(Routes, Centre, PathSet, PathDirections)
+    -WritePathCustomData()
+    -PackHexPathWord(PathRing, LocalDir) int32
+    -FreezePath()
+    -AreTilePropsFrozen() bool
+    -GenerateTileProps()
+    -OnTilePropsGenerated(Component)
+    -BreakTileProps(TileIndex, Mode)
+  }
+  class FHexPavingPattern {
+    <<USTRUCT>>
+    +TArray~FHexPavingPatternSlab~ Slabs
+  }
+  class FHexPavingPatternSlab {
+    <<USTRUCT>>
+    +FIntPoint Cell
+    +FIntPoint Size
+  }
+  class FHexPavingSlab {
+    <<USTRUCT>>
+    +FVector Location
+    +float Yaw
+    +FIntPoint Size
+    +FVector2D Scale
+    +FVector2D Bend
+    +FIntVector Tile
+    +int32 TileIndex
+    +int32 Pattern
+    +int32 Seed
+  }
+  class FHexPathPlaza {
+    <<USTRUCT>>
+    +bool bValid
+    +FVector Centre
+    +float Yaw
+    +int32 NumSides
+    +float SideLength
+    +FIntVector Tile
+    +int32 TileIndex
+  }
+  class HexPaving {
+    <<namespace>>
+    +Directions
+    +Hash(A, B) uint32
+    +WorldToHex(Point, HexRadius) FIntVector
+    +AssignPlazaSides(Thetas, NumSides, OutAlpha, OutSides)
+  }
+  class FRail {
+    <<HexPaving struct>>
+    +TArray~FVector2D~ Points
+    +TArray~double~ Distances
+    +TArray~double~ Headings
+    +TArray~FBox2D~ ChunkBounds
+    +Build(Samples)
+    +Length() double
+    +Eval(S, OutPosition, OutHeading)
+    +At(S, Offset) FVector2D
+    +Turning(S0, S1) double
+    +TightestRadius(S0, Step) double
+    +InCorridor(Point, HalfWidth) bool
+  }
+  class FStone {
+    <<HexPaving struct>>
+    +double S0
+    +double S1
+    +int32 V
+    +int32 H
+    +int32 Pattern
+  }
+  class FPlazaPlan {
+    <<HexPaving struct>>
+    +int32 NumSides
+    +double SideLength
+    +double Alpha
+    +TArray~int32~ Sides
+    +Points per route
+    +double WorstAngle
+    +bool bValid
+    +IsBetterThan(Other) bool
+  }
+  class FPlaza {
+    <<HexPaving struct>>
+    +FVector2D Centre
+    +int32 NumSides
+    +double Alpha
+    +double Side
+    +double Apothem
+    +TArray~FVector2D~ Normals
+    +Init(Centre, NumSides, Alpha, Side)
+    +Depth(Point) double
+    +SideMiddle(K) FVector2D
+    +CornerAngle(K) double
+  }
+  AActor <|-- AMyHexPlatform
+  AActor <|-- AMyHexBridge
+  AMyHexBridge ..> AMyHexPlatform : RegisterPathBridge, server
+  AMyHexPlatform "1" *-- "3 by default" FHexPavingPattern : PavingPatterns
+  FHexPavingPattern "1" *-- "many" FHexPavingPatternSlab : Slabs
+  AMyHexPlatform "1" *-- "many" FHexPavingSlab : PavingSlabs
+  AMyHexPlatform *-- FHexPathPlaza : PathPlaza
+  AMyHexPlatform ..> HexPaving : BuildPathPaving
+  HexPaving ..> FRail : one per route
+  HexPaving ..> FStone : working stones
+  HexPaving ..> FPlazaPlan : candidate plazas
+  FPlazaPlan ..> FPlaza : the best one is built
+```
+
+### From stones to meshes
+
+```mermaid
+classDiagram
+  class UPCGSettings
+  class IPCGElement
+  class UPCGHexPlatformTilesSettings {
+    +Pins Out, Path, Paving, Lamp
+    +float PavingMeshCellSize
+    +TArray~UStaticMesh~ SmallSlabMeshes
+    +TArray~UStaticMesh~ LongSlabMeshes
+    +TArray~UStaticMesh~ BigSlabMeshes
+    +float PavingZOffset
+    +float PavingHeightJitter
+    +float PavingYawJitter
+    +float PavingTiltJitter
+    +FVector LampScale
+    +float LampZOffset
+    +FVector LampExtent
+    #OutputPinProperties()
+    #CreateElement()
+  }
+  class FPCGHexPlatformTilesElement {
+    +CanExecuteOnlyOnMainThread() true
+    +IsCacheable() false
+    #ExecuteInternal(Context) bool
+  }
+  class AMyHexPlatform {
+    +GetPavingSlabs()
+    +GetPathPlaza()
+    +GetPavingCellSize() float
+    -GenerateTileProps()
+    -OnTilePropsGenerated(Component)
+    -BreakTileProps(TileIndex, Mode)
+  }
+  class BP_MyHexPlatform {
+    <<Blueprint>>
+    HexTileProps2 runs PCG_HexTileProps3
+    PropBreakables maps slabs to GCs
+  }
+  class PCG_HexTileProps3 {
+    <<PCG graph>>
+    Paving_Spawn, mesh by attribute
+    Custom data TileIndex, SlabBendX, SlabBendY
+    Lamp point spawns the engine cube
+  }
+  class PathSlabMeshes {
+    <<Static Meshes>>
+    SM_PathSlab_1x1
+    SM_PathSlab_2x1
+    SM_PathSlab_2x2
+  }
+  class M_PathSlab {
+    <<Material>>
+    WPO Custom node bends the slab
+    MI_PathSlab
+  }
+  class PathSlabGCs {
+    <<Geometry Collections>>
+    GC_PathSlab_1x1
+    GC_PathSlab_2x1
+    GC_PathSlab_2x2
+  }
+  UPCGSettings <|-- UPCGHexPlatformTilesSettings
+  IPCGElement <|-- FPCGHexPlatformTilesElement
+  UPCGHexPlatformTilesSettings ..> FPCGHexPlatformTilesElement : CreateElement
+  FPCGHexPlatformTilesElement ..> AMyHexPlatform : reads stones and plaza
+  AMyHexPlatform <|-- BP_MyHexPlatform
+  BP_MyHexPlatform ..> PCG_HexTileProps3 : GenerateTileProps
+  PCG_HexTileProps3 ..> UPCGHexPlatformTilesSettings : Hex Platform Tile Scatter
+  PCG_HexTileProps3 ..> PathSlabMeshes : spawns
+  PathSlabMeshes ..> M_PathSlab : material
+  BP_MyHexPlatform ..> PathSlabGCs : BreakTileProps near the player
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `AMyHexPlatform` | `AActor`, replicated | `Source/Aura/Public/Actors/MyHexPlatform.h`, `Source/Aura/Private/Actors/MyHexPlatform.cpp` | Owns everything on this page. The server collects the start tiles; every machine walks the routes, lays the stones in `BuildPathPaving`, keeps them in `PavingSlabs` and `PathPlaza`, runs the prop graphs and breaks the stones with their tiles. Used as `BP_MyHexPlatform` and `BP_MyHexPlatformBottom`. |
+| `FHexPavingPatternSlab` | `USTRUCT(BlueprintType)` | `MyHexPlatform.h` | One stone of a pattern: `Cell` (X along the path, Y across it from its left edge) and `Size`, both in cells. |
+| `FHexPavingPattern` | `USTRUCT(BlueprintType)` | `MyHexPlatform.h` | One pattern copy, a list of `Slabs`. `PavingPatterns` holds three by default, set in the constructor. |
+| `FHexPavingSlab` | `USTRUCT(BlueprintType)` | `MyHexPlatform.h` | One laid stone, in actor space: location, yaw, size, scale, bend, tile, pattern and seed ([[#Steps and bends]]). Read with `GetPavingSlabs()`. |
+| `FHexPathPlaza` | `USTRUCT(BlueprintType)` | `MyHexPlatform.h` | The plaza that was laid, or `bValid` false. Read with `GetPathPlaza()`. |
+| `HexPaving` | namespace | `MyHexPlatform.cpp`, from line 3250 | Helpers only `BuildPathPaving` uses: the six hex `Directions`, `Hash` (every random choice), `WorldToHex`, `AssignPlazaSides` and the four working types below. |
+| `HexPaving::FRail` | plain struct | `MyHexPlatform.cpp` | A route's spline sampled 24 points a segment: points, distances, unwrapped headings and bounds per 16 segments, with the queries of [[#The rail]]. `BuildRail`, a lambda inside `BuildPathPaving`, makes one per route. |
+| `HexPaving::FStone` | plain struct | `MyHexPlatform.cpp` | A stone while it is being cut and clipped: `S0` to `S1` cm along the rail, lanes `V` to `V + H - 1`, and its `Pattern`. |
+| `HexPaving::FPlazaPlan` | plain struct | `MyHexPlatform.cpp` | One candidate plaza: side count, side length, turn `Alpha`, each route's side and cut-back points, and `WorstAngle`. `IsBetterThan` prefers a valid plan, then the smaller worst angle, and of two invalid plans the one with fewer sides. |
+| `HexPaving::FPlaza` | plain struct | `MyHexPlatform.cpp` | The chosen polygon: centre, side count, `Alpha`, side, apothem and side normals. `Depth` says how far inside a point is (lane clipping), `SideMiddle` and `CornerAngle` place the leads and the courses. |
+| `AMyHexBridge` | `AActor`, replicated | `Source/Aura/Public/Actors/MyHexBridge.h` | `BindToPlatforms` calls `RegisterPathBridge` on both end platforms on the server, so its end tiles become path start tiles. `IsCollapsingOrCollapsed` decides whether its start tile is kept when it is destroyed ([[Redo3 Hex Bridges]]). |
+| `UPCGHexPlatformTilesSettings` | `UPCGSettings` | `Source/Aura/Public/PCG/PCGHexPlatformTiles.h` | The Hex Platform Tile Scatter node. `5ccdfef` added the Paving and Lamp pins with the slab mesh lists, the jitter and the lamp settings ([[#PCG output and meshes]]). |
+| `FPCGHexPlatformTilesElement` | `IPCGElement` | `PCGHexPlatformTiles.h`, `Source/Aura/Private/PCG/PCGHexPlatformTiles.cpp` | Runs the node on the game thread, never cached. Reads `GetPavingSlabs`, `GetPavingCellSize` and `GetPathPlaza` from the platform that owns the PCG component and writes one point per stone and one for the lamp. |
+| `PCG_HexTileProps3` | PCG graph | `/Game/Assets/MyPlatform/PCGs/` | Runs on the platform's `HexTileProps2` component. Its `Paving_Spawn` spawner places the slabs and packs `TileIndex`, `SlabBendX` and `SlabBendY` into custom data 0 to 2; the lamp point spawns the engine cube. |
+| `SM_PathSlab_*`, `M_PathSlab`, `GC_PathSlab_*` | assets | `/Game/Assets/MyPlatform/Props/` | The three slab meshes, the material that bends them, and the Geometry Collections `BP_MyHexPlatform`'s `PropBreakables` maps them to. |
+
+`PackHexPathWord` is a static function. `PathBridges` holds weak pointers. `RetainedPathStarts` was a set of tiles in `7a6f01e` and became a map from tile to side in `5ccdfef`.
 
 ## Bridge routes
 
@@ -255,6 +593,7 @@ A layout preview of the stones along a bridge path (`paving_layout_preview.png`,
 
 ## How it changed
 
+- **2026-10-17** Before the paving: `6444429` and `7a6f01e` (Overlapping Geometry Collections) laid the bridge-to-centre walkways the stones follow, with `RegisterPathBridge`, the replicated `PathStartTiles`, `PathLayoutTiles` and `bPathFrozen` ([[Redo3 Hex Tile Props#Bridge paths and when the props generate]]).
 - **2026-10-25** Round 1, "Path Paving Patch", a diff against `8d98fd7` applied hunk by hunk on Talal's PC: `BuildBridgePaths` records routes, and `BuildPathPaving` fits a smoothed spline through each route, cuts it by bending, lays the three patterns and halves stones over a step. It added `FHexPavingPatternSlab`, `FHexPavingPattern`, `FHexPavingSlab`, the `HexPaving` namespace with `FRail`, the first paving settings, the Paving pin with its jitter settings and the debug draw.
 - **2026-10-25 to 10-30**: alongside the patches, the thread made the slab meshes, textures, `M_PathSlab` and `GC_PathSlab_*` in the editor on Talal's PC and added `Paving_Spawn` to `PCG_HexTileProps3` (the digest does not say which round each came in, apart from the bend, which is round 3).
 - **2026-10-25 to 10-26**: Talal paused the work for the ice-look thread, then on 2026-10-26 said "stop for now".
@@ -264,11 +603,50 @@ A layout preview of the stones along a bridge path (`paving_layout_preview.png`,
 - **2026-10-30** Round 4, "Paving Round 4 Patch" (`MyHexPlatform.cpp` only, 21 added, 3 removed): the spare plaza side, Talal's pick for bunched paths. Sharp swings went from 157 to 6 of 5,000 harness layouts, and memory and undefined-behaviour checks were clean on 5,354 layouts. The PIE test at 13:27 built cleanly in 85 s, all 47 platforms matched the offline layouts, and 4 plazas took a spare side (`BP_MyHexPlatform_C_2`, `C_7`, `BP_MyHexPlatformBottom_C_3` as a hexagon and `C_24` as a pentagon).
 - **2026-10-30**: two things were left as they were. Stones that look skewed on tight bends were judged not a bug (keystone taper plus the 1.5 degree yaw jitter), and keeping big stones off tight bends was offered and not taken up.
 - **2026-11-15** `5ccdfef` "Pave hex bridge paths with stone slabs and a centre plaza": the four rounds as one commit, with the slab meshes, material, textures, GCs and the updated `PCG_HexTileProps3`. It was made by the push thread on its branch `claude/project-thread-weyt5l` and reached redo3 from there. In the same batch, `b5ff0ef` declared and replicated `PathStartSides` and `7b295de` saved `BP_MyHexPlatform` with the slab GCs.
+- **2026-11-29** `738e235` (PR #23, the Burrower): `UnregisterPathBridge` keeps the start tile of a bridge that `IsCollapsingOrCollapsed`, not only of one whose end tile fell, so the stones to a bridge the Burrower collapsed whole stay. `BuildPathPaving` itself did not change.
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Pave bridge paths with stone patterns|Pave bridge paths with stone patterns]]: designed and wrote the paving and the plaza in four patch rounds, made the slab meshes, material and GCs, and tested each round offline and in PIE on Talal's PC.
-- [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: committed the paving from Talal's working copy as `5ccdfef` on 2026-11-15.
+Four threads, oldest first. One thread designed and wrote the paving; the others laid the walkways it follows, committed it, and changed when a walkway is kept. The first patch was written against `8d98fd7`, the commit of [[Redo3 Threads#Collapsing bridges|Collapsing bridges]], which did not touch the paving. The full record of each thread is on [[Redo3 Threads]].
+
+### Overlapping Geometry Collections
+
+2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]] · main page [[Redo3 Hex Tile Props]]
+
+- **For this page.** Built the bridge-to-centre walkways that the paving later covered. `6444429` added `RegisterPathBridge`, the walk from each bridge end tile to the centre (`PathDistance`, `PathDirection` on `FHexTileInfo`), the Path pin on the Hex Platform Tile Scatter node, and props generated `PropsBridgeWait` after `BeginPlay` and again when the bridges change.
+- **Made it deterministic.** `7a6f01e` laid the walk on `PathLayoutTiles`, a snapshot of the grid as built; made the start tiles server owned and replicated (`PathStartTiles`, `OnRep_PathStartTiles`); added the replicated `bPathFrozen`, set when the lead lands or collapsing starts; kept a fallen bridge's start tile in `RetainedPathStarts`; and never brings a pending generation forward. A review found 6 path logic bugs, all fixed in that commit, and a PIE re-test on 211 platforms passed.
+- **Why it matters here.** `BuildPathPaving` runs on the routes `BuildBridgePaths` records, from the same start tiles, so it inherits this determinism: every machine lays the same stones without sending them.
+
+### Pave bridge paths with stone patterns
+
+2026-10-25 to 2026-10-30 · no branch: four patches applied to Talal's working copy, committed later as `5ccdfef` · [[Redo3 Threads#Pave bridge paths with stone patterns|full thread record]]
+
+- **Asked.** 2026-10-25: turn the point locations from `BuildBridgePaths` into a spline, subdivide it where it bends, copy stone meshes along it in three pattern variations, and destroy each stone, or break it into a Geometry Collection, with the tile under it. 2026-10-29: meet in a square, pentagon or hexagon plaza in the middle, depending on how many paths arrive, with a lamp in the centre ("can put a cube for now"). Later the same day, after the first plaza test: "Yes, fix". 2026-10-30: Talal picked the spare-side option for bunched paths.
+- **Round 1 (2026-10-25).** [[Redo3 Artifact - Path Paving Patch]]: routes from `BuildBridgePaths`, the smoothed spline, bend cuts, the three patterns, the step split, `FHexPavingPatternSlab`, `FHexPavingPattern`, `FHexPavingSlab`, `FRail`, the first settings, the Paving pin with its jitter, and the debug draw.
+- **Assets (2026-10-25 to 10-30).** In the editor on Talal's PC: `SM_PathSlab_1x1`, `2x1` and `2x2` from FrozenNorse `SM_Tile_08`, `06` and `01`, stitched 1024 textures `T_PathSlab_BC` and `T_PathSlab_N`, `M_PathSlab` and `MI_PathSlab`, `GC_PathSlab_*` in `PropBreakables`, and `Paving_Spawn` in `PCG_HexTileProps3`.
+- **Paused.** On 2026-10-25 for the ice-look thread, and on 2026-10-26 "stop for now". It resumed on 2026-10-29 with the plaza request.
+- **Round 2 (2026-10-29).** [[Redo3 Artifact - Plaza Paving Patch]], 4 files, 1177 lines added and 207 removed: the plaza with `FPlaza`, `AssignPlazaSides`, rings, keystones and plinth, `FHexPathPlaza` and the Lamp pin; real bridge sides through `PathStartSides` and `GetPathStartSide`; lane clipping with `InCorridor`; `FStone`; lane stretches on bends; `TileAt`.
+- **Found.** The first plaza test showed only square plazas, wedge gaps on bends and small plazas on big platforms.
+- **Round 3 (2026-10-30).** [[Redo3 Artifact - Paving Round 3 Patch]], 425 lines added and 42 removed: stones that bend (`Bend`, `SlabBendX`, `SlabBendY` and the WPO Custom node in `M_PathSlab`), plazas that grow with the platform, a side of their own for routes that joined near the plaza (`FPlazaPlan`), pentagon and hexagon plazas, `Aura.PathPavingDebug`, and the lead turn fix.
+- **Round 4 (2026-10-30).** [[Redo3 Artifact - Paving Round 4 Patch]], `MyHexPlatform.cpp` only, 21 lines added and 3 removed: the spare plaza side.
+- **Tested.** Every round against an off-engine C++ harness that reads the debug file format. Tight turns went from 214 to 23 of 728, folded stones from 70 to 0, stones stretched over 1.5 times from 363 to 1, and enclosed gaps from 1,514 to 302. Round 4 took sharp swings from 157 to 6 of 5,000 layouts, with clean memory and undefined-behaviour checks on 5,354 layouts. The PIE test on 2026-10-30 at 13:27 built cleanly in 85 s; all 47 platforms matched the offline layouts, 25 had a plaza, 5,339 stones were laid, and 4 plazas took a spare side.
+- **Decided.** Stones that look skewed on tight bends are not a bug (keystone taper plus the 1.5 degree yaw jitter). Keeping big stones off tight bends was offered and not taken up.
+- **Problems.** The thread was rate-limited on 2026-10-29 and 10-30. Sleep stayed blocked on Talal's PC when it ended.
+- **Published.** The four patch pages and [[Redo3 Artifact - Bridge Path Paving in-game shots]]; files in [[Redo3 Files - Path Paving]].
+- **Left open.** The bowing paths on `C_7` and `C_2`, busy hexagon plazas, the cube lamp, and the two layout pages that were announced but never published ([[#Open items]]).
+
+### Push local changes to GitHub
+
+2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l` · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
+
+- **For this page.** Committed the four rounds, the slab meshes, material, textures, GCs and the updated `PCG_HexTileProps3` from Talal's working copy as `5ccdfef` "Pave hex bridge paths with stone slabs and a centre plaza", stamped 2026-11-15 14:18 like the other 30 topic commits of that push. In the same batch, `b5ff0ef` declared and replicated `PathStartSides` and `7b295de` saved `BP_MyHexPlatform` with the slab GCs. redo3 was fast-forwarded to the branch, so the paving reached redo3 that day.
+
+### Model, rig and export the burrower creature
+
+2026-11-05 to 2026-11-29 · PR #23, merged as `efceb90` · [[Redo3 Threads#Model, rig and export the burrower creature|full thread record]] · main page [[Redo3 Burrower]]
+
+- **For this page.** `738e235` changed `UnregisterPathBridge` to keep the start tile of any bridge that `IsCollapsingOrCollapsed`, not only one whose end tile fell. So when the Burrower collapses a bridge whole, the stones leading to it stay and nothing is laid again.
+- **Left open.** Its notes list a limit: a kept start tile that gets a new bridge from another side still leads out towards the old bridge ([[Redo3 Hex Bridges#Whole-bridge collapse on a Burrower touch]]).
 
 ## Artifacts and files
 
@@ -302,6 +680,7 @@ A layout preview of the stones along a bridge path (`paving_layout_preview.png`,
 - The "Paving Layouts" and "Paving Layouts Round 4" pages were announced in the thread but never published.
 - Keeping big stones off tight bends was offered and not taken up.
 - Sleep was left blocked on Talal's PC when the thread stopped.
+- A kept start tile that later gets a new bridge from another side still leads its paving out towards the old bridge (listed in the Burrower thread's notes, see [[Redo3 Hex Bridges#Whole-bridge collapse on a Burrower touch]]).
 
 ## Related
 
@@ -312,6 +691,6 @@ A layout preview of the stones along a bridge path (`paving_layout_preview.png`,
 - [[Redo3 Hex Pillars and Breaking]]: how tiles collapse and break.
 - [[Redo3 Hex Look and Atmosphere]]: the path snow that reads pillar custom data 4, and the atmosphere graphs.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].
-- Talal's notes: [[StoneBridge]] (his stone bridge reference images, 2026-10-13) and [[PlatformRefs]] (platform and prop layout reference images).
+- Talal's notes: [[StoneBridge]] (stone bridge reference images, 2026-10-13) and [[PlatformRefs]] (platform and prop layout reference images).
 
 [[Redo3 Hex Bridges]] ← → [[Redo3 Hex Tile Props]]

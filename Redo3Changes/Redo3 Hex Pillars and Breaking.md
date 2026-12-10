@@ -6,7 +6,7 @@ AuraRedo3 · redo3 · fa6ad2f..2398005 · 2026-10-18 to 2026-11-22
 
 Every hex platform is one instanced static mesh of pillars, `HexPillarsISM` on `AMyHexPlatform`. Top-chain platforms use `HexPillar` with a height per tile; bottom-chain platforms (`BP_MyHexPlatformBottom`) use one tall rock pillar, `SM_HexRockPillar`, at one height for every tile. When a tile collapses, every machine removes its instance. Near the local player (50 m) the pillar is replaced by a Geometry Collection that `UMyHexPillarBreakSubsystem` spawns, crumbles and removes under one world-wide budget: one of three height-matched GCs on top platforms, `GC_HexRockPillar_H100` on bottom ones. Between 50 and 200 m a tile adds a baked far-break instance to a shared ISM instead (once a far-break mesh is set), and further out it just vanishes. Without a GC set, a tile still falls the old way, as a skeletal mesh playing a baked rigid body animation.
 
-In order: on 2026-10-18 Talal's own `M_Pillar1` changes, the pillar meshes and a second pillar material, `M_Pillar2`, were committed from his working copy. On 2026-10-20 he asked to "rotate each instance so that it faces the +X axis out and -X to the center of the platform", and that only tiles near the locally controlled player play their break. On 2026-10-24 he asked whether LODs or switching instances off was better, then for the bottom chain to use `HexPillarBottom`, LODs on all meshes and top pillars that break into Geometry Collections instead of the skeletal animation. On 2026-10-25 he asked for an ISM path for tiles further than 50 m that sends each instance's activation time and speed, so he can play a baked vertex animation. From 2026-10-31 he asked for a stylised cliff pillar from his reference, which became three small pillar meshes and then a 173 x 200 x 1000 hex rock pillar with an ice top, edge snow and glacier sides from an ArtStation material. On 2026-11-15: "make gcs and activate for the bottom pillars as well, for Hexplatforms". On 2026-11-22 he asked for platforms to start collapsing behind the leader's platform, for all platforms at the same distance to start together and "finish all their tiles also at the same time", and for the collapse to speed up further back on an eased curve.
+In order: on 2026-10-18 Talal's own `M_Pillar1` changes, the pillar meshes and a second pillar material, `M_Pillar2`, were committed from Talal's working copy. On 2026-10-20 Talal asked to "rotate each instance so that it faces the +X axis out and -X to the center of the platform", and that only tiles near the locally controlled player play their break. On 2026-10-24 Talal asked whether LODs or switching instances off was better, then for the bottom chain to use `HexPillarBottom`, LODs on all meshes and top pillars that break into Geometry Collections instead of the skeletal animation. On 2026-10-25 Talal asked for an ISM path for tiles further than 50 m that sends each instance's activation time and speed, so a baked vertex animation can play there. From 2026-10-31 the ask was a stylised cliff pillar from Talal's reference, which became three small pillar meshes and then a 173 x 200 x 1000 hex rock pillar with an ice top, edge snow and glacier sides from an ArtStation material. On 2026-11-15: "make gcs and activate for the bottom pillars as well, for Hexplatforms". On 2026-11-22 Talal asked for platforms to start collapsing behind the leader's platform, for all platforms at the same distance to start together and "finish all their tiles also at the same time", and for the collapse to speed up further back on an eased curve.
 
 State now (origin/redo3): all of it shipped. Most of the work was done on Talal's PC between 2026-10-20 and 2026-11-05 and reached git in the push thread's 2026-11-15 14:18 batch (`3d05747`, `613707b`, `b5ff0ef`, `fa0ee5e`, `7b295de`), so those commit dates are not the work dates. The bottom pillar GC came the same day as PR #5 (`005aca9`, `3e4c700`, `37fe470`, merged as `25efc1e`), and the glacier textures last (`1e23b9d`). PR #15 (`f98d37d`, `2398005`, merged as `7e9b39b` on 2026-11-23) changed when the tiles fall: only platforms behind the lead's platform collapse, and each takes one duration whatever its size, 60 s right behind the lead easing to 20 s far behind ([[#Collapse order and timing]]). Pillar breaks are local and cosmetic: only the collapse (`ActivatedTiles`) replicates, and a dedicated server spawns nothing. The far breaks still need Talal's baked meshes. Meshes, materials and GCs are binary, so their detail here comes from the commit messages and the thread notes.
 
@@ -15,62 +15,140 @@ State now (origin/redo3): all of it shipped. Most of the work was done on Talal'
 ```mermaid
 mindmap
   root((Hex Pillars and Breaking))
-    Collapse order
-      CollapseStartBehindLead
-      UpdateCollapse
-      Same duration for every size
-      Sixty s near to twenty s far behind
-      Chain length from tile count
-      Start platform
+    When tiles fall
+      UpdatePlayerRanking on the server
+      ActivatePlatformsUpTo behind the lead
+      NotifyLeadLanded stamps LeadLandedTime
+      Start platform waits for the lead to leave
+      TryStartCollapsing needs bridges too
+      StartCollapsing, UpdateCollapse timer
+      ActivateChain, ActivateHex
+    Collapse timing
+      CollapseStartBehindLead 1 cm
+      60 s near the lead
+      20 s far behind
+      Eased speed, exponent 2 or a curve
+      About 12 chains per platform
+      Last chain exactly at the end
+      Same finish for every size
+      Rotor tiles count as reserved
+    One tile breaking
+      ActivateHexLocal copies the instance
+      RemoveHexInstance
+      Distance to the local player
+      OnHexTileActivated broadcast
+      GC within 50 m
+      Far break within 200 m
+      Nothing further out
+    Server and clients
+      ActivatedTiles replicates
+      Pieces local and cosmetic
+      No subsystem on a dedicated server
+      Late joiners get no pieces
     Pillar grid
-      HexPillarsISM
-      HexPillar top tiles
-      SM_HexRockPillar bottom tiles
+      One HexPillarsISM
+      HexPillar on top platforms
+      SM_HexRockPillar on bottom platforms
+      Heights from Perlin noise
+      Turned so +X faces out
       Five custom data floats
-      Turned to face outward
-      BP_MyHexPlatformBottom
+      Packed edge and path words
     Materials
-      M_Pillar1
-      M_Pillar2
-      M_Pillar2_GC
+      M_Pillar1 edge mask
+      M_Pillar2 with ink and snow
+      M_Pillar2_GC without WPO
       M_SmallPillarLines
-      Glacier ice textures
-    Small pillars
-      Chisel Columns Sculpt
+      Glacier ice sides
+    Small and rock pillars
+      Chisel, Columns, Sculpt
       Baked line masks
-      Blender sources
+      SM_HexRockPillar 173 x 200 x 1000
+      Ice top, snow drifts, fog fade
     Break subsystem
       UMyHexPillarBreakSubsystem
-      QueueBreak and budget
+      FHexPillarBreakSettings
+      MaxActive 64, 2 spawns a frame
       Recycle resting pillars
+      Custom primitive data copy
       Crumble through open sides
       Kept out of Lumen
+      Precached PSOs
     Top pillar GCs
-      GC_HexPillar_H030
-      GC_HexPillar_H070
-      GC_HexPillar_H160
-      Nearest height ratio
-      bExactTopPillarHeight
+      H030, H070, H160 variants
+      Nearest height ratio in log space
+      Exact height by Z scale
+      Cut from the closed source model
+      Set on the Blueprint, not the constructor
     Bottom pillar GC
       GC_HexRockPillar_H100
-      Custom primitive data copy
-      Shared budget
+      19 pieces
+      M_SmallPillarLines_GC
+      Shares the top budget
       PR 5
     Far breaks
       FHexFarBreakMesh
-      World wide ISM pools
+      One ISM pool per mesh
+      Time and speed in custom data
       MF_HexFarBreakFrame
-      FarBreakMaxActive
-    Fallback
-      HexPillarRbd skeletal mesh
-      RbdAnimSeq
+      FarBreakMaxActive 512
+      Placeholder material
+      USD export for Houdini
+    Skeletal fallback
+      HexPillarRbd plays RbdAnimSeq
       GetPillarAnimRate
+      Bottom slots empty, tile vanishes
     Cost
-      Optimisation pass
-      LODs and Nanite fallbacks
+      Optimisation pass halved GPU time
+      Pillar LODs and Nanite fallbacks
+      WPO velocity off
       Draw distances
-      CPU profile
-      Distance gate
+      CPU profile of debris and falls
+      Lumen recapture spikes
+    Debug
+      Aura.BreakTopPlatform
+      Aura.PillarBreakStats
+      Aura.PillarBreak.Lumen
+    Other callers
+      Burrower ActivateTilesInWorldBox
+      CouldWorldBoxTouchTiles
+    Classes
+      AMyHexPlatform
+      AMyGameState
+      UMyHexPillarBreakSubsystem
+      FHexPillarBreakSettings, FHexPillarGCVariant
+      FHexFarBreakMesh
+      UGeometryCollectionComponent pieces
+      USkeletalMeshComponent fallback
+      ABurrowerCharacter
+    Threads
+      Rocks and ruins on hex tiles
+      Unpushed commits count
+      CPU profile during play
+      Break effects only near the player
+      Hex grid instances face outward
+      Collapsing bridges
+      Add far-break ISMs for distant tiles
+      Fix and extend the hex ink lines
+      Optimize the hex atmosphere effects
+      Build material from ArtStation reference
+      Model, rig and export the burrower creature
+      Make hex platform bottom pillars breakable
+      Overlapping Geometry Collections
+      Push local changes to GitHub
+      Tune platform collapse and build order
+    Gotchas
+      Constructor loads lose Dataflow nodes
+      GC materials need custom primitive data
+      WPO tears GC pieces apart
+      Range flags only valid in the broadcast
+      Collapse time per platform, not per tile
+    Open items
+      Far-break meshes not made
+      Bottom GC break not checked in PIE
+      M_Pillar1 seams at tile borders
+      Fog fade length wrong on the rock pillar
+      Open-side bits never rewritten
+      New collapse settings only C++ defaults
 ```
 
 ## How it works
@@ -94,7 +172,7 @@ flowchart TD
   UC -- "HexMap empty" --> STOP["Timer cleared"]
 ```
 
-1. `AMyGameState::UpdatePlayerRanking` (server) ranks the players by the `SplineDistance` of the platform each last landed on ([[Redo3 Hex Path and Ranking#Player ranking]]) and calls `ActivatePlatformsUpTo(lead platform distance - CollapseStartBehindLead)`. With `CollapseStartBehindLead` at 1 cm every platform behind the lead's platform is activated, while the lead's own platform and the ring platforms that share its distance wait until he moves on. `ActivatedSplineDistance` never goes down.
+1. `AMyGameState::UpdatePlayerRanking` (server) ranks the players by the `SplineDistance` of the platform each last landed on ([[Redo3 Hex Path and Ranking#Player ranking]]) and calls `ActivatePlatformsUpTo(lead platform distance - CollapseStartBehindLead)`. With `CollapseStartBehindLead` at 1 cm every platform behind the lead's platform is activated, while the lead's own platform and the ring platforms that share its distance wait until the lead moves on. `ActivatedSplineDistance` never goes down.
 2. Every platform at or below that distance gets `NotifyLeadLanded` in the same moment: it latches `bLeadLanded`, stamps `LeadLandedTime` and freezes the bridge path. A platform that spawns later finds itself behind `GetActivatedSplineDistance()` in `TryStartCollapsing` and latches the same way.
 3. The start platform placed in the level has no `SplineDistance`. `UpdateLeadState` (every `LeadCheckInterval`, 0.1 s) sets `bPlayersVisited` once any player stands on it and calls `NotifyLeadLanded` once the lead stands on another `AMyHexPlatform`, so it never collapses under the lead.
 4. `TryStartCollapsing` calls `StartCollapsing` once `bBridgesReady` is set as well (with `bCollapseOnlyWhenLeadLands` off, on `bBridgesReady` alone). The gate is on [[Redo3 Hex Path and Ranking#The collapse gate]].
@@ -155,6 +233,193 @@ sequenceDiagram
 - Every machine makes its own pieces from its own copy of the collapse, so the pieces differ between machines. They are cosmetic: by default they do not block pawns or traces.
 - A client that receives a platform after tiles fell removes them in `BeginPlay` with `ApplyActivatedTiles(false)`: no pieces, no far breaks.
 
+## Class structure
+
+The tiles live in `AMyHexPlatform`, which builds the pillar grid, runs its own collapse on the server and plays each break on every machine. `AMyGameState` decides which platforms may collapse, and `UMyHexPillarBreakSubsystem` spawns and retires the pillar pieces and the far breaks for the whole world. The diagram shows the code as it is on redo3 at `9085161`; the prop and paving members of the platform are on [[Redo3 Hex Tile Props#Class structure]] and [[Redo3 Path Paving#Class structure]].
+
+```mermaid
+classDiagram
+  class AActor
+  class AGameStateBase
+  class UTickableWorldSubsystem
+  class AMyGameState {
+    #FMyPlayerRanking PlayerRanking
+    #float CollapseStartBehindLead
+    -float ActivatedSplineDistance
+    +UpdatePlayerRanking()
+    +GetActivatedSplineDistance() float
+    +GetLeadSplineDistance() float
+    -ActivatePlatformsUpTo(MaxDistance)
+  }
+  class AMyHexPlatform {
+    #UInstancedStaticMeshComponent HexPillarsISM
+    #UStaticMesh HexPillarStaticMesh
+    #UStaticMesh HexPillarBottomStaticMesh
+    #bool bIsBottomPlatform
+    #float HexPillarBottomScaleZ
+    #USkeletalMesh HexPillarSkeletalMesh
+    #UAnimSequence RbdAnimSeq
+    #USkeletalMesh HexPillarBottomSkeletalMesh
+    #UAnimSequence BottomRbdAnimSeq
+    #UGeometryCollection TopPillarGeometryCollection
+    #TArray~FHexPillarGCVariant~ TopPillarHeightVariants
+    #bool bUseTopPillarHeightVariants
+    #bool bExactTopPillarHeight
+    #UGeometryCollection BottomPillarGeometryCollection
+    #FHexPillarBreakSettings TopPillarBreak
+    #FHexPillarBreakSettings BottomPillarBreak
+    #FHexFarBreakMesh FarTopPillar
+    #FHexFarBreakMesh FarBottomPillar
+    #float PlatformMaxDrawDistance
+    #float BreakEffectsMaxDistance
+    #float FarBreakMaxDistance
+    #int32 FarBreakMaxActive
+    #float CollapseDurationNearLead
+    #float CollapseDurationFarBehind
+    #float CollapseEaseStartDistance
+    #float CollapseFarBehindDistance
+    #float CollapseEaseExponent
+    #UCurveFloat CollapseSpeedCurve
+    #int32 CollapseChainsPerPlatform
+    #int32 CollapseMinChainLength
+    #int32 CollapseMaxChainLength
+    #float CollapseTileStep
+    #float FirstCollapseDelay
+    #float CollapseUpdateInterval
+    #bool bCollapseOnlyWhenLeadLands
+    #TMap~FIntVector, int32~ HexMap
+    #TArray~FIntVector~ ActivatedTiles
+    #TSet~FIntVector~ PendingActivationTiles
+    #TSet~FIntVector~ LocalActivatedTiles
+    -bool bBridgesReady
+    -bool bLeadLanded
+    -double LeadLandedTime
+    -float CollapseProgress
+    -int32 CollapseTotalTiles
+    -int32 CollapseChainLength
+    -bool bPlayersVisited
+    +StartCollapsing()
+    +NotifyBridgesReady()
+    +NotifyLeadLanded()
+    +IsTileCollapsed(Coord) bool
+    +DebugBreakTiles(NumChains)
+    +ActivateTilesInWorldBox(BoxToWorld, BoxExtent) int32
+    +CouldWorldBoxTouchTiles(BoxToWorld, BoxExtent) bool
+    +RefreshSentinelObstacle()
+    #BuildHexGrid()
+    #GetTileMesh() UStaticMesh
+    #OnRep_ActivatedTiles()
+    #ApplyActivatedTiles(bPlayEffect)
+    #ActivateRandomChain(Length) int32
+    #GenerateChain(Length, StartHex)
+    #CountFreeTiles() int32
+    #ActivateChain(Chain)
+    #ActivateHex(Coord)
+    #ActivateHexLocal(Coord, bPlayEffect)
+    #RemoveHexInstance(Coord) bool
+    #SpawnAnimatedPillar(Coord)
+    #GetPillarAnimRate(PillarScaleZ) float
+    #GetTopPillarCollection(InstanceTransform, OutSpawnTransform)
+    #GetPillarCollection(InstanceTransform, OutSpawnTransform)
+    #GetPillarBreakSettings() FHexPillarBreakSettings
+    -TryStartCollapsing()
+    -UpdateCollapse()
+    -GetCollapseDuration() float
+    -GetCollapseSpeedAlpha() float
+    -GetCollapseChainLength(TotalTiles) int32
+    -UpdateLeadState()
+    -PlayFarBreak(Far, WorldTransform, Speed)
+  }
+  class FHexPillarBreakSettings {
+    <<USTRUCT>>
+    +int32 MaxActive
+    +int32 MaxSpawnsPerFrame
+    +float MaxQueueTime
+    +float MinAgeToRecycle
+    +bool bMatchTilePropLifeSpan
+    +float LifeSpan
+    +bool bAssetRemoval
+    +float CrumbleDelay
+    +FVector InitialVelocity
+    +float PieceSpreadSpeed
+    +float PieceVerticalJitter
+    +float PieceMaxSpin
+    +bool bBlocksPawns
+    +bool bCastShadow
+    +bool bAffectLumen
+  }
+  class FHexPillarGCVariant {
+    <<USTRUCT>>
+    +UGeometryCollection Collection
+    +float HeightRatio
+  }
+  class FHexFarBreakMesh {
+    <<USTRUCT>>
+    +UStaticMesh Mesh
+    +UMaterialInterface Material
+    +float Length
+    +bool bCastShadow
+    +bool bWPOWritesVelocity
+  }
+  class UMyHexPillarBreakSubsystem {
+    +QueueBreak(Platform, Collection, WorldTransform, OpenSides, Settings, LengthScale, RemoveAfter, CustomPrimitiveData)
+    +PrecacheCollection(Platform, Collection)
+    +AddFarBreak(Far, WorldTransform, Speed, MaxActive) bool
+    +PrewarmFarBreak(Far)
+    +LogStats()
+    +Tick(DeltaTime)
+    -ProcessQueue()
+    -SpawnBreak(Break) UGeometryCollectionComponent
+    -Crumble(Break)
+    -IsResting(Break) bool
+    -Retire(Break, Reason)
+    -TArray~FPendingBreak~ Queue
+    -TArray~FActiveBreak~ Active
+    -TMap FarPools
+    -AActor FarBreakActor
+  }
+  class UGeometryCollectionComponent {
+    <<engine>>
+    One per breaking pillar, transient
+  }
+  class USkeletalMeshComponent {
+    <<engine>>
+    Fallback fall, RbdAnimSeq
+  }
+  class ABurrowerCharacter {
+    #UBoxComponent RotorBox
+    +GetRotorBox() UBoxComponent
+  }
+  class AMyHexBridge
+  AActor <|-- AMyHexPlatform
+  AGameStateBase <|-- AMyGameState
+  UTickableWorldSubsystem <|-- UMyHexPillarBreakSubsystem
+  AMyGameState ..> AMyHexPlatform : NotifyLeadLanded behind the lead
+  AMyHexPlatform *-- FHexPillarBreakSettings : TopPillarBreak, BottomPillarBreak
+  AMyHexPlatform "1" *-- "3" FHexPillarGCVariant : TopPillarHeightVariants
+  AMyHexPlatform *-- FHexFarBreakMesh : FarTopPillar, FarBottomPillar
+  AMyHexPlatform ..> UMyHexPillarBreakSubsystem : QueueBreak, AddFarBreak
+  UMyHexPillarBreakSubsystem "1" o-- "many" UGeometryCollectionComponent : spawns and retires
+  AMyHexPlatform "1" o-- "many" USkeletalMeshComponent : ActiveAnimatedPillars
+  ABurrowerCharacter ..> AMyHexPlatform : ActivateTilesInWorldBox
+  AMyHexPlatform ..> AMyHexBridge : OnHexTileActivated
+```
+
+| Class | Built on | File | What it does here |
+|---|---|---|---|
+| `AMyHexPlatform` | `AActor`, replicated, `bAlwaysRelevant` | `Source/Aura/Public/Actors/MyHexPlatform.h`, `Source/Aura/Private/Actors/MyHexPlatform.cpp` | Builds the pillar grid on every machine, runs the collapse schedule on the server, replicates `ActivatedTiles`, and on every machine removes each fallen instance and picks a GC, a far break, the skeletal fall or nothing. Settings in "Hex Platform\|Assets", "Hex Platform\|Collapse", "Hex Platform\|Optimization" and "Hex Platform\|Far Break". |
+| `AMyGameState` | `AGameStateBase` | `Source/Aura/Public/MyGameState.h` | Ranks the players and, through `ActivatePlatformsUpTo`, activates every platform more than `CollapseStartBehindLead` behind the lead's platform. `ActivatedSplineDistance` never goes down. |
+| `UMyHexPillarBreakSubsystem` | `UTickableWorldSubsystem` | `Source/Aura/Public/Actors/MyHexPillarBreakSubsystem.h` | Game and PIE worlds only, never on a dedicated server. Queues breaks under one world-wide budget, spawns each pillar as a transient `UGeometryCollectionComponent`, crumbles it, pushes the pieces out of the open sides and retires it; owns the far-break ISM pools on one hidden actor. Internal structs: `FPendingBreak`, `FActiveBreak`, `FPiece`, `FFarPool`. |
+| `FHexPillarBreakSettings` | `USTRUCT` | `MyHexPillarBreakSubsystem.h` | The budget and look of a pillar break ([[#The pillar break subsystem]]), as `TopPillarBreak` and `BottomPillarBreak`. |
+| `FHexPillarGCVariant` | `USTRUCT` | `MyHexPillarBreakSubsystem.h` | One top pillar GC and the height ratio (Z over XY) it was cut at. |
+| `FHexFarBreakMesh` | `USTRUCT` | `MyHexPillarBreakSubsystem.h` | A baked far-break mesh, its material and length ([[#Far breaks]]). |
+| `UGeometryCollectionComponent` | engine | `GeometryCollectionEngine` | One per breaking pillar near the local player, owned by the platform, never replicated. |
+| `USkeletalMeshComponent` | engine | | The old fall: `HexPillarRbd` playing `RbdAnimSeq`, now only used when no GC is set. |
+| `ABurrowerCharacter` | `AMyEnemyChar` | `Source/Aura/Public/Burrower/BurrowerCharacter.h` | Its rotor box calls `ActivateTilesInWorldBox` on the server ([[#Other callers]], [[Redo3 Burrower]]). |
+| `BP_MyHexPlatform`, `BP_MyHexPlatformBottom` | Blueprints of `AMyHexPlatform` | `/Game/Assets/MyPlatform/` | Set the meshes, the three top GC variants, the bottom GC, the break settings and the draw distances. The bottom Blueprint sets `bIsBottomPlatform`. |
+
+`GetPillarAnimRate` is static. `ActiveAnimatedPillars` holds the skeletal falls still playing. `AMyHexBridge` is one of the listeners of `OnHexTileActivated`; the others are the platform's own prop code and `UMyHexMinimapSubsystem`.
+
 ## Collapse order and timing
 
 PR #15 (2026-11-22) replaced the chain-interval timing described in [[Redo3 Hex Path and Ranking#Collapse timing]]: a chain of 15 tiles every 5 s at the lead down to every 1.5 s far behind, and small platforms gone in one chain after 20 s. Now every platform takes one duration from its first chain to its last tile, whatever its size, so platforms activated together at the same `SplineDistance` start together and lose their last tile together; a small one just drops single tiles more slowly.
@@ -201,7 +466,7 @@ All on `AMyHexPlatform` in the category "Hex Platform|Collapse" and used on the 
 ### Tests
 
 - An independent review of `f98d37d` found four bugs, all fixed in `2398005`: big platforms finished 3 to 5 s before small ones at the same distance, a one-tile platform lost its tile at once, the level start platform never collapsed, and the props scheduler could give one platform two slots ([[Redo3 Hex Tile Props#The tile props scheduler]]). After the fix all sizes finished within 0.4 s of each other in simulation.
-- A Play test that finished on 2026-11-23 01:51 passed: the leader's platform holds while he stands on it, platforms at the same distance lose their last tile within 0.5 s of each other, platforms further back go faster, the start platform collapses, and no new warnings appeared.
+- A Play test that finished on 2026-11-23 01:51 passed: the leader's platform holds while the leader stands on it, platforms at the same distance lose their last tile within 0.5 s of each other, platforms further back go faster, the start platform collapses, and no new warnings appeared.
 
 ## The pillar grid
 
@@ -234,7 +499,7 @@ All on `AMyHexPlatform` in the category "Hex Platform|Collapse" and used on the 
 `M_Pillar1` with the ice look on the hex pillars, a Simulate capture from 2026-10-21 (`pillar_ice.png`).
 
 - **`M_Pillar2`.** Since `cf4ec00` `HexPillar` uses `MI_Pillar2_V2_1`, an instance of it ("with Nanite", says that commit). `fa0ee5e` gave it the ink outline, the snow and `FogFadeBelow`; on 2026-11-05 the top snow was rebuilt in it as a WPO mound capped at 50 cm ([[Redo3 Artifact - Top Snow Build-up v3]]).
-- **`M_Pillar2_GC` (`613707b`).** `M_Pillar2` without the WPO node, with Geometry Collection usage. The WPO pushed vertices up to 14 cm along the normal and tore the cut edges of the GC pieces apart; Talal removed the WPO himself on 2026-10-25 but closed without saving, so the copy was made. Its ink divides z by the GC's height ratio and treats every side as open. The instances are `MI_Pillar2_GC_H030_V2_1`, `_H070_V2_1` and `_H160_V2_1`.
+- **`M_Pillar2_GC` (`613707b`).** `M_Pillar2` without the WPO node, with Geometry Collection usage. The WPO pushed vertices up to 14 cm along the normal and tore the cut edges of the GC pieces apart; Talal removed the WPO by hand on 2026-10-25 but closed without saving, so the copy was made. Its ink divides z by the GC's height ratio and treats every side as open. The instances are `MI_Pillar2_GC_H030_V2_1`, `_H070_V2_1` and `_H160_V2_1`.
 - **`M_SmallPillarLines`** is the bottom pillars' material ([[#Bottom pillars and the small pillars]]).
 - The ink and the snow are explained on [[Redo3 Hex Look and Atmosphere]] and in [[Redo3 Artifact - Ink lines in the hex pillar materials]].
 
@@ -242,7 +507,7 @@ All on `AMyHexPlatform` in the category "Hex Platform|Collapse" and used on the 
 
 ### The small pillars
 
-The "Build material from ArtStation reference" thread started on 2026-10-31 from Talal's reference cliff and a flat hexagon top. In Blender (`/mnt/new_partition/BlenderProjects/StylizedCliffPillar`) it made three variants: A Chisel, B Columns (the judged winner at 7.0) and C Sculpt. Talal kept all three and straightened A and C himself.
+The "Build material from ArtStation reference" thread started on 2026-10-31 from Talal's reference cliff and a flat hexagon top. In Blender (`/mnt/new_partition/BlenderProjects/StylizedCliffPillar`) it made three variants: A Chisel, B Columns (the judged winner at 7.0) and C Sculpt. Talal kept all three and straightened A and C by hand.
 
 ![[redo3_final_all_v3.jpg]]
 
@@ -328,7 +593,7 @@ Glacier ice on the rock pillar sides (`glacier1_sheet.png`).
 
 ## Bottom pillar Geometry Collection
 
-Talal asked on 2026-11-15 in "Make hex platform bottom pillars breakable", which handed the work to "Overlapping Geometry Collections". That thread waited until the push thread had pushed his local work (up to `32a308e`, with the top pillar break in `613707b`), then opened PR #5 on `claude/project-thread-2426yz`.
+Talal asked on 2026-11-15 in "Make hex platform bottom pillars breakable", which handed the work to "Overlapping Geometry Collections". That thread waited until the push thread had pushed Talal's local work (up to `32a308e`, with the top pillar break in `613707b`), then opened PR #5 on `claude/project-thread-2426yz`.
 
 - **`005aca9` (C++).** `GetPillarCollection` returns `BottomPillarGeometryCollection` at the instance's exact transform on bottom platforms (one uniform scale on every bottom tile) and `GetTopPillarCollection` on top ones. `BottomPillarBreak` has its own look and shares the top budget. `BeginPlay` precaches the bottom GC. `ActivateHexLocal` copies the tile's custom data to the GC as custom primitive data at the same indices, so a GC material can keep the tile's snow, rim ink and glacier patch. Without a GC, bottom tiles fall with the bottom skeletal assets, or disappear as before.
 - **`3e4c700` (assets).** `GC_HexRockPillar_H100` (`geo/GC/Pillar`), fractured from the closed source model of `SM_HexRockPillar` simplified without attributes to 12k triangles (`geo/GC/GCSource/HexRockPillar_Src_H100`): UniformFracture with 18 to 22 sites and seed 6100 gave 19 pieces and 41,932 triangles, with box implicits at 15%, Nanite off, no removal, and collision set before regenerating. `M_SmallPillarLines_GC` is a copy of `M_SmallPillarLines` with Geometry Collection usage and tessellation off, where every per-instance custom data node defaults from custom primitive data at the same index (`GC_TileCD1`, `2`, `3` = CPD 1, 2, 3, defaults 0, 0, 63). `MI_SmallPillar_HexRock_GC` is `MI_SmallPillar_HexRock` reparented to it. `BP_MyHexPlatform` sets `BottomPillarGeometryCollection` with `BottomPillarBreak` at defaults, and `BP_MyHexPlatformBottom` was resaved.
@@ -405,13 +670,13 @@ The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldB
 - `bBreakingTileInEffectsRange` and `bBreakingTileFar` are only valid during the `OnHexTileActivated` broadcast.
 - The budget is read from each queued break, so the header asks to keep `TopPillarBreak`'s budget the same on every platform class.
 - The GC pieces are cosmetic and differ per machine; nothing may depend on where they land.
-- The lead's own platform does not collapse while he is on it: it is only activated once his platform distance is more than `CollapseStartBehindLead` ahead of it. Tiles vanishing under a player right after landing are the Burrower's rotor, not the collapse (the collapse thread's answer to Talal).
+- The lead's own platform does not collapse while the lead is on it: it is only activated once the lead's platform distance is more than `CollapseStartBehindLead` ahead of it. Tiles vanishing under a player right after landing are the Burrower's rotor, not the collapse (the collapse thread's answer to Talal).
 - The collapse duration is per platform, not per tile: a small platform drops single tiles slowly and a big one chains of up to 15, and both finish together.
 
 ## How it changed
 
 - **2026-10-16** `808d60c` (context): the `M_Pillar1` edge mask, with its backup `M_Pillar1_BeforeEdgeMask`.
-- **2026-10-18** `fa6ad2f`: Talal's `M_Pillar1` changes with `M_Pillar1Backup`, `HexPillar` and `HexPillarRbd` updates, and `M_Pillar2`. Committed from his working copy by the "Unpushed commits count" thread.
+- **2026-10-18** `fa6ad2f`: Talal's `M_Pillar1` changes with `M_Pillar1Backup`, `HexPillar` and `HexPillarRbd` updates, and `M_Pillar2`. Committed from Talal's working copy by the "Unpushed commits count" thread.
 - **2026-10-20** `6a10353`: every pillar turned so +X faces away from the centre, with the open-side bits in custom data 3 turned into the pillar's frame and the tile infos kept in actor space. Compiled and hot reloaded on Talal's PC, committed on `claude/project-thread-er95f6`, merged into redo3 as `69cdf95` on 2026-11-15 10:23. It left the `M_Pillar1` top texture seams open.
 - **2026-10-20**: the CPU profile, and the distance gate `BreakEffectsMaxDistance` in `ActivateHexLocal` (in git in `b5ff0ef`).
 - **2026-10-23**: the second profile and the Vulkan workaround (in git as `e5d0fec` in the 2026-11-15 batch).
@@ -432,21 +697,120 @@ The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldB
 
 ## Threads that worked on it
 
-- [[Redo3 Threads#Unpushed commits count|Unpushed commits count]]: committed `M_Pillar1`, the pillar meshes and `M_Pillar2` (`fa6ad2f`).
-- [[Redo3 Threads#Hex grid instances face outward|Hex grid instances face outward]]: turned every pillar outward (`6a10353`) and raised the `M_Pillar1` seam question.
-- [[Redo3 Threads#Break effects only near the player|Break effects only near the player]]: added `BreakEffectsMaxDistance` and the local-player distance check.
-- [[Redo3 Threads#CPU profile during play|CPU profile during play]]: profiled PIE and measured the falling pillar and debris costs.
-- [[Redo3 Threads#Add far-break ISMs for distant tiles|Add far-break ISMs for distant tiles]]: the LOD answer, the optimisation pass, the bottom chain, the top pillar GCs and the break subsystem, and the far breaks.
-- [[Redo3 Threads#Fix and extend the hex ink lines|Fix and extend the hex ink lines]]: the ink in `M_Pillar2`, `M_Pillar2_GC` and on the bottom pillar sides.
-- [[Redo3 Threads#Optimize the hex atmosphere effects|Optimize the hex atmosphere effects]]: faded the bottom pillars into the fog.
-- [[Redo3 Threads#Build material from ArtStation reference|Build material from ArtStation reference]]: the small pillars, `SM_HexRockPillar`, `M_SmallPillarLines`, the packed custom data, the glacier textures and the top snow.
-- [[Redo3 Threads#Make hex platform bottom pillars breakable|Make hex platform bottom pillars breakable]]: took Talal's request for bottom pillar GCs and handed it on.
-- [[Redo3 Threads#Overlapping Geometry Collections|Overlapping Geometry Collections]]: built the bottom pillar GC as PR #5 (`005aca9`, `3e4c700`, `37fe470`).
-- [[Redo3 Threads#Collapsing bridges|Collapsing bridges]]: makes a bridge fall from the end whose tile broke, with its debris near the player only.
-- [[Redo3 Threads#Rocks and ruins on hex tiles|Rocks and ruins on hex tiles]]: documented the tile collapse from `ActivateHexLocal` to the props, and left the pillar materials out of its merge.
-- [[Redo3 Threads#Model, rig and export the burrower creature|Model, rig and export the burrower creature]]: added `ActivateTilesInWorldBox` for the rotor, merged in PR #8.
-- [[Redo3 Threads#Push local changes to GitHub|Push local changes to GitHub]]: merged the outward pillars as `69cdf95` and committed the batch from Talal's PC.
-- [[Redo3 Threads#Tune platform collapse and build order|Tune platform collapse and build order]]: reworked when and how fast platforms collapse (`f98d37d`, `2398005`, PR #15), had it reviewed and play-tested it.
+Fifteen threads, oldest first. Most of the pillar work was done on Talal's PC between 2026-10-20 and 2026-11-05 and committed on 2026-11-15 by the push thread; the bottom pillar GC and the collapse timing came in their own pull requests. Each entry says where its work landed. The full record of each thread is on [[Redo3 Threads]].
+
+### Rocks and ruins on hex tiles
+
+2026-10-16 to 2026-10-22 · branch `claude/project-thread-pca24g` · [[Redo3 Threads#Rocks and ruins on hex tiles|full thread record]] · main page [[Redo3 Hex Tile Props]]
+
+- **For this page.** Wrote [[Redo3 Artifact - Hex tile break - ActivateHexLocal to BreakTileProps]], the break from `ActivateHexLocal` through the props, with networking and edge cases. Its merge `e71e986` left out Talal's `M_Pillar1` and `M_Pillar2` edits on purpose; the edge-mask backup was already in `808d60c`.
+
+### Overlapping Geometry Collections
+
+2026-10-17 to 2026-11-15 · branch `claude/project-thread-2426yz`, PR #5 merged as `25efc1e` · [[Redo3 Threads#Overlapping Geometry Collections|full thread record]]
+
+- **Asked (for this page).** On 2026-11-15, relayed from "Make hex platform bottom pillars breakable": GCs for the bottom pillars, activated like the top ones, multiplayer-safe, as a PR.
+- **Waited.** Held all project writes until the push thread had pushed Talal's local work up to `32a308e`, which already had the top pillar break (`613707b`), then built on it.
+- **Built.** `005aca9`: `GetPillarCollection` returns `BottomPillarGeometryCollection` on bottom platforms, `BottomPillarBreak` shares the top budget, `BeginPlay` precaches the GC, and the tile's custom data is copied to the GC as custom primitive data. `3e4c700`: `GC_HexRockPillar_H100` (19 pieces, 41,932 triangles, from a 12k-triangle closed source), `M_SmallPillarLines_GC` and `MI_SmallPillar_HexRock_GC`, set on `BP_MyHexPlatform`. `37fe470`: the `ActivateHexLocal` comment. The custom primitive data mapping was changed to identity (custom data i to CPD i) before the build.
+- **Left open.** A PIE check of a bottom pillar break was left to Talal.
+
+### Unpushed commits count
+
+2026-10-18 · straight on redo3 · [[Redo3 Threads#Unpushed commits count|full thread record]]
+
+- **For this page.** Committed Talal's `M_Pillar1` changes with `M_Pillar1Backup`, the `HexPillar` and `HexPillarRbd` updates and the new `M_Pillar2` as `fa6ad2f`, one of eight topic commits of local work.
+
+### CPU profile during play
+
+2026-10-19 to 2026-10-23 · answers and reports; the cvars in git as `e5d0fec` · [[Redo3 Threads#CPU profile during play|full thread record]]
+
+- **Asked.** Run the CPU profiler on the next PIE and list the top events; later a fresh profile, whether the bottom bridge GCs were too heavy, and why PIE keeps lagging after the first run.
+- **Measured.** A 207 s PIE (3,445 frames) at 61 ms a frame on the game thread: 17.3 ms waiting on Chaos (about 160 live debris GCs that never settle), 6.4 ms for about 82 falling `HexPillarRbd` pillars with 23 kinematic bodies each, 2.7 ms of platform timers, and PCG hitches up to 466 ms ([[#CPU profile findings]]). The 2026-10-23 profile ran at 184 ms, render-bound on Vulkan memory.
+- **Found.** The second-run lag is Vulkan eviction past 70% VRAM; Talal confirmed it, and three cvars went into `DefaultEngine.ini` ([[Redo3 Engine Tools and Assets]]).
+- **Left open.** Its suggestions for the pillars and debris (shorter debris life, fewer collision bodies) were not taken up as such; later work replaced the skeletal fall near the player with budgeted GCs.
+
+### Break effects only near the player
+
+2026-10-20 · no branch: a Remote Control session on Talal's PC, in git as `b5ff0ef` · [[Redo3 Threads#Break effects only near the player|full thread record]]
+
+- **For this page.** Added `BreakEffectsMaxDistance` (5000 cm) and `GetLocalPlayerDistance2D`: only tiles within range of the local player play their break animation and spawn prop GCs, and with no local player nothing spawns. It compiled but was not played; the shipped code measures in 2D, while the thread described a 3D distance.
+
+### Hex grid instances face outward
+
+2026-10-20 to 2026-10-21 · branch `claude/project-thread-er95f6`, merged as `69cdf95` · [[Redo3 Threads#Hex grid instances face outward|full thread record]]
+
+- **Asked.** Rotate each instance in `BuildHexGrid` so +X faces out and -X to the centre.
+- **Built.** `6a10353`: the `GetOutwardSide` lambda and `FRotator(0, -60 * side, 0)`, the open-side bits in custom data 3 turned into the pillar's frame, tile infos kept in actor space, and falling pillars spawned turned too. Compiled with the editor's flags and picked up by Hot Reload.
+- **Left open.** `M_Pillar1`'s top textures now jump at tile borders; the thread offered Fix, World or Leave and got no answer.
+
+### Collapsing bridges
+
+2026-10-22 to 2026-10-31 · branch `claude/project-thread-rbw5mj` · [[Redo3 Threads#Collapsing bridges|full thread record]] · main page [[Redo3 Hex Bridges]]
+
+- **For this page.** `8d98fd7` made a bridge fall from the end whose tile broke: a front runs to the other end on every machine, with debris only near the local player. The bridge hears the tile through the platform's `OnHexTileActivated`, so it is the bridge side of a tile collapse.
+
+### Add far-break ISMs for distant tiles
+
+2026-10-24 to 2026-10-25 · no branch, in git as `3d05747`, `b5ff0ef`, `613707b` and `7b295de` · [[Redo3 Threads#Add far-break ISMs for distant tiles|full thread record]]
+
+- **Asked.** LODs or switching instances off; then the bottom chain on `HexPillarBottom`, LODs on all meshes, Nanite fallbacks, fog and snow to hide far platforms, top pillars that break into GCs instead of the skeletal animation, and an ISM path for tiles further than 50 m with activation time and speed per instance, plus a USD or FBX export of a baked fall.
+- **Measured.** A playtest of 175 platforms GPU-bound at about 64 ms; hiding every ISM saved 37 to 40 ms and the pillars were a third of the triangles ([[Redo3 Artifact - Hex platforms - LODs vs switching instances off]]).
+- **Built.** The optimisation pass (GPU 60 to 68 ms down to 33 to 36 ms, [[Redo3 Artifact - Hex platform optimization - what changed]]); the bottom chain with `HexPillarBottom`, `HexPillarBottomScaleZ` and the bottom skeletal slots; `UMyHexPillarBreakSubsystem` with top pillar GCs v1 to v3, ending with three height variants on `M_Pillar2_GC` ([[Redo3 Artifact - Top pillar GC test]]); and the far breaks with `MF_HexFarBreakFrame` ([[Redo3 Artifact - Far-break ISMs]]).
+- **Decided.** Talal corrected the bottom chain at 13:03 on 2026-10-24 (bottom platforms only `HexPillarBottom`), asked for no shrink and only 2 or 3 GCs in v3, and picked `ExtendDistance` 20000.
+- **Found.** Lumen recapture after instance removal cost 14 to 16 ms, falling pieces 18 ms until kept out of Lumen, and a whole 303-tile platform hitched 369 ms from uncapped prop debris. Loading the GCs in the constructor broke their Dataflow graphs, so they moved to the Blueprint. Screen blanking crashed the editor until DPMS was turned off while it runs.
+- **Exported.** 49 `.usdc` falls for Houdini.
+- **Left open.** The far breaks run on a placeholder material until Talal's baked-frame meshes exist; the bottom pillar had no GC yet.
+
+### Fix and extend the hex ink lines
+
+2026-10-25 to 2026-11-06 · no branch, in git as `cf4ec00` and `fa0ee5e` · [[Redo3 Threads#Fix and extend the hex ink lines|full thread record]] · main page [[Redo3 Hex Look and Atmosphere]]
+
+- **For this page.** Put the ink Outline section in `M_Pillar2` and `M_Pillar2_GC` (its ink divides z by the GC's height ratio and treats every side as open), set `HexPillar` on `MI_Pillar2_V2_1`, wrote [[Redo3 Artifact - Ink lines in the hex pillar materials]], and on 2026-11-05 and 11-06 fixed the lines lost under Nanite and added ink and an 8 px snow-edge line to the bottom pillar sides (`M_SmallPillarLines`).
+
+### Optimize the hex atmosphere effects
+
+2026-10-30 to 2026-11-01 · no branch, in git as `ac1b069` · [[Redo3 Threads#Optimize the hex atmosphere effects|full thread record]] · main page [[Redo3 Hex Look and Atmosphere]]
+
+- **For this page.** Found the cheapest way to hide the bottom of the bottom pillars ([[Redo3 Artifact - Hiding the bottom pillars in fog]]) and built it: `MF_FogFadeBelow` blends the pillars into the real fog colour inside their materials, behind a `FogFadeBelow` switch, driven by `FogFadeColor` in `MPC_HexAtmosphere`.
+
+### Build material from ArtStation reference
+
+2026-10-31 to 2026-11-05 · no branch, in git as `fa0ee5e`, `7b295de` and `1e23b9d` · [[Redo3 Threads#Build material from ArtStation reference|full thread record]]
+
+- **Asked.** Talal's reference cliff in a stylised shape with a flat hexagon top; then an ice parallax top, Nanite snow build-up on the edges from custom edge data, a perfect 173 x 200 x 1000 hex rock pillar, glacier ice sides from an ArtStation material, packed instance data and a document. On 2026-11-05: revert the bottom snow to before that day's brief and put the build-up on the top platforms.
+- **Built.** The three small pillars (Columns won at 7.0; Talal kept all three and straightened A and C), `M_SmallPillarLines` with the `IcePOM` top and `HexSnowDrift`, the custom data packed from 7 floats to 5, `SM_HexRockPillar` with `MI_SmallPillar_HexRock`, the tileable `T_GlacierIce_*` maps, the material laid out in 3 lanes, and the top snow in `M_Pillar2`.
+- **Problems.** Chisel rendered black until the material had the ISM usage flag; Talal turned down Blender-baked snow masks; the ArtStation page returned 403, so Talal pasted the maps, and they were held back until the licence was settled; the PC crashed from low memory and later lost the GPU on wake.
+- **Published.** [[Redo3 Artifact - M_SmallPillarLines document]], [[Redo3 Artifact - Top Snow Drift Normals]] and [[Redo3 Artifact - Top Snow Build-up v3]].
+- **Left open.** `MeshLengthLocal` still 487.69 on the 1000 cm pillar, the top drift look unchecked, the ice parallax cost unmeasured, and a dead `IceDepth` override on `MI_SmallPillar_Sculpt`.
+
+### Tune platform collapse and build order
+
+2026-11-01 to 2026-11-23 · branch `claude/project-thread-8j5n1r`, PR #15, merged as `7e9b39b` · [[Redo3 Threads#Tune platform collapse and build order|full thread record]]
+
+- **Asked (for this page).** On 2026-11-22: start collapsing behind the leader's platform, have all platforms at the same distance start together and "finish all their tiles also at the same time", and speed the collapse up further back on an eased curve.
+- **Built.** `f98d37d`: `CollapseStartBehindLead`, one eased duration per platform (`UpdateCollapse`, `GetCollapseDuration`, `GetCollapseSpeedAlpha`, `GetCollapseChainLength`, `ActivateRandomChain`, `CountFreeTiles`), the start platform waiting for the lead to leave, and the old interval settings removed. `2398005`: the review fixes.
+- **Found.** An independent review found four bugs: big platforms finished 3 to 5 s before small ones, a one-tile platform lost its tile at once, the start platform never collapsed, and the props scheduler could give one platform two slots. After the fix all sizes finished within 0.4 s in simulation.
+- **Tested.** The Play test that ended 2026-11-23 01:51 passed: the leader's platform holds while the leader stands on it, same-distance platforms lose their last tile within 0.5 s of each other, and platforms further back go faster.
+- **Also.** Told Talal that tiles vanishing under a player right after landing are the Burrower's rotor, not the collapse.
+- **Left open.** The new settings only have their C++ defaults in git, and another thread's comment-only edit in `MyHexPlatform.h` stays uncommitted on Talal's PC.
+
+### Model, rig and export the burrower creature
+
+2026-11-05 to 2026-11-29 · PR #8, #14 and #23 · [[Redo3 Threads#Model, rig and export the burrower creature|full thread record]] · main page [[Redo3 Burrower]]
+
+- **For this page.** `a414ca9` (PR #8) added `ActivateTilesInWorldBox` and `CouldWorldBoxTouchTiles`: the rotor box collapses every standing tile whose pillar it touches through `ActivateHex`, so the break, props, bridges and minimap follow as for a normal collapse.
+
+### Make hex platform bottom pillars breakable
+
+2026-11-15 · handed off · [[Redo3 Threads#Make hex platform bottom pillars breakable|full thread record]]
+
+- **For this page.** Took Talal's "make gcs and activate for the bottom pillars as well, for Hexplatforms" and, as Talal asked, handed it to "Overlapping Geometry Collections", which built PR #5.
+
+### Push local changes to GitHub
+
+2026-11-15 to 2026-11-21 · branch `claude/project-thread-weyt5l` · [[Redo3 Threads#Push local changes to GitHub|full thread record]]
+
+- **For this page.** Merged the outward pillars as `69cdf95` and committed the October and November pillar work from Talal's PC in the 14:18 batch: `3d05747`, `613707b`, `b5ff0ef`, `fa0ee5e` and `7b295de`. It held the `T_GlacierIce_*` textures back until Talal settled the licence question, then pushed them as `1e23b9d`.
 
 ## Artifacts and files
 
@@ -506,6 +870,6 @@ The Burrower (`a414ca9`, merged into redo3 in PR #8) adds `ActivateTilesInWorldB
 - [[Redo3 Engine Tools and Assets]]: the profiling setup, the Vulkan workaround and the editor material commands.
 - [[MechSentinel Movement and Avoidance]]: the obstacle the platform re-registers as its tiles fall.
 - [[Redo3 Timeline]], [[Redo3 Branches and PRs]], [[Redo3 Threads]], [[Redo3 Artifacts Index]].
-- Talal's notes: [[HexPlatform]] (how a platform builds its grid and activates tiles on the server), [[HexPlatformISMs]] (his diagram of the one-actor ISM platform across construction, server and client), [[smallIslandsPillarShape]] (a pasted pillar shape reference, 2026-10-30), [[21-10-2026]] (his to-dos "nanite check, displacemnt with nanite" and "bottom chain spawn cliffs").
+- Talal's notes: [[HexPlatform]] (how a platform builds its grid and activates tiles on the server), [[HexPlatformISMs]] (Talal's diagram of the one-actor ISM platform across construction, server and client), [[smallIslandsPillarShape]] (a pasted pillar shape reference, 2026-10-30), [[21-10-2026]] (the to-dos "nanite check, displacemnt with nanite" and "bottom chain spawn cliffs").
 
 [[Redo3 Hex Tile Props]] ← → [[Redo3 Hex Look and Atmosphere]]
