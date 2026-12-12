@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Redo3Changes/Redo3 Ability System Setup.md",
+                "file": "Indexing.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Redo3 Ability System Setup"
+              "title": "Indexing"
             }
           }
         ]
@@ -159,6 +159,7 @@
   },
   "active": "3a00db459d9b6b13",
   "lastOpenFiles": [
+    "Redo3Changes/Redo3 Ability System Setup.md",
     "Indexing.md",
     "GameplayAbilitySystem.md",
     "Gas unreal.md",
@@ -185,7 +186,6 @@
     "Excalidraw/FloatingDamageText.md",
     "/EnemyHitReact.md",
     "/EnemyDeath.md",
-    "/Damage.md",
     "techArtInspiration",
     "/techArtInspiration",
     "Pasted image 20260223093925.png",
