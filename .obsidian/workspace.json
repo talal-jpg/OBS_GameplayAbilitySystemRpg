@@ -4,53 +4,24 @@
     "type": "split",
     "children": [
       {
-        "id": "c1e05c0ba84ecc91",
+        "id": "7d72c8b001b75ed8",
         "type": "tabs",
         "children": [
           {
-            "id": "e5cd5d3f5fbf77c8",
+            "id": "388118e190cda2bc",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Redo3Changes/Redo3 Airship Flight and Controls.md",
+                "file": "TODOs6.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Redo3 Airship Flight and Controls"
-            }
-          },
-          {
-            "id": "e45e32dbd073ada0",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Redo3Changes/Redo3 Airship Turrets and Crew.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Redo3 Airship Turrets and Crew"
-            }
-          },
-          {
-            "id": "2910e5c6b74e7d33",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Redo3Changes/Redo3 Airship Turrets and Crew.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Redo3 Airship Turrets and Crew"
+              "title": "TODOs6"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -190,6 +161,10 @@
   },
   "left-ribbon": {
     "hiddenItems": {
+      "obsidian-excalidraw-plugin:New drawing": false,
+      "obsidian-git:Open Git source control": false,
+      "system3-relay:Relay": false,
+      "obsidian-kanban:Create new board": false,
       "bases:Create new base": false,
       "switcher:Open quick switcher": false,
       "graph:Open graph view": false,
@@ -199,15 +174,17 @@
       "command-palette:Open command palette": false
     }
   },
-  "active": "e45e32dbd073ada0",
+  "active": "388118e190cda2bc",
   "lastOpenFiles": [
+    "TODOs.md",
+    "TODOs7.md",
+    "Indexing.md",
     "Redo3Changes/Redo3 Airship Flight and Controls.md",
     "Redo3Changes/Redo3 Airship Turrets and Crew.md",
+    "Redo3Changes/Redo3 Matches and Lobby.md",
     "Redo3Changes/Redo3 Files - Airship Play Tests and Controls.md",
     "Redo3Changes/Redo3 Artifacts - Airship and Matches.md",
     "Redo3Changes/Redo3 Files - Airship.md",
-    "Indexing.md",
-    "TODOs.md",
     "Redo3Changes/attachments/redo3_r3ue_side70_startupmap.jpg",
     "Redo3Changes/attachments/redo3_r2b_match_1v1_both_aboard.jpg",
     "Redo3Changes/attachments/redo3_r2b_lobby_panel.jpg",
@@ -219,7 +196,6 @@
     "Redo3Changes/attachments/redo3_r2a_cannonball_arc_splash.jpg",
     "Redo3Changes/attachments/redo3_q34_toon_after.jpg",
     "Redo3Changes/Redo3 Mech Sentinel Updates.md",
-    "Redo3Changes/Redo3 Matches and Lobby.md",
     "Redo3Changes/Redo3 Files - VFX Showreel.md",
     "Redo3Changes/Redo3 Files - Airship Round 3 Detail.md",
     "Redo3Changes/Redo3 Files - Airship Rig and Round 2 Model.md",
@@ -229,7 +205,6 @@
     "Redo3Changes/Redo3 Airship Model and Rig.md",
     "CurrentTODOs.md",
     "TODOs6.md",
-    "TODOs7.md",
     "TODOsCave.md",
     "Redo3Changes/Redo3 Burrower.md",
     "Redo3Changes/Redo3 Mech Character.md",

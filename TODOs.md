@@ -4,7 +4,7 @@
 [[TODOs4]]
 ~~[[TODOs5]]~~
 [[TODOs6]]
-[[TODOs7]]
+~~[[TODOs7]]~~
 ~~[[smallIslandsPillarShape]]~~
 [[TODOsCave]]
 
