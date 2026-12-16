@@ -1,6 +1,8 @@
 [[horizon fish like burrower]]
 [[blackAndYellowAbstractMenu]]
 
+Lighting on SKM YT Shorts
+https://www.youtube.com/shorts/Z3ljZx5L6-E
 
 iceshader ref artstation
 https://denisblinov.artstation.com/projects/30WG2
