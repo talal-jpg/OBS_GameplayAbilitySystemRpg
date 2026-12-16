@@ -8,6 +8,10 @@
 ~~[[smallIslandsPillarShape]]~~
 [[TODOsCave]]
 
+**CheckBothResources**
+https://www.youtube.com/watch?v=JthMw1BvtTc stylized fx concepts.
+https://www.psdly.co.uk/tag/textures gamedev resources
+
 HandDrawn Stylized fx
 https://youtu.be/9K5WVq8v1L4?si=Bprgvkx5XoYWWGFW
 
