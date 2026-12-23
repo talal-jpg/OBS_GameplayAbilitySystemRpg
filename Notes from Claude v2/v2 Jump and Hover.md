@@ -38,7 +38,7 @@ mindmap
 ## What each press does
 
 ```mermaid
-flowchart TD
+flowchart LR
   A["Space"] --> B{"Where are you?"}
   B -- "on the ground" --> C["Jump"]
   B -- "hanging on a rope" --> D["Let go, the air jump stays"]

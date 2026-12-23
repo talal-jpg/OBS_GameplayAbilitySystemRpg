@@ -76,7 +76,7 @@ flowchart TD
 
 - The tag `Event.Swing` tells the animation that the mech swings.
 - `CR_Mech` (the [[v2 Words to Know#Control Rig|Control Rig]]) lifts the right hand and lets the body hang from it with physics, blended in and out over 0.2 s.
-- A number called **swing phase** says where in the arc you are: -1 at the start, 0 at the bottom, +1 where it lets go. The blend space `BS_Swing` plays `startSwing`, `midSwing` and `endSwing` along it.
+- A number called **swing phase** says where in the arc you are: -1 at the start, 0 at the bottom, +1 where it lets go. The [[v2 Words to Know#Animation Blueprint|blend space]] `BS_Swing` plays `startSwing`, `midSwing` and `endSwing` along it.
 - The server sends that number to the other players, so they see your swing too.
 
 ## Classes

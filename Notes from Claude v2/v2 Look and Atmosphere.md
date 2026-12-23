@@ -43,16 +43,24 @@ Top snow on the pillars, off and on.
 
 ## How it works
 
+**On the platforms:**
+
 ```mermaid
 flowchart TD
   A["Platform builds its tiles"] --> B["Writes two numbers per tile: open sides and rings from the edge, distance to a path"]
   B --> C["Pillar materials: ice, ink, snow, fade into fog"]
   D["MPC_HexAtmosphere: the fog colours"] --> C
   D --> E["Fog cards, mist, fog walls"]
+```
+
+**Around them:**
+
+```mermaid
+flowchart TD
   F["Path spawner starts"] --> G["Picks the atmosphere variant, C by default"]
+  F --> J["Server: fog wall at the end of the path"]
   G --> H["Effects that follow your camera: snowfall, haze"]
   G --> I["Every platform runs the variant's graph: mist, flakes, dust"]
-  F --> J["Server: fog wall at the end of the path"]
   J --> K["6 s after the path grows, it glides to the new end"]
 ```
 

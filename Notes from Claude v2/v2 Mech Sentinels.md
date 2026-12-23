@@ -61,7 +61,7 @@ flowchart TD
   E --> F["Circles 11 to 19 m out, 2 to 9 m up"]
   F --> G["Fires bullets, the server decides if they hit"]
   G --> H["Health 0: falls for 2.5 s, pays XP"]
-  E --> I["Server sends snapshots to every client"]
+  E --> I["Server sends every client a snapshot: where each one is and what it does"]
   I --> J["Clients draw the swarm smoothly between snapshots"]
 ```
 
@@ -98,6 +98,7 @@ The gun's damage to sentinels comes from the same `GE_GunShootDamage` as for cha
 
 ```mermaid
 classDiagram
+  direction LR
   class AMechSentinelWaveSpawner {
     EntityConfig
     MaxAlive
@@ -108,7 +109,6 @@ classDiagram
   class UMechSentinelSwarmSubsystem {
     the hub
     FireSentinelBullet()
-    ApplyGameplayEffectSpecToSentinel()
   }
   class UMechSentinelSwarmRules {
     MaxAttackersPerPlayer
@@ -149,9 +149,9 @@ classDiagram
 
 | Setting | Where | Default |
 |---|---|---|
-| Health, armor, damage, attacks per second | `DA_MechSentinelConfig`, Mech Sentinel trait | 120, 4, 3, 0.6 |
+| Health, armor, damage, attacks per second | `DA_MechSentinelConfig`, Mech Sentinel [[v2 Words to Know#Mass\|trait]] | 120, 4, 3, 0.6 |
 | `MovementSpeed` | same trait | 900 (9 m/s) |
-| `OrbitRadius`, `OrbitHeightMin/Max`, `OrbitSpeed` | same trait, Parameters | 1500, 200 to 900, 400 |
+| `OrbitRadius`, `OrbitHeightMin/Max`, `OrbitSpeed` | same trait, Parameters | 1500, 200 to 900, 400 (15 m, 2 to 9 m, 4 m/s) |
 | `AttackRange` | same trait | 2500 (25 m) |
 | `bRangedAttack` | same trait | on (off = melee) |
 | `MaxAttackersPerPlayer` | `DA_MechSentinelSwarmRules` | 10 |

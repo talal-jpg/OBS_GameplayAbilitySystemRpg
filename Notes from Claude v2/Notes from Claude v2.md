@@ -46,27 +46,36 @@ mindmap
 
 ## How the parts work together
 
+**The path moves with you:**
+
 ```mermaid
 flowchart TD
   L["The leader runs forward"] --> P["Hex path grows a new segment"]
-  P --> PL["Hex platforms appear, nearest first"]
-  PL --> BR["Bridges, stone paths, ice and rocks"]
-  P --> SW["A wave of sentinels starts"]
   L --> CO["Platforms behind the leader collapse"]
+  P --> PL["Hex platforms appear, nearest first"]
+  P --> SW["A wave of sentinels starts"]
+  PL --> BR["Bridges, stone paths, ice and rocks"]
   CO --> MM["Minimap, bridges and props follow"]
-  T["A timer for each player"] --> BU["A Burrower comes from behind"]
-  BU --> CO2["It cuts tiles and breaks bridges"]
-  M["A match: two teams"] --> A["Two airships fly beside the path"]
-  SW --> A
-  BU --> A
-  A --> E["No ship lives left: the match is over"]
+```
+
+**Enemies and ships come on top:**
+
+```mermaid
+flowchart TD
+  SW["Sentinels: one wave per segment"] --> Y["They hunt you, and the ship you use"]
+  BU["Burrower: one per player, on a timer"] --> Y
+  BU --> C["It also cuts tiles and breaks bridges"]
+  M["Match: two teams, one airship each"] --> F["Crews fly, shoot and defend their ship"]
+  Y --> D["A ship is destroyed: one life gone"]
+  F --> D
+  D --> E["No lives left: the other team wins"]
 ```
 
 ## Five ideas that explain almost everything
 
 1. **The server decides, everybody else shows it.** Damage, collapse, enemies and matches are worked out on one machine, the host. Your own moves happen on your screen at once and the server checks them. → [[v2 Words to Know#Server, client and host]]
 2. **Same seed, same world.** The server does not send thousands of tiles. It sends one number, and every machine builds the same thing from it. → [[v2 Words to Know#Seed]]
-3. **The leader moves the world.** Whoever stands on the platform furthest along decides where the path grows and what collapses. → [[v2 Hex Path]]
+3. **The leader moves the world.** Whoever is furthest ahead makes the path grow, and every platform behind them collapses. → [[v2 Hex Path]]
 4. **One ability system for everything that has health.** Mech, enemies, ship and turrets all use the same kind of health, damage and effects. → [[v2 Ability System]]
 5. **C++ holds the logic, Blueprints hold the numbers and the look.** Each page tells you where to turn the knobs, and a number in a Blueprint wins over the one in C++.
 
@@ -125,7 +134,7 @@ Everything on the right has never been compiled or played. In the notes it stand
 
 ## How to read a page
 
-Every system page has the same parts: *In plain words*, a mind map, how it works step by step, the classes, **what you can change**, good to know, how it got here, and what is still open. Distances in the tables are the numbers you see in Unreal, in centimetres, with metres in brackets.
+Every system page has the same parts: *In plain words*, a mind map, how it works step by step, the classes, **what you can change**, good to know, how it got here, and what is still open. Distances in the tables are the numbers you see in Unreal, in [[v2 Words to Know#Units|centimetres]], with metres in brackets. Path distances are for normal size; **in StartupMap the path is twice as big** ([[v2 Words to Know#HexRadius|why]]).
 
 Want every detail, every function and every commit? That is what the first set is for: [[Notes from Claude v1]].
 

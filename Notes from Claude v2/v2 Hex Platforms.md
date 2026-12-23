@@ -6,7 +6,7 @@ How each 100 m piece of path gets filled with platforms, and why every player se
 
 ## In plain words
 
-One [[v2 Words to Know#PCG|PCG]] graph, `PCG_SplineIHexPlatformsFromSpline`, does all the placing. It runs once per path segment, on the server only. It builds two layers:
+One [[v2 Words to Know#PCG|PCG]] graph, `PCG_SplineIHexPlatformsFromSpline`, does all the placing. It runs once per path segment, on the server only. It builds two layers (distances for `HexRadius` 100, twice that in StartupMap):
 
 - a **lower chain**: big platforms on the path and to both sides, ringed by medium ones, and those ringed by small ones,
 - an **upper chain** above it, set halfway between the lower ones, with short pillars so it does not block the bridges below.

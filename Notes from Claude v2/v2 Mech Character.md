@@ -6,7 +6,7 @@ The player's mech: what each key does, where its health and abilities live, and 
 
 ## In plain words
 
-You play `BP_MyCharMech`. Its body is in the world, but its [[v2 Words to Know#ASC|ability system]] (health, mana, abilities, XP, level) lives on your **PlayerState**, not on the body. So when the body dies, nothing is lost. The next body just picks everything up again.
+You play `BP_MyCharMech`. Its body is in the world, but its [[v2 Words to Know#ASC|ability system]] (health, mana, abilities, XP, level) lives on your **[[v2 Words to Know#GameMode, GameState and PlayerState|PlayerState]]**, not on the body. So when the body dies, nothing is lost. The next body just picks everything up again.
 
 When you die the mech falls limp and is eaten away into glowing cubes. After 5 s you get a new body on the platform just ahead of the leader.
 

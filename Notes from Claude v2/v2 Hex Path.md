@@ -6,11 +6,14 @@ The endless path you run along: how it grows ahead of you, how the game knows wh
 
 ## In plain words
 
-One actor, the **path spawner**, sits at the start of the level. It draws a long curve ([[v2 Words to Know#Spline|spline]]) and adds 100 m to it whenever a player gets close to its end. Each 100 m piece is a **segment**. A segment runs a [[v2 Words to Know#PCG|PCG]] graph once, and that graph places the platforms ([[v2 Hex Platforms]]). Then the bridges are built ([[v2 Hex Bridges]]).
+One actor, the **path spawner**, sits at the start of the level. It draws a long curve ([[v2 Words to Know#Spline|spline]]) and adds 100 m to it whenever a player gets close to its end. Each piece is a **segment**. A segment runs a [[v2 Words to Know#PCG|PCG]] graph once, and that graph places the platforms ([[v2 Hex Platforms]]). Then the bridges are built ([[v2 Hex Bridges]]).
 
 Each platform knows how far along the path it stands. When you land on one, the game notes that distance. The player with the biggest distance is the **leader**. Every platform behind the leader's platform starts to collapse; the one the leader stands on holds until they move on. Platforms left far behind are deleted.
 
 Only the [[v2 Words to Know#Server, client and host|server]] does all this. Clients get the finished platforms.
+
+> [!note] StartupMap is twice as big
+> The distances on this page are for normal size (`HexRadius` 100). StartupMap uses 200, so there a segment is 200 m long and everything along the path is twice as wide.
 
 ## Mind map
 
@@ -66,7 +69,7 @@ How a platform falls apart is on [[v2 Pillars and Breaking]].
 
 ## One size knob
 
-`HexRadius` on the path spawner scales the whole world: tile size, platform spacing, bridge lengths and segment length. The layout was tuned for 100. StartupMap uses 200, so everything there is twice as wide. Heights never scale. Change it only on the spawner, not on the platform Blueprint.
+`HexRadius` on the path spawner scales the whole path: tile size, platform spacing, bridge lengths and segment length. The layout was tuned for 100, StartupMap uses 200. Heights never scale. Change it only on the spawner, not on the platform Blueprint.
 
 ## Classes
 

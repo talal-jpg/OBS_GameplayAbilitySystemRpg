@@ -6,7 +6,7 @@ All 74 threads of the project, by topic, with one line on what came out of each.
 
 ## In plain words
 
-A [[v2 Words to Know#Thread|thread]] is one conversation with Claude about one piece of work. Some built a big system, some only answered a question. The name leads to the full record of the thread: what Talal asked, what was built, decided and left open. The nine newest have no v1 record, so their names open the thread itself.
+A [[v2 Words to Know#Thread|thread]] is one conversation with Claude about one piece of work. Some built a big system, some only answered a question. The name leads to the full record of the thread: what Talal asked, what was built, decided and left open. Nine have no v1 record (the eight newest and the one that writes these notes). Their names open the thread itself.
 
 ## Mind map
 

@@ -70,7 +70,7 @@ A bridge is refused when it would cross another one, pass through a third platfo
 ## How a bridge falls
 
 ```mermaid
-flowchart LR
+flowchart TD
   A["An end tile breaks"] --> C["Pieces go one by one, 15 m per second"]
   B["A Burrower touches any piece"] --> D["Collapse starts at the touch point, both ways"]
   D --> C

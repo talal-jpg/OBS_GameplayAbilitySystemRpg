@@ -37,7 +37,7 @@ mindmap
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
   A["Platform or bridge appears"] --> C["Minimap subsystem marks that area"]
   B["A tile falls"] --> C
   D["You walk"] --> E["Marks the new strip"]

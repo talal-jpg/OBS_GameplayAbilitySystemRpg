@@ -10,9 +10,9 @@ Everything that can be hurt needs two things: an [[v2 Words to Know#ASC|ASC]] (t
 
 The difference between the actors is only **where the box lives** and **who fills it**:
 
-- The **player's** box is on the PlayerState, so it survives death and flying a ship.
+- The **player's** box is on the [[v2 Words to Know#GameMode, GameState and PlayerState|PlayerState]], so it survives death and flying a ship.
 - The **Burrower** and the **ship** carry their own box, and neither has any abilities. Their moves are plain C++.
-- The **sentinels** share one box for all of them.
+- The **sentinels** share one box for all of them, with its own set of numbers, `UMechSentinelAttributeSet`.
 
 ## Mind map
 
@@ -40,10 +40,9 @@ mindmap
       One shared box
       Server only
     Damage
-      IncomingDamage
-      Health
-      Die
-      XP
+      Always IncomingDamage
+      No health left means Die
+      XP to the shooter
 ```
 
 ## The four answers, side by side
@@ -138,12 +137,13 @@ classDiagram
   }
   class AAirshipPawn
   class AMechSentinelGASProxy
+  class UMechSentinelAttributeSet
   AMyPlayerState *-- UMyAbilitySystemComponent
   AMyEnemyChar *-- UMyAbilitySystemComponent
   AMyEnemyChar <|-- ABurrowerCharacter
   AAirshipPawn *-- UMyAbilitySystemComponent
   UMyAbilitySystemComponent --> UMyAttributeSet : works on
-  AMechSentinelGASProxy --> UMyAttributeSet : source only
+  AMechSentinelGASProxy --> UMechSentinelAttributeSet : works on
 ```
 
 | Class | What it does |

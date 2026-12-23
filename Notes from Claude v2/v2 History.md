@@ -12,28 +12,15 @@ In **October** the hex world grew up: a path without an end, bridges, a grapple,
 
 272 commits are in the game since that day. 22 more wait in eight open pull requests.
 
-## The whole run
+## October: the world
 
 ```mermaid
 timeline
-  title From 3 October to 23 December 2026
-  section October
-    3 to 7 Oct : Endless hex path : Bridge planner : Spell menu fixed
-    8 to 13 Oct : Grapple swing : Minimap : Comic hit frames
-    16 to 23 Oct : Rocks, ruins, ice : Beam and gun effects : Bridges collapse
-    24 to 31 Oct : Graphics time halved : Paved paths : Ice and ink look : New main menu
-  section November
-    1 to 12 Nov : Snow and glacier pillars : Burrower modelled
-    15 to 16 Nov : Everything pushed to GitHub : Sentinel swarm : Respawn ahead
-    21 to 23 Nov : Burrower in the game : Double jump : Flying airship
-    24 to 29 Nov : Beam splash : Turrets and crew : Team matches and lobby
-  section December
-    13 Dec : Bouncing shots : Ship fuel and pace : Swarm lag fix
-    15 to 17 Dec : Hex caves : Mech jetpacks : More ship detail
-    15 to 23 Dec : Six menu looks : Comic look for enemies : Grapple pull-in
+  3 to 7 Oct : Endless hex path : Bridge planner : Spell menu fixed
+  8 to 13 Oct : Grapple swing : Minimap : Comic hit frames
+  16 to 23 Oct : Rocks, ruins, ice : Beam and gun effects : Bridges collapse
+  24 to 31 Oct : Graphics time halved : Paved paths : Ice and ink look : New main menu
 ```
-
-## October: the world
 
 **3 to 7 October, the start.** Two things came from the very first Claude session: the spell menu asks the server, and the path grows by itself. Then platforms learned how far along the path they are, so the game knows who leads. Bridges got a planner, and the whole layout scales with one number.
 → [[v2 Hex Path]], [[v2 Hex Platforms]], [[v2 Hex Bridges]], [[v2 Menus and Settings]]
@@ -49,6 +36,14 @@ timeline
 
 ## November: enemies, ships and matches
 
+```mermaid
+timeline
+  1 to 12 Nov : Snow and glacier pillars : Burrower modelled
+  15 to 16 Nov : Everything pushed to GitHub : Sentinel swarm : Respawn ahead
+  21 to 23 Nov : Burrower in the game : Double jump : Flying airship
+  24 to 29 Nov : Beam splash : Turrets and crew : Team matches and lobby
+```
+
 **1 to 12 November, snow and a creature.** Hex rock pillars with glacier sides, soft snow on top, fog that hides the pillar ends. The Burrower was modelled and rigged from Talal's note.
 → [[v2 Look and Atmosphere]], [[v2 Burrower]]
 
@@ -62,6 +57,13 @@ timeline
 → [[v2 Beam and Gun]], [[v2 Airship]], [[v2 Matches and Lobby]], [[v2 Airship Model]]
 
 ## December: written, not tried yet
+
+```mermaid
+timeline
+  13 Dec : Bouncing shots : Ship fuel and pace : Swarm lag fix
+  15 to 17 Dec : Hex caves : Mech jetpacks : More ship detail
+  15 to 23 Dec : Six menu looks : Comic look for enemies : Grapple pull-in
+```
 
 The PC was off, so nothing here has been compiled or played. It all waits in pull requests 26 to 33.
 

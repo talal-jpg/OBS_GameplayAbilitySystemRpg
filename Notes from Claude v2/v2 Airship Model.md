@@ -62,7 +62,7 @@ flowchart TD
 ## What moves it, every frame
 
 ```mermaid
-flowchart LR
+flowchart TD
   A["Flying code: thrust, turn, cannon aim"] --> B["UAirshipAnimInstance"]
   B --> C["CR_Airship: 37 numbers in"]
   C --> D{"Dead?"}

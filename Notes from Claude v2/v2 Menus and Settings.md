@@ -44,14 +44,14 @@ mindmap
 flowchart TD
   A["Title: press any key"] --> B["Home"]
   B --> C["Create session: rules, lives, difficulty, players"]
-  B --> D["Browse sessions"]
-  D --> E["Join with a 6-character code"]
-  C -- "Start Lobby" --> F["Steam session, then the lobby in StartupMap"]
-  C -- "Play Solo" --> G["Practice match, no session"]
+  B --> D["Browse sessions, or join with a 6-character code"]
+  C --> S["Play Solo"]
+  C --> L["Start Lobby"]
+  S --> G["Practice match, no session"]
+  L --> F["Steam session, then the lobby in StartupMap"]
   D --> F
-  E --> F
-  F --> H["In game: Esc opens WBP_PauseMenu3"]
-  G --> H
+  G --> H["In game: Esc opens WBP_PauseMenu3"]
+  F --> H
 ```
 
 - The choices of the Create Session screen travel to the game in the map's address, for example `?Teams=1v1?ShipLives=3?Swarm=1`. `AMyGameMode` reads them there ([[v2 Matches and Lobby]]).
@@ -77,7 +77,7 @@ You spend spell points here and put an ability on a key. In early October it had
 The fix is one rule: **the client only asks, the server decides.**
 
 ```mermaid
-flowchart LR
+flowchart TD
   A["You: this ability, that key"] --> B["Server checks its own copy"]
   B -- "not allowed" --> C["Nothing changes, no point lost"]
   B -- "ok" --> D["Frees the key, moves the ability"]
@@ -184,7 +184,7 @@ Project Settings > **Aura Menu** holds the sound classes and the list of keys pl
 ## Still open
 
 - Four small layout bugs, and *Render Scale* shows 0%.
-- The setting for global illumination and reflections may do nothing, because `DefaultEngine.ini` holds both at 1.
+- The two quality settings for [[v2 Words to Know#Lumen|global illumination and reflections]] probably do nothing, because `DefaultEngine.ini` holds both at 1. Not tried yet.
 - Nobody has clicked the whole way through yet: menu, host, lobby, match, back, with two machines on Steam.
 
 More detail: [[Redo3 Menus and Settings]], [[Redo3 Spell Menu Fixes]] (v1).

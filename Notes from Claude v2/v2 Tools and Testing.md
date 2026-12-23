@@ -73,8 +73,8 @@ All in `Config/DefaultEngine.ini`:
 | Setting | Value | Why |
 |---|---|---|
 | `r.Nanite.ProjectEnabled` | on | Needed for the snow on the bottom pillars |
-| `r.DynamicGlobalIlluminationMethod` | 0, none | Bounced light is off. Lumen reflections stay on |
-| `sg.GlobalIlluminationQuality`, `sg.ReflectionQuality` | 1 | Held low. This is why the menu cannot change them |
+| `r.DynamicGlobalIlluminationMethod` | 0, none | Bounced light is off. [[v2 Words to Know#Lumen\|Lumen]] reflections stay on |
+| `sg.GlobalIlluminationQuality`, `sg.ReflectionQuality` | 1 | Held low. So the two quality settings in the menu probably do nothing |
 | `r.Vulkan.KeepSwapChain` | 0 | Stops a crash when the window manager hides the editor |
 | `r.Vulkan.EvictionLimitPercentage` | 100 | Stops the second Play from running 2.5 to 4 times slower |
 | `r.Streaming.PoolSize`, `r.RenderTargetPoolMin` | 500, 100 | Less graphics memory, for the 8 GB card |
@@ -94,7 +94,7 @@ Press the key left of `1` in play and type. Most need the **host** window. Comma
 | `Aura.PillarBreakStats` | Counts the falling pieces |
 | `Aura.PathPavingDebug 1` | Draws the paving plan |
 | `Aura.HexPropsConcurrency 2` | How many platforms make their props at once |
-| `Aura.AtmosphereVariant 0` | Another sky and fog, `-1` = the spawner's own |
+| `Aura.AtmosphereVariant 0` | Another set of mist, snow and fog: 0, 1, 2 = A, B, C. `-1` = the spawner's own |
 
 **Enemies**
 

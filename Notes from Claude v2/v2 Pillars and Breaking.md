@@ -158,7 +158,7 @@ Measure before and after in a Standalone game with `stat unit` and `stat gpu`. T
 
 - Pieces are only for show and differ on each machine. Never build game rules on where they land.
 - Set the pillar Geometry Collections on the Blueprint, never in the C++ constructor; loading them there breaks them.
-- When tiles disappear, Lumen redraws the area, and that costs more than the pieces. So the pieces are kept out of Lumen.
+- When tiles disappear, [[v2 Words to Know#Lumen|Lumen]] redraws the area, and that costs more than the pieces. So the pieces are kept out of Lumen.
 
 ## How it got here
 
@@ -170,7 +170,7 @@ Measure before and after in a Standalone game with `stat unit` and `stat gpu`. T
 
 ## Still open
 
-- The baked far-fall meshes from Houdini are missing. The export files are on Talal's PC in `Saved/Exports/TilePropSim`.
+- The baked far-fall meshes from Houdini (a 3D simulation program) are missing. The export files are on Talal's PC in `Saved/Exports/TilePropSim`.
 - The top texture of `M_Pillar1` jumps at tile borders since the pillars were turned. Three fixes were offered, none chosen.
 - `MeshLengthLocal` on `MI_SmallPillar_HexRock` is 487.69 but the pillar is 1000 long, so its fog fade is off.
 

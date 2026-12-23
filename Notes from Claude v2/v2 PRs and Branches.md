@@ -48,7 +48,7 @@ mindmap
 | [32](https://github.com/talal-jpg/AuraRedo2/pull/32) | Jetpacks for the mech, more detail on the ship | Import scripts, some Blueprint clicks | [[v2 Mech Character]], [[v2 Airship Model]] |
 | [33](https://github.com/talal-jpg/AuraRedo2/pull/33) | The grapple pulls you to a target below you | Build | [[v2 Grapple Swing]] |
 
-GitHub shows no conflict for any of them, and the threads checked that all eight also merge cleanly **with each other**. The exact steps are in [[v2 Still To Do]].
+GitHub shows no conflict for any of them. A trial merge of all eight, one after the other, also went through without conflicts (23 December). The exact steps are in [[v2 Still To Do]].
 
 "Draft" only means the thread wants a test first. You can still merge it.
 

@@ -51,7 +51,7 @@ mindmap
 > [!tip] A script will do most of this
 > The thread "Script all pending desktop PC work" is writing one script that merges all eight PRs in a separate copy of the project, builds, imports and tests. Talal starts it when the PC is reachable. The list below is for doing it by hand, and for the look afterwards.
 
-**Before anything:** close Unreal, keep a backup of `AuraRedo3`, and work on a test branch or a test copy. None of this code has been compiled, so expect a few build errors on the first try. Send them to the PR's thread.
+**Before anything:** close Unreal, run `git status` in `AuraRedo3` and commit or back up what is not saved yet, and work on a test branch or a test copy. None of this code has been compiled, so expect a few build errors on the first try. Send them to the PR's thread.
 
 **Code only.** Merge, build, play:
 
@@ -107,7 +107,7 @@ PRs 26 and 30 both change the Burrower, and PRs 27 and 32 both change the ship. 
 | Attributes | `MoveSpeed` never reaches clients | [[v2 Ability System]] |
 | Enemies | They crash a dedicated server, because of their health bar | [[v2 Ability System]] |
 | Ship | The rails do not hold you. It shakes a little on a slow connection | [[v2 Airship]] |
-| Menu | Four small layout bugs. *Render Scale* shows 0%. The light quality setting does nothing | [[v2 Menus and Settings]] |
+| Menu | Four small layout bugs. *Render Scale* shows 0%. The quality settings for bounced light and reflections probably do nothing | [[v2 Menus and Settings]] |
 
 ## 5. Small clean-ups
 

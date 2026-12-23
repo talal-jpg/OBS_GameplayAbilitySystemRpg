@@ -12,7 +12,7 @@ A ship has 3 lives. Lose them all and your team has lost.
 
 Before the match everyone stands in a **lobby**, which is the start of the same level. Players pick a team and press READY, the host sets the rules and presses START. After 5 s everybody stands on their ship. After the match everyone goes back to the lobby.
 
-One class runs all of it: the GameMode, `AMyGameMode`, on the server.
+One class runs all of it: the [[v2 Words to Know#GameMode, GameState and PlayerState|GameMode]], `AMyGameMode`, on the server.
 
 ## Mind map
 
@@ -67,7 +67,7 @@ flowchart TD
 ## Lanes: the ship that flies itself
 
 ```mermaid
-flowchart LR
+flowchart TD
   A["Lane: 6 m/s, keeps level with the team"] -- "pilot drives" --> B["Pilot has it"]
   B -- "no input for 1 s, still in the lane" --> A
   B -- "leaves the lane" --> C["Outside"]
@@ -118,6 +118,7 @@ In a 2v1 the smaller team gets one more ship life.
 
 ```mermaid
 classDiagram
+  direction LR
   class AMyGameMode {
     InitGame()
     BeginLobby()

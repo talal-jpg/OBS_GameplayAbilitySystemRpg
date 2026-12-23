@@ -9,7 +9,7 @@ Long caves of hexagon pillars that replace a piece of the path now and then, wit
 
 ## In plain words
 
-After 3 to 6 normal pieces of path, the path spawner makes a **cave** instead: 300 m long, three times a normal piece. Think of a long, slightly twisted box that follows the path. Its walls, floor and roof are made of hexagon pillars pointing inwards. A few are missing, so light falls in.
+After 3 to 6 normal pieces of path, the path spawner makes a **cave** instead: 300 m long, three times a normal piece. (All sizes here are for `HexRadius` 100. In StartupMap everything is twice as big, so the cave is 600 m long.) Think of a long, slightly twisted box that follows the path. Its walls, floor and roof are made of hexagon pillars pointing inwards. A few are missing, so light falls in.
 
 Inside run **two tracks** of hex tiles. They wind around each other one and a half times, so the track that starts left ends right. Both start and end on the path, beside each other.
 
