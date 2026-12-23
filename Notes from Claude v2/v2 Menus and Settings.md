@@ -164,6 +164,9 @@ Project Settings > **Aura Menu** holds the sound classes and the list of keys pl
 | 5 | [abstract, from Talal's key art](https://claude.ai/artifact/LDtp2QkBB4azopTkQK2TKt) |
 | 6 | [the same in the game's own colours](https://claude.ai/artifact/7RqctwPhbjioXGDTmacTtS): snowy blue night, ember orange, mech green |
 
+![[v2_menu_look6.jpg]]
+*Look 6.*
+
 ## Good to know
 
 - Start Lobby and Browse are grey when Steam is not running.

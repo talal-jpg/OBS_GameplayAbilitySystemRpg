@@ -85,6 +85,9 @@ A new round makes a new PlayerState, so level and XP start over then ([[v2 Match
 > [!warning] Not in your game yet: new jetpacks (PR 32)
 > A back pack and two heel thrusters in the mech's own style, for `JetPackSocket` and two new foot sockets. The meshes and textures are ready in `SourceArt/MechJetpack`. In Unreal you run `ue_import_mech_jetpack.py` and then follow the Blueprint steps in its README.
 
+![[v2_mech_jetpack.jpg]]
+*The mech with its new jetpacks (render, PR 32).*
+
 ## Classes
 
 ```mermaid

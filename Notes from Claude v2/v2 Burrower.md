@@ -163,6 +163,9 @@ classDiagram
 > - **PR 26:** the 14 swinging upper hose bodies move from the rig into the [[v2 Words to Know#Physics Asset|physics asset]]. Same motion, easier to edit. PC steps: `Docs/Burrower/HOSES_FROM_PA_PC_CHECKS.md`.
 > - **PR 30:** the comic look in crimson, violet and amber, with 2 material slots instead of 45. Until then it is plain grey.
 
+![[v2_burrower_new_look.jpg]]
+*The Burrower in the new look (render, PR 30).*
+
 ## How it got here
 
 - **5 to 12 November:** modelled from Talal's note [[horizon fish like burrower]] and five pictures: first split into coloured parts (7, 21, then 45), then built and rigged in Blender.

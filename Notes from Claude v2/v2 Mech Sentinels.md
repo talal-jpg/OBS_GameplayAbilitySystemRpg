@@ -177,6 +177,9 @@ classDiagram
 > - **New head** with about 520,000 triangles ([[v2 Words to Know#Nanite|Nanite]]) and tentacles twice as long.
 > - **Comic look** for sentinels and Burrower: crimson, violet and amber plates with ink lines. One script imports it all: `SourceArt/EnemyInk/ue_enemy_ink.py`.
 
+![[v2_sentinel_new_look.jpg]]
+*A sentinel in the new look (render, PR 30).*
+
 ## How it got here
 
 - **15 to 16 November:** the swarm, the fix for the crash when a client joins, and the demo map (thread "sentinel swarm waves", PRs 3 and 6).

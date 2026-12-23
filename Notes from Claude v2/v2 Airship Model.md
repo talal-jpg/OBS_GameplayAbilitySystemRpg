@@ -132,6 +132,8 @@ On `MI_AirshipR3_Look`:
 >
 > **PR 27** also moves the 21 moving bodies and their joints out of the rig into `PA_Airship`.
 
+![[v2_airship_new_detail.jpg]]
+
 ## How it got here
 
 - **30 to 31 October:** the static ship, modelled in Blender through Blender MCP after a picture Talal chose.
