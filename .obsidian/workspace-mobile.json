@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "blackAndYellowAbstractMenu.md",
+                "file": "Indexing.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "blackAndYellowAbstractMenu"
+              "title": "Indexing"
             }
           }
         ]
@@ -159,8 +159,10 @@
   },
   "active": "3a00db459d9b6b13",
   "lastOpenFiles": [
-    "GFXRefs.md",
+    "Notes from Claude v2/v2 Mech Sentinels.md",
     "Indexing.md",
+    "blackAndYellowAbstractMenu.md",
+    "GFXRefs.md",
     "Redo3Changes/Redo3 Artifact - GA_GrappleSwing2 Map.md",
     "Redo3Changes/Redo3 Artifact - GA_GrappleSwing2.md",
     "/TODOs7.md",
@@ -184,8 +186,6 @@
     "EnemyDeath.md",
     "/techArtInspiration/Resources.md",
     "/Indexing.md",
-    "/HitMessageOnEnemy.md",
-    "/GameplayAbilitySystem.md",
     "techArtInspiration",
     "/techArtInspiration",
     "Pasted image 20260223093925.png",
