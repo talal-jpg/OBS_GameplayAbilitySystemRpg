@@ -150,7 +150,7 @@ classDiagram
 ## How it got here
 
 - **3 October:** first version, a straight bridge to everything in reach. Many crossed each other.
-- **5 October:** the planner was rewritten: 0 crossing bridges instead of 82 on Talal's level (thread "Natural bridge placement").
+- **6 October:** the planner was rewritten: 0 crossing bridges instead of 82 on Talal's level (thread "Natural bridge placement").
 - **13 October:** the wooden bridge from two reference pictures (thread "platform and bridge system uptill hex radius scale").
 - **17 to 24 October:** the stone bridge, collapse from the broken end, lighter debris (threads "Overlapping Geometry Collections" and "Collapsing bridges").
 - **31 October:** stone bridge back to its narrow first width, with torches (thread "Restore narrower v1 bottom bridge").

@@ -138,7 +138,7 @@ The caves that will replace some segments are on [[v2 Hex Caves]].
 ## How it got here
 
 - **3 October:** the growing path and its segments (the first Claude session, before the project had threads).
-- **4 to 7 October:** ranking by platform distance, collapse only after the leader, one `HexRadius` knob (threads "Track leaders by spline distance", "Platform activation logic fix", "platform and bridge system uptill hex radius scale").
+- **5 to 7 October:** ranking by platform distance, collapse only after the leader, one `HexRadius` knob (threads "Track leaders by spline distance", "Platform activation logic fix", "platform and bridge system uptill hex radius scale").
 - **23 November:** one collapse duration per platform instead of chains with changing pauses (PR 15).
 - **13 December:** ships grow the path (thread "Extend hex path for ships ahead", PR 29, open).
 

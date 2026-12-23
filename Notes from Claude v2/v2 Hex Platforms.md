@@ -134,7 +134,7 @@ They are [[v2 Words to Know#Replication|replicated]] once, before the client bui
 
 ## How it got here
 
-- **4 to 5 October:** from a straight line of platforms to streams, rings and an upper chain (thread "Natural hex platform layout in PCG").
+- **5 to 6 October:** from a straight line of platforms to streams, rings and an upper chain (thread "Natural hex platform layout in PCG").
 - **7 October:** the whole layout scales with one knob (thread "platform and bridge system uptill hex radius scale").
 - **12 October:** the graph tidied left to right, with a node by node walkthrough on 22 October (thread "Hex PCG graph walkthroughs").
 - **24 October:** separate Blueprint for the lower chain.

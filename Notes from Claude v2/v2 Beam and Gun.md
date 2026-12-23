@@ -140,7 +140,7 @@ In the Class Defaults of `GA_BeamBP`:
 
 ## How it got here
 
-- **4 to 5 October:** muzzle smoke and Niagara damage numbers.
+- **5 October:** muzzle smoke and Niagara damage numbers.
 - **10 to 11 October:** the comic frames (thread "Beam hit impact effect").
 - **13 to 23 October:** beam and gun effects after a reference video, eight versions of the beam (thread "Beam and gunshot Niagara effects").
 - **24 to 29 November:** splash damage, charge circle, arcs and preview (thread "Add beam splash damage and effects", PRs 18, 24, 25). All test runs passed, without network delay.

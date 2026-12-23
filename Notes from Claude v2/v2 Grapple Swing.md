@@ -38,6 +38,9 @@ mindmap
       Own team ship
       Up to 120 m
       Drops you on deck
+    Pull-in, PR 33
+      Aim below your feet
+      Straight to that spot
     Looks
       Right hand up
       Body hangs on physics
@@ -132,6 +135,14 @@ In the Class Defaults of `GA_BPGrappleSwing2`:
 
 The ship hook works only in a match. The host can switch it off in the lobby rules.
 
+> [!warning] Not in your game yet: pull-in to lower targets (PR 33)
+> Aim at something **at least 1 m below your feet** while you are in the air and press Shift: the rope pulls you straight to it at 30 m/s, brakes, and lets go just before you touch it. Letting go of the button or jumping ends it early and keeps your speed. Anything at your height or above swings as before, and a held chain of swings never pulls you down.
+> - **On and off:** `bPullInLowerTargets` in the Class Defaults of `GA_BPGrappleSwing2` (on), or the node *Set Grapple Pull In Enabled*, called on the server **and** on your own machine.
+> - **Other settings** in *Grapple > PullIn*: `PullInMinDepth` 100 (1 m), `PullInSpeed` 3000 (30 m/s), `PullInStopGap` 30.
+> - **Reach** is `MaxGrappleDistance`, so 20 m with your Blueprint's value. Raise it if that is too short.
+> - For a roll animation there is *Is Grapple Pulling In*.
+> - **Test:** build it, then try a floor below you, a floor at your height, letting go half way, and the switch off. With `bDrawDebug` the ray is blue when it pulls and orange when it refuses.
+
 ## Good to know
 
 - Pillars and bridges can be hooked because the rope accepts moving objects as well as still ones.
@@ -145,11 +156,11 @@ The ship hook works only in a match. The host can switch it off in the lobby rul
 - **16 to 18 October:** phase for other players and the swing animations; the search uses the direction the mech faces.
 - **23 November:** air jump comes back on the rope (PR 17).
 - **28 November:** the ship hook (PR 20).
+- **23 December:** pull-in to lower targets, asked for on 27 November (thread "Add grapple pull-in for lower targets", PR 33, open).
 
 ## Still open
 
 - **No visible rope.** There is no effect for `GameplayCue.GrappleRope`, so you only see the rope with `bDrawDebug`.
-- Pull-in mode was agreed on 27 November and not built: aim at something at least 1 m below your feet and get pulled straight there.
 - The swing and the ship hook have not been tested with a real host and client.
 - The swing phase is still printed on screen every frame.
 - It is not clear in the code who sets `Event.Swing`. Probably the Blueprint does, so check that other machines get it.

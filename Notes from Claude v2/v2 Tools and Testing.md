@@ -8,7 +8,7 @@ How the work gets into the game, how it is tested, and every test command you ca
 
 The game lives in three places. **GitHub** holds the shared copy. **Talal's PC** holds the working copy, and it is the only place with Unreal. The **cloud** is where most Claude threads run: they can write C++ and make things in Blender, but they cannot compile the game or press Play.
 
-So a change has two halves. The thread writes it, and then somebody builds it on the PC and tries it. When the PC is off, the second half waits. That is why seven pull requests are open right now ([[v2 PRs and Branches]]).
+So a change has two halves. The thread writes it, and then somebody builds it on the PC and tries it. When the PC is off, the second half waits. That is why eight pull requests are open right now ([[v2 PRs and Branches]]).
 
 ## Mind map
 
@@ -154,7 +154,7 @@ Press the key left of `1` in play and type. Most need the **host** window. Comma
 ## How it got here
 
 - **4 October:** Talal turned on the editor connection for Claude.
-- **17 to 23 October:** Nanite and Lumen settings explained, the slow second Play found and fixed (threads "Where Nanite is disabled" and "CPU profile during play").
+- **18 to 23 October:** Nanite and Lumen settings explained, the slow second Play found and fixed (threads "Where Nanite is disabled" and "CPU profile during play").
 - **18 October:** 17 commits pushed, asset packs kept out of git (thread "Unpushed commits count").
 - **24 to 25 October:** the big speed-up (thread "Add far-break ISMs for distant tiles").
 - **15 November:** 31 commits with everything that was only on the PC (thread "Push local changes to GitHub").
@@ -163,7 +163,7 @@ Press the key left of `1` in play and type. Most need the **host** window. Comma
 
 ## Still open
 
-- Build and try the seven open pull requests on the PC: steps in [[v2 Still To Do]].
+- Build and try the eight open pull requests on the PC: steps in [[v2 Still To Do]].
 - Two material graphs (`M_HexGroundFog`, `M_Mist_HexFog`) still need tidying.
 - Four old source copies with `(copy)` in the name are still in git. They do nothing.
 - The test copies and backups on the PC can be deleted when Talal is happy with the results.
